@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { OrderCard, StatGrid } from '@/components/shop';
-import { Button, Empty, Hero, Notice, Row, SectionTitle, TextLink, Txt } from '@/components/ui';
+import { Button, Empty, Hero, Notice, Row, SectionTitle, Txt } from '@/components/ui';
 import { dayKey, sellsFood, tx, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
 import { plansEnabled } from '@/config/launch';
@@ -37,11 +37,6 @@ export default function MakerToday() {
         <View style={{ gap: 8 }}>
           <Txt v="small" color={colors.mistOnEmerald} numberOfLines={1}>{L(myShop.name)}</Txt>
           <Txt v="display" color={colors.ivory}>{t('tabToday')}</Txt>
-          <Row gap={16} wrap>
-            <TextLink label={t('tabShop')} onEmerald onPress={() => router.push('/sell/shop')} />
-            <TextLink label={t('addProduct')} onEmerald onPress={() => router.push('/maker/product')} />
-            <TextLink label={t('shareShop')} onEmerald onPress={() => router.push('/maker/share')} />
-          </Row>
         </View>
         <Row gap={12}>
           <HeroStat label={t('newOrders')} value={String(fresh.length)} hot={fresh.length > 0} />
