@@ -45,7 +45,7 @@ export default function Customers() {
   };
 
   return (
-    <Screen title={t('customersTitle')} back={false}>
+    <Screen title={t('customersTitle')}>
       <SectionTitle title={t('manualOrder')} />
       <Card>
         <Field label={t('guestName')} value={guest} onChangeText={setGuest} />

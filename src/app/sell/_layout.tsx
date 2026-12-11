@@ -12,13 +12,11 @@ export default function MakerLayout() {
   return (
     <AppTabs
       tabs={[
-        { name: 'index', label: 'tabToday', icon: 'today' },
-        { name: 'requests', label: 'tabRequests', icon: 'bell', badge: open },
-        { name: 'orders', label: 'tabOrders', icon: 'bag', badge: fresh },
-        { name: 'shop', label: 'tabShop', icon: 'store' },
-        { name: 'account', label: 'tabAccount', icon: 'user' },
-        // Customers stays reachable from Account / My shop.
-        { name: 'customers', label: 'tabCustomers', icon: 'user', hidden: true },
+        { name: 'index', label: 'tabToday', icon: 'today', sf: 'sun.max', md: 'today' },
+        { name: 'requests', label: 'tabRequests', icon: 'bell', sf: { default: 'bell', selected: 'bell.fill' }, md: 'notifications', badge: open },
+        { name: 'orders', label: 'tabOrders', icon: 'bag', sf: { default: 'bag', selected: 'bag.fill' }, md: 'shopping_bag', badge: fresh },
+        { name: 'shop', label: 'tabShop', icon: 'store', sf: 'storefront', md: 'storefront' },
+        { name: 'account', label: 'tabAccount', icon: 'user', sf: { default: 'person.crop.circle', selected: 'person.crop.circle.fill' }, md: 'account_circle' },
       ]}
     />
   );

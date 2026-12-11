@@ -74,7 +74,9 @@ function App() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.ivory }}>
       <StatusBar style={intro ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ivory } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ivory }, animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
+        <Stack.Screen name="sign-in" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      </Stack>
       {intro && (
         <Intro
           full

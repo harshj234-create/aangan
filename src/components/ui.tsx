@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { memo, useState, type ReactNode } from 'react';
 import {
+  Platform,
   ActivityIndicator,
   Image,
   Modal,
@@ -22,6 +23,7 @@ import { pressScale, pressStyle, useReduceMotion } from '@/lib/motion';
 import { colors, fonts, hiLine, radius, shadowCard, shadowElevated, space } from '@/theme';
 import { CourtyardWatermark } from './CourtyardWatermark';
 import { Gradient } from './decor';
+import { Glass } from './Glass';
 import { Icon, LogoMark, type IconName } from './Icon';
 
 type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'body' | 'bodyBold' | 'small' | 'smallBold' | 'label';
@@ -109,8 +111,8 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
     <View style={{ flex: 1, backgroundColor: bg }}>
       {title !== undefined && (back ? (
         <View style={[st.header, { paddingTop: insets.top + 8 }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={({ pressed }) => [st.iconBtn, pressStyle(false, pressed, pressScale.back)]} hitSlop={8}>
-            <Icon name="back" size={22} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={({ pressed }) => pressStyle(false, pressed, pressScale.back)} hitSlop={8}>
+            <Glass interactive style={st.iconBtn}><Icon name="back" size={22} /></Glass>
           </Pressable>
           <Txt v="h3" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>
           {right}
@@ -122,7 +124,7 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
         </View>
       ))}
       {scroll ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back ? 32 : 24) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{body}</ScrollView>
+        <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back ? 32 : Platform.OS === 'web' ? 110 : 24) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{body}</ScrollView>
       ) : (
         <View style={{ flex: 1 }}>{body}</View>
       )}
@@ -505,11 +507,11 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(7,42,32,0.45)' }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close / बंद करें" style={{ flex: 1 }} onPress={onClose} />
-        <View style={[st.sheet, { paddingBottom: insets.bottom + 16 }]}>
+        <Glass style={[st.sheet, { paddingBottom: insets.bottom + 16 }]}>
           <View style={st.sheetHandle} />
           {!!title && <Txt v="h2" style={{ marginBottom: 8 }}>{title}</Txt>}
           {children}
-        </View>
+        </Glass>
       </View>
     </Modal>
   );
@@ -518,7 +520,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 const st = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space.lg, paddingBottom: 10, minHeight: 64, backgroundColor: colors.ivory },
   bigHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space.lg, paddingBottom: 6, backgroundColor: colors.ivory },
-  iconBtn: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: space.lg, paddingTop: 14, backgroundColor: colors.panel, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, gap: 8 },
   card: { backgroundColor: colors.panel, borderRadius: radius.lg, padding: 18, gap: space.md, ...shadowCard },
   input: {

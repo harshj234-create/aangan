@@ -75,7 +75,7 @@ export function AccountScreen() {
             <Divider />
             <ListRow icon="share" label={t('shareShop')} onPress={() => router.push('/maker/share')} />
             <Divider />
-            <ListRow icon="user" label={t('tabCustomers')} onPress={() => router.push('/sell/customers')} />
+            <ListRow icon="user" label={t('tabCustomers')} onPress={() => router.push('/maker/customers')} />
             {plansEnabled && (
               <>
                 <Divider />

@@ -11,10 +11,10 @@ export const colors = {
   emerald: '#0F4D3B',
   emeraldDeep: '#0A3A2C',
   emeraldNight: '#072A20',
-  ivory: '#FBF6EC',
-  ivory2: '#F3EBDB',
-  panel: '#FFFCF5',
-  line: '#E2D7C1',
+  ivory: '#FEFCF8',
+  ivory2: '#F6F1E7',
+  panel: '#FFFFFF',
+  line: '#ECE4D5',
   lineOnEmerald: 'rgba(251,246,236,0.18)',
   fieldLine: '#8F8573',
   saffron: '#D9963A',
@@ -36,8 +36,8 @@ export const colors = {
   emeraldSurface: '#F4F9F6',
   saffronLight: '#F4BA68',
   saffronSubtle: '#FDF6EB',
-  ivoryContainerLow: '#F7F1E5',
-  ivoryContainerMid: '#F2EBDC',
+  ivoryContainerLow: '#FAF6EE',
+  ivoryContainerMid: '#F6F1E7',
   ivoryContainerHigh: '#EAE1D0',
   /** Labels only. Never body text. Check contrast. */
   inkSubtle: '#7F9188',
@@ -65,7 +65,7 @@ export const colors = {
   onCoral: '#2B1600',
   muted: '#56655D',
   faint: '#8F8573',
-  mist: '#FBF6EC',
+  mist: '#FEFCF8',
 };
 
 export const radius = {

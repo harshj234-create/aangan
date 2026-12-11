@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CAT_LOOK } from '@/data/cats';
+import { Glass } from '@/components/Glass';
 import { Icon, type IconName } from '@/components/Icon';
 import { RatingLine, ShopBadges, ShopCover } from '@/components/shop';
 import { Avatar, Badge, Button, Card, Divider, Empty, Notice, Row, Screen, SectionTitle, Stars, Stepper, Thumb, Txt } from '@/components/ui';
 import { canTakeOrders, reviewVisible, sellsFood, threadIdFor, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
-import { colors, shadowSoft, space } from '@/theme';
+import { colors, space } from '@/theme';
 
 export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -140,8 +141,10 @@ export default function ShopPage() {
 
 function RoundBtn({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', ...shadowSoft }, pressed && { transform: [{ scale: 0.94 }] }]}>
-      <Icon name={icon} size={20} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={({ pressed }) => pressed && { transform: [{ scale: 0.94 }] }}>
+      <Glass interactive style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={20} />
+      </Glass>
     </Pressable>
   );
 }

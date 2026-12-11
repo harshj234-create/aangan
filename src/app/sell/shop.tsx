@@ -41,7 +41,7 @@ export default function MyShop() {
         <Divider />
         <ListRow icon="qr" label={t('shareShop')} onPress={() => router.push('/maker/share')} />
         <Divider />
-        <ListRow icon="user" label={t('tabCustomers')} onPress={() => router.push('/sell/customers')} />
+        <ListRow icon="user" label={t('tabCustomers')} onPress={() => router.push('/maker/customers')} />
       </Card>
 
       <SectionTitle title={t('products')} right={<Button label={t('add')} small icon="plus" onPress={() => router.push('/maker/product')} />} />
