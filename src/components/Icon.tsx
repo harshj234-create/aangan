@@ -63,7 +63,7 @@ function IconImpl({ name, size = 22, color = colors.ink, strokeWidth = 1.5, fill
 function LogoMarkImpl({
   size = 48,
   wall = colors.emerald,
-  dot = colors.saffron,
+  dot = colors.brandDot,
   showWall = true,
   showDot = true,
 }: {

@@ -47,7 +47,7 @@ function LogoImpl({
   const wall = onEmerald ? colors.ivory : colors.emerald;
   return (
     <View style={[{ alignItems: 'center', gap: wordmark ? 6 : 0 }, style]} accessibilityRole="image" accessibilityLabel="aangan">
-      <LogoMark size={size} wall={wall} dot={colors.saffron} showDot={showDot} />
+      <LogoMark size={size} wall={wall} dot={colors.brandDot} showDot={showDot} />
       {wordmark && <LogoWordmark tone={tone} markSize={size} />}
     </View>
   );
@@ -68,7 +68,7 @@ export const CourtyardOrnament = memo(CourtyardOrnamentImpl);
 
 /** Convenience: mark only, correct wall colour for surface. */
 export function BrandMark({ size = 40, tone = 'onIvory' }: { size?: number; tone?: Tone }): ReactNode {
-  return <LogoMark size={size} wall={tone === 'onEmerald' ? colors.ivory : colors.emerald} dot={colors.saffron} />;
+  return <LogoMark size={size} wall={tone === 'onEmerald' ? colors.ivory : colors.emerald} dot={colors.brandDot} />;
 }
 
 /** Horizontal lockup: courtyard mark + Sora wordmark + Anek आँगन (Stitch header). */
@@ -78,7 +78,7 @@ export function BrandLockup({ tone = 'onIvory', markSize = 36 }: { tone?: Tone; 
   const hi = onEmerald ? colors.mistOnEmerald : colors.inkMuted;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} accessibilityRole="image" accessibilityLabel="aangan">
-      <LogoMark size={markSize} wall={onEmerald ? colors.ivory : colors.emerald} dot={colors.saffron} />
+      <LogoMark size={markSize} wall={onEmerald ? colors.ivory : colors.emerald} dot={colors.brandDot} />
       <View>
         <Text allowFontScaling style={[st.word, { color: word, fontSize: 23, lineHeight: 26 }]}>aangan</Text>
         <Text allowFontScaling style={[st.hi, { color: hi, fontSize: 13, lineHeight: 18 }]}>आँगन</Text>

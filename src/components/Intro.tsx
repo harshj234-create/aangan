@@ -85,17 +85,17 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
     <Pressable accessibilityRole="button" accessibilityLabel="Aangan" onPress={onDone} style={[StyleSheet.absoluteFill, s.wrap]}>
       <View style={{ width: STAGE, height: STAGE }}>
         <Animated.View style={[StyleSheet.absoluteFill, wallsS]}>
-          <LogoMark size={STAGE} wall={colors.ivory} dot={colors.saffron} showDot={false} />
+          <LogoMark size={STAGE} wall={colors.ivory} dot={colors.brandDot} showDot={false} />
         </Animated.View>
-        <Figure x={26} color={colors.saffron} style={makerS} />
+        <Figure x={26} color={colors.brandDot} style={makerS} />
         <Figure x={56} color={colors.ivory} style={buyerS} />
-        <Animated.View style={[s.abs, { left: 38 * K, top: 52 * K, width: 8 * K, height: 8 * K, borderRadius: 1.5 * K, backgroundColor: colors.saffron, borderWidth: 1.2 * K, borderColor: colors.emerald }, parcelS]} />
+        <Animated.View style={[s.abs, { left: 38 * K, top: 52 * K, width: 8 * K, height: 8 * K, borderRadius: 1.5 * K, backgroundColor: colors.brandDot, borderWidth: 1.2 * K, borderColor: colors.emerald }, parcelS]} />
         <Animated.View style={[s.abs, { left: 54.5 * K, top: 54.5 * K, width: 7 * K, height: 7 * K, borderRadius: 3.5 * K, backgroundColor: colors.ivory, borderWidth: 1.2 * K, borderColor: colors.emerald }, coinS]} />
         <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, haloS]}>
-          <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: colors.saffron }} />
+          <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: colors.brandDot }} />
         </Animated.View>
         <Animated.View style={[StyleSheet.absoluteFill, dotS]}>
-          <LogoMark size={STAGE} wall={colors.ivory} showWall={false} dot={colors.saffron} />
+          <LogoMark size={STAGE} wall={colors.ivory} showWall={false} dot={colors.brandDot} />
         </Animated.View>
       </View>
       <Animated.View style={[{ alignItems: 'center', marginTop: 8 }, wordS]}>

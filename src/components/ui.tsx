@@ -26,17 +26,17 @@ import { Icon, LogoMark, type IconName } from './Icon';
 
 type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'body' | 'bodyBold' | 'small' | 'smallBold' | 'label';
 
-/** Phone type scale (website-aligned). Body never below 16. */
-const sizes: Record<Variant, { size: number; line: number; heading?: boolean; bold?: boolean; label?: boolean; medium?: boolean; display?: boolean }> = {
-  display: { size: 40, line: 44, heading: true, display: true },
-  h1: { size: 32, line: 38, heading: true },
-  h2: { size: 26, line: 32, heading: true },
-  h3: { size: 20, line: 26, heading: true },
-  body: { size: 17, line: 26 },
-  bodyBold: { size: 17, line: 26, bold: true },
-  small: { size: 14, line: 20 },
-  smallBold: { size: 14, line: 20, bold: true },
-  label: { size: 12, line: 16, label: true, bold: true },
+/** Apple text styles: Large Title 34, Title 1 28, Title 2 22, Title 3 20, Body 17, Subheadline 15, Footnote 13. */
+const sizes: Record<Variant, { size: number; line: number; weight: TextStyle['fontWeight']; heading?: boolean; bold?: boolean; label?: boolean; medium?: boolean; display?: boolean }> = {
+  display: { size: 34, line: 41, weight: '700', heading: true, display: true },
+  h1: { size: 28, line: 34, weight: '700', heading: true },
+  h2: { size: 22, line: 28, weight: '700', heading: true },
+  h3: { size: 20, line: 25, weight: '600', heading: true },
+  body: { size: 17, line: 22, weight: '400' },
+  bodyBold: { size: 17, line: 22, weight: '600', bold: true },
+  small: { size: 15, line: 20, weight: '400' },
+  smallBold: { size: 15, line: 20, weight: '600', bold: true },
+  label: { size: 13, line: 18, weight: '600', label: true, bold: true },
 };
 
 function hasDevanagari(node: ReactNode): boolean {
@@ -82,15 +82,10 @@ export const Txt = memo(function Txt({
 }) {
   const hi = hasDevanagari(children);
   const s = sizes[v];
-  const fontFamily = fontFor(hi, s, italic && !hi);
-  const labelStyle: TextStyle | undefined = s.label
-    ? hi
-      ? { fontSize: 14, lineHeight: hiLine(14), letterSpacing: 0.5, textTransform: 'none' }
-      : { letterSpacing: 1.5, textTransform: 'uppercase' }
-    : undefined;
+  const fontFamily = fontFor(hi, s, false);
   let flat: TextStyle = StyleSheet.flatten([
     { fontFamily, fontSize: s.size, lineHeight: hi ? hiLine(s.size) : s.line, color, allowFontScaling: true },
-    labelStyle,
+    !hi && { fontWeight: s.weight, letterSpacing: s.size >= 20 ? 0.35 : -0.2 },
     center && { textAlign: 'center' as const },
     style,
   ]) ?? {};
