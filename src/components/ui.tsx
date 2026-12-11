@@ -106,7 +106,7 @@ export const Txt = memo(function Txt({
 export function Screen({ title, back = true, right, children, footer, scroll = true, pad = true, bg = colors.ivory }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; scroll?: boolean; pad?: boolean; bg?: string }) {
   const insets = useSafeAreaInsets();
   const { t } = useT();
-  const body = <View style={[pad && { padding: space.lg }, { gap: space.lg }]}>{children}</View>;
+  const body = <View style={[pad && { padding: space.lg }, scroll ? { gap: space.lg } : { flex: 1 }]}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       {title !== undefined && (back ? (
@@ -126,7 +126,7 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
       {scroll ? (
         <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back ? 32 : Platform.OS === 'web' ? 110 : 24) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{body}</ScrollView>
       ) : (
-        <View style={{ flex: 1 }}>{body}</View>
+        body
       )}
       {footer && <View style={[st.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
     </View>

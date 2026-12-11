@@ -79,13 +79,8 @@ export function addDays(n: number, from = new Date()) {
   return d;
 }
 
-/** Hide phone numbers and UPI IDs typed into chat. */
-export function maskContact(text: string): { text: string; hidden: boolean } {
-  const phone = /(\+?91[\s-]?)?[6-9]\d(?:[\s-]?\d){8}/g;
-  const upi = /[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}/g;
-  const out = text.replace(phone, '••••••').replace(upi, '••••••');
-  return { text: out, hidden: out !== text };
-}
+export { maskContact } from '@/lib/mask';
+import { maskContact } from '@/lib/mask';
 
 // ---------- read helpers ----------
 
