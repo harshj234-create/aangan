@@ -1,72 +1,71 @@
 import { Platform } from 'react-native';
 
 /**
- * Apple system design (Harsh, 11 Dec 2026): iOS system colours, SF font, grouped backgrounds.
- * Old token names are kept so screens didn't need rewriting: `emerald` = tint (accessible blue),
- * `ivory` = grouped background, `panel` = card, `saffron` = filled button. Logo dot stays warm (systemOrange).
- * Tint is #0066CC, not #007AFF, so text and buttons pass 4.5:1 contrast.
+ * Aangan colours (emerald, ivory, saffron) on Apple's layout: system font (SF Pro on iPhone),
+ * Apple text sizes, rounded corners, no card shadows. Decided by Harsh, 11 Dec 2026.
+ * Saffron is for the main button and the logo dot only; emerald is the tint for links and selection.
  */
 
 export const colors = {
   // Brand — keep (website)
-  emerald: '#0066CC',
-  emeraldDeep: '#004C99',
-  emeraldNight: '#003D7A',
-  ivory: '#F2F2F7',
-  ivory2: '#E5E5EA',
-  panel: '#FFFFFF',
-  line: '#D1D1D6',
-  lineOnEmerald: 'rgba(255,255,255,0.28)',
-  fieldLine: '#C7C7CC',
-  saffron: '#0066CC',
-  saffronPressed: '#004C99',
-  onSaffron: '#FFFFFF',
-  saffronSoft: '#FFFFFF',
-  saffronInk: '#C93400',
-  ink: '#000000',
-  inkMuted: '#6C6C70',
-  mistOnEmerald: 'rgba(255,255,255,0.85)',
-  danger: '#D70015',
+  emerald: '#0F4D3B',
+  emeraldDeep: '#0A3A2C',
+  emeraldNight: '#072A20',
+  ivory: '#FBF6EC',
+  ivory2: '#F3EBDB',
+  panel: '#FFFCF5',
+  line: '#E2D7C1',
+  lineOnEmerald: 'rgba(251,246,236,0.18)',
+  fieldLine: '#8F8573',
+  saffron: '#D9963A',
+  saffronPressed: '#C38734',
+  onSaffron: '#2B1600',
+  saffronSoft: '#E8C089',
+  saffronInk: '#825A23',
+  ink: '#14261F',
+  inkMuted: '#56655D',
+  mistOnEmerald: '#BFD3C6',
+  danger: '#B42318',
   white: '#FFFFFF',
   /** Logo dot only. */
-  brandDot: '#FF9500',
+  brandDot: '#D9963A',
 
   // Added from Stitch guide
-  emeraldLight: '#3395FF',
-  emeraldTint: '#E5F0FA',
-  emeraldSurface: '#F2F7FC',
-  saffronLight: '#FFB340',
-  saffronSubtle: '#FFF4E5',
-  ivoryContainerLow: '#F2F2F7',
-  ivoryContainerMid: '#E5E5EA',
-  ivoryContainerHigh: '#D1D1D6',
+  emeraldLight: '#1B6550',
+  emeraldTint: '#E8F3EE',
+  emeraldSurface: '#F4F9F6',
+  saffronLight: '#F4BA68',
+  saffronSubtle: '#FDF6EB',
+  ivoryContainerLow: '#F7F1E5',
+  ivoryContainerMid: '#F2EBDC',
+  ivoryContainerHigh: '#EAE1D0',
   /** Labels only. Never body text. Check contrast. */
-  inkSubtle: '#8E8E93',
-  successBg: '#E8F8EC',
-  dangerBg: '#FFEBEA',
+  inkSubtle: '#7F9188',
+  successBg: '#E8F5EF',
+  dangerBg: '#FCEBEB',
 
   // Soft fills still used by chips / photo tiles
-  dangerTint: '#FFEBEA',
-  success: '#248A3D',
-  successTint: '#E8F8EC',
-  amber: '#C93400',
-  amberTint: '#FFF4E5',
-  cream: '#F2F2F7',
+  dangerTint: '#FCEBEB',
+  success: '#0F4D3B',
+  successTint: '#E8F3EE',
+  amber: '#825A23',
+  amberTint: '#FDF6EB',
+  cream: '#EFE0C4',
 
   /** Badge/Notice tone prop names (`tone="teal"|"coral"`). Mapped to Courtyard tokens. */
-  teal: '#0066CC',
-  tealDark: '#004C99',
-  tealDeep: '#003D7A',
-  tealGlow: '#0066CC',
-  tealTint: '#E5F0FA',
-  coral: '#FF9500',
-  coralDeep: '#C93400',
-  coralTint: '#FFF4E5',
-  coralText: '#C93400',
-  onCoral: '#000000',
-  muted: '#6C6C70',
-  faint: '#8E8E93',
-  mist: '#F2F2F7',
+  teal: '#0F4D3B',
+  tealDark: '#0A3A2C',
+  tealDeep: '#072A20',
+  tealGlow: '#0F4D3B',
+  tealTint: '#E8F3EE',
+  coral: '#D9963A',
+  coralDeep: '#C38734',
+  coralTint: '#FDF6EB',
+  coralText: '#825A23',
+  onCoral: '#2B1600',
+  muted: '#56655D',
+  faint: '#8F8573',
+  mist: '#FBF6EC',
 };
 
 export const radius = {
@@ -142,4 +141,4 @@ export const shadow = shadowElevated;
 export const shadowSoft = shadowCard;
 
 /** Category / empty photo placeholder tints (until assets/photos/*.jpg exist). */
-export const photoTints = ['#E5E5EA', '#E5F0FA', '#FFF4E5', '#E8F8EC'] as const;
+export const photoTints = ['#EFE0C4', '#E3E8DD', '#F1E3CF', '#E8DCCB'] as const;

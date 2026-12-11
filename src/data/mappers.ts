@@ -207,7 +207,7 @@ export function mapShop(r: ShopRow, followers: string[] = [], subscriptionActive
     pickupAddress: r.pickup_address || undefined,
     km,
     category: r.category,
-    tint: '#FFF4E5',
+    tint: '#F1E3CF',
     photo: r.photo_path || undefined,
     fssai: r.fssai || undefined,
     level: r.level,
@@ -253,7 +253,7 @@ export function mapProduct(r: ProductRow): Product {
     leadTimeHours: r.lead_time_hours ?? undefined,
     noticeDays: r.notice_days ?? 1,
     photo: r.photo_path || undefined,
-    tint: '#E8F8EC',
+    tint: '#E3E8DD',
     available: r.available !== false,
     createdAt: ts(r.created_at),
   };

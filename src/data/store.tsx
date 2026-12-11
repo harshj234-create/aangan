@@ -46,7 +46,7 @@ export function uid(p: string) {
   return `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
 
-const tints = ['#E5F0FA', '#E8F8EC', '#FFF4E5', '#F3E8FA', '#E5E5EA', '#FFEBEA', '#E5F6FA'];
+const tints = ['#F1E3CF', '#E3E8DD', '#EFE0C4', '#E8DCCB', '#F3EBDB', '#E8C089', '#BFD3C6'];
 
 function fresh(): State {
   return { ...buildSeed(), session: { mode: 'buyer', lang: 'en', introSeen: false, cluster: 'Indirapuram' }, typing: {}, bulkEnquiries: [], societies: [] };
