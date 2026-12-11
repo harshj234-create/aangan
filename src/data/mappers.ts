@@ -109,6 +109,7 @@ export type OrderRow = {
   completed_at?: string | null;
   pay_mode?: 'direct' | 'online';
   paid_at?: string | null;
+  guest_name?: string | null;
 };
 
 export type OrderEventRow = { order_id: string; status: OrderStatus; at: string };
@@ -120,6 +121,7 @@ export type MessageRow = {
   text: string;
   hidden: boolean;
   at: string;
+  slip?: { item: string; price: number; readyBy: string; eggless?: boolean; photo?: string | null } | null;
 };
 
 export type RequestRow = {
@@ -283,6 +285,7 @@ export function mapOrder(r: OrderRow, events: OrderEventRow[] = []): Order {
     completedAt: r.completed_at ? ts(r.completed_at) : undefined,
     payMode: r.pay_mode,
     paidAt: r.paid_at ? ts(r.paid_at) : undefined,
+    guestName: r.guest_name || undefined,
   };
 }
 
@@ -294,6 +297,7 @@ export function mapMessage(r: MessageRow): Message {
     text: r.text,
     hidden: !!r.hidden,
     at: ts(r.at),
+    slip: r.slip ? { item: r.slip.item, price: r.slip.price, readyBy: r.slip.readyBy, eggless: !!r.slip.eggless, photo: r.slip.photo || undefined } : undefined,
   };
 }
 

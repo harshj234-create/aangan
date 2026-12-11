@@ -4,6 +4,16 @@ import { allowDemoAuth, requireMakerSubscription } from '@/config/launch';
 import { isLang } from '@/i18n/languages';
 import { CONSENT_VERSION } from './constants';
 import {
+  acceptQuoteOnline,
+  closeRequestOnline,
+  createManualOrderOnline,
+  feedbackOnline,
+  placeFromSlipOnline,
+  replyReviewOnline,
+  reportOnline,
+  sendSlipOnline,
+  staffResolveReport,
+  staffUpdateShop,
   bootstrapAfterOtp,
   createShopOnline,
   fetchMyBulk,
@@ -414,6 +424,16 @@ function useStoreValue() {
       o.history.push({ status, at: Date.now() });
       if (status === 'completed') o.completedAt = Date.now();
     };
+    /** Online: swap the on-screen order for the server's copy, or remove it if the server refused. */
+    const settle = (localId: string, remote: Promise<string | Order | null>, after?: (d: State, newId: string | null) => void) => {
+      void remote.then((r) => mutate((d) => {
+        const local = d.orders[localId];
+        delete d.orders[localId];
+        const newId = !r ? null : typeof r === 'string' ? r : r.id;
+        if (r && local) d.orders[newId!] = typeof r === 'string' ? { ...local, id: r } : r;
+        after?.(d, newId);
+      }), () => mutate((d) => { delete d.orders[localId]; after?.(d, null); }));
+    };
     const say = (d: State, threadId: string, fromId: string, text: string) => {
       d.messages.push({ id: id(d, 'm'), threadId, fromId, text, hidden: false, at: Date.now() });
     };
@@ -686,17 +706,11 @@ function useStoreValue() {
               address: p.address, note: p.note, noticeDays: priced.notice,
             });
           });
-          void placeOrderOnline({
+          if (!provisional) return null;
+          settle(provisional, placeOrderOnline({
             shopId: p.shopId, items: priced.items, date: p.date, slot: p.slot, mode: p.mode,
             address: p.address, note: p.note, deliveryCharge: fee, total: sum + fee,
-          }).then((remote) => {
-            if (!remote || !provisional) return;
-            mutate((d) => {
-              const local = d.orders[provisional!];
-              if (local) delete d.orders[provisional!];
-              d.orders[remote.id] = remote;
-            });
-          });
+          }));
           return provisional;
         }
 
@@ -736,6 +750,7 @@ function useStoreValue() {
             address: p.address, note, noticeDays: 0, fromSlipId: msg.id,
           });
         });
+        if (newId && ref.current?.online && isOnline) settle(newId, placeFromSlipOnline(p.messageId, p));
         return newId;
       },
       createManualOrder: (p: { guestName: string; items: OrderItem[]; date: string; slot: Order['slot']; mode: Order['mode']; note?: string }) => {
@@ -755,6 +770,7 @@ function useStoreValue() {
             d.orders[newId].history.push({ status: 'accepted', at: Date.now() });
           }
         });
+        if (newId && ref.current?.online && isOnline) settle(newId, createManualOrderOnline(p));
         return newId;
       },
       postBulkEnquiry: (p: { org: string; qty: string; date: string; note: string }) => {
@@ -857,12 +873,11 @@ function useStoreValue() {
         r.quotes.push(local);
         if (d.online) {
           void sendQuoteOnline(requestId, shop.id, q).then((remote) => {
-            if (!remote) return;
             mutate((x) => {
               const rr = x.requests[requestId];
               if (!rr) return;
               rr.quotes = rr.quotes.filter((qq) => qq.shopId !== shop.id);
-              rr.quotes.push(remote);
+              if (remote) rr.quotes.push(remote);
             });
           });
         }
@@ -890,9 +905,22 @@ function useStoreValue() {
           r.orderId = oid;
           created = true;
         });
+        if (created && ref.current?.online && isOnline) {
+          settle(oid, acceptQuoteOnline(requestId, quoteId), (d, newId) => {
+            const r = d.requests[requestId];
+            if (!r) return;
+            if (newId) r.orderId = newId;
+            else { r.status = 'open'; r.acceptedQuoteId = undefined; r.orderId = undefined; }
+          });
+        }
         return created ? oid : null;
       },
-      closeRequest: (requestId: string) => mutate((d) => { const r = d.requests[requestId]; if (r && r.buyerId === d.session.userId && r.status === 'open') r.status = 'closed'; }),
+      closeRequest: (requestId: string) => mutate((d) => {
+        const r = d.requests[requestId];
+        if (!r || r.buyerId !== d.session.userId || r.status !== 'open') return;
+        r.status = 'closed';
+        if (d.online) void closeRequestOnline(requestId);
+      }),
 
       // ----- chat -----
       sendMessage: (threadId: string, text: string) => {
@@ -939,6 +967,13 @@ function useStoreValue() {
           });
           delete d.typing[threadId];
         });
+        if (ref.current.online && isOnline) {
+          void sendSlipOnline(threadId, { ...slip, item: slip.item.trim() }).then((remote) => mutate((d) => {
+            const i = d.messages.findIndex((x) => x.threadId === threadId && x.slip && x.fromId === me && !x.id.includes('-'));
+            if (i >= 0) d.messages.splice(i, 1);
+            if (remote) d.messages.push(remote);
+          }));
+        }
         return true;
       },
       setTyping: (threadId: string, on: boolean) => {
@@ -975,13 +1010,17 @@ function useStoreValue() {
       replyReview: (reviewId: string, text: string) => mutate((d) => {
         const r = d.reviews.find((x) => x.id === reviewId);
         const shop = myShopOf(d);
-        if (r && shop && r.by === 'buyer' && r.toId === shop.id && text.trim()) r.reply = clean(text, MAX_NOTE);
+        if (!r || !shop || r.by !== 'buyer' || r.toId !== shop.id || !text.trim()) return;
+        r.reply = clean(text, MAX_NOTE);
+        if (d.online) void replyReviewOnline(reviewId, r.reply!);
       }),
       report: (p: Omit<Report, 'id' | 'byId' | 'at' | 'status'>) => mutate((d) => {
         d.reports.push({ ...p, id: id(d, 'rp'), byId: d.session.userId || 'guest', at: Date.now(), status: 'open' });
+        if (d.online) void reportOnline(p);
       }),
       sendFeedback: (p: Omit<Feedback, 'id' | 'byId' | 'at'>) => mutate((d) => {
         d.feedback.push({ ...p, id: id(d, 'f'), byId: d.session.userId || 'guest', at: Date.now() });
+        if (d.online) void feedbackOnline(p);
         if (p.kind === 'checkin') d.session.checkinDone = true;
       }),
       skipCheckin: () => mutate((d) => { d.session.checkinDone = true; }),
@@ -1001,6 +1040,7 @@ function useStoreValue() {
         const s = d.shops[shopId];
         if (!s) return;
         s.level = 'verified';
+        if (d.online) { void staffUpdateShop(shopId, { level: 'verified' }); return; }
         // A sample first order from a sample buyer, so a new maker can try accepting and completing one.
         if (!s.demo && !Object.values(d.orders).some((o) => o.shopId === shopId)) {
           const oid = uid('o');
@@ -1017,21 +1057,25 @@ function useStoreValue() {
         if (!isAdminUser(me)) return;
         const s = d.shops[shopId];
         if (s) { s.level = 'basic'; s.idChecked = false; s.bankChecked = false; }
+        if (d.online) void staffUpdateShop(shopId, { level: 'basic', id_checked: false, bank_checked: false });
       }),
       setTrusted: (shopId: string, v: boolean) => mutate((d) => {
         const me = d.session.userId ? d.users[d.session.userId] : null;
         if (!isAdminUser(me)) return;
         const s = d.shops[shopId]; if (s) s.trusted = v;
+        if (d.online) void staffUpdateShop(shopId, { trusted: v });
       }),
       setSuspended: (shopId: string, v: boolean) => mutate((d) => {
         const me = d.session.userId ? d.users[d.session.userId] : null;
         if (!isAdminUser(me)) return;
         const s = d.shops[shopId]; if (s) s.suspended = v;
+        if (d.online) void staffUpdateShop(shopId, { suspended: v });
       }),
       resolveReport: (reportId: string) => mutate((d) => {
         const me = d.session.userId ? d.users[d.session.userId] : null;
         if (!isAdminUser(me)) return;
         const r = d.reports.find((x) => x.id === reportId); if (r) r.status = 'resolved';
+        if (d.online) void staffResolveReport(reportId);
       }),
     };
   }, [mutate, later, setLang]);

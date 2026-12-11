@@ -97,7 +97,8 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
     { data: societies },
     { data: meProfile },
   ] = await Promise.all([
-    client.from('profiles').select('*'),
+    // Others' names only; phone numbers stay private (005).
+    client.from('people').select('*'),
     client.from('shops').select('*'),
     client.from('products').select('*'),
     client.from('orders').select('*').order('created_at', { ascending: false }).limit(200),
@@ -234,7 +235,7 @@ export async function updateShopOnline(shopId: string, patch: Partial<Shop>) {
   if (patch.area != null) row.area = typeof patch.area === 'string' ? patch.area : patch.area.en;
   if (patch.pickupAddress !== undefined) row.pickup_address = patch.pickupAddress ?? null;
   if (patch.category != null) row.category = patch.category;
-  if (patch.photo !== undefined) row.photo_path = patch.photo ?? null;
+  if (patch.photo !== undefined) row.photo_path = (await uploadPhoto(patch.photo)) ?? null;
   if (patch.fssai !== undefined) row.fssai = patch.fssai ?? null;
   if (patch.days) row.days = patch.days;
   if (patch.fromHour != null) row.from_hour = patch.fromHour;
@@ -246,8 +247,6 @@ export async function updateShopOnline(shopId: string, patch: Partial<Shop>) {
   if (patch.radiusKm != null) row.radius_km = patch.radiusKm;
   if (patch.deliveryCharge != null) row.delivery_charge = patch.deliveryCharge;
   if (patch.upiVpa !== undefined) row.upi_vpa = patch.upiVpa ?? null;
-  if (patch.selfie !== undefined) row.selfie_path = patch.selfie ?? null;
-  if (patch.workspace !== undefined) row.workspace_path = patch.workspace ?? null;
   // level / idChecked / bankChecked are admin-locked online; makers may only set selfie/workspace.
   // When saving basic verification photos, request pending via a separate path if already basic+.
   if (Object.keys(row).length) await supabase.from('shops').update(row).eq('id', shopId);
@@ -256,7 +255,9 @@ export async function updateShopOnline(shopId: string, patch: Partial<Shop>) {
 /** Maker uploaded selfie+workspace: move none → basic locally; online update paths only (trigger locks level). */
 export async function saveBasicOnline(shopId: string, selfie: string, workspace: string) {
   if (!isOnline || !supabase) return;
-  await supabase.from('shops').update({ selfie_path: selfie, workspace_path: workspace }).eq('id', shopId);
+  const [selfiePath, workspacePath] = await Promise.all([uploadPhoto(selfie, 'verification'), uploadPhoto(workspace, 'verification')]);
+  if (!selfiePath || !workspacePath) return;
+  await supabase.from('shops').update({ selfie_path: selfiePath, workspace_path: workspacePath }).eq('id', shopId);
   // Attempt level upgrade; trigger reverts if not admin — Edge/admin will set basic later.
   // For makers without admin, we rely on a DB function callable by owner for basic only.
   await supabase.rpc('maker_set_basic', { p_shop: shopId }).then(() => {}, () => {});
@@ -278,7 +279,7 @@ export async function saveProductOnline(shopId: string, p: {
     unit: p.unit ?? null,
     description: p.descriptionEn ?? p.description ?? null,
     notice_days: noticeDays,
-    photo_path: p.photo ?? null,
+    photo_path: (await uploadPhoto(p.photo)) ?? null,
     title_en: titleEn,
     title_hi: titleHi || null,
     description_en: (p.descriptionEn ?? p.description ?? '') || null,
@@ -434,4 +435,90 @@ export async function fetchMyBulk(): Promise<BulkEnquiry[]> {
   if (!user) return [];
   const { data } = await supabase.from('bulk_enquiries').select('*').eq('from_id', user.id).order('created_at', { ascending: false });
   return ((data || []) as BulkRow[]).map(mapBulk);
+}
+
+// ---------- photos ----------
+
+/** Phone photos are local files. Upload them so other people can see them; keep web links as they are. */
+export async function uploadPhoto(uri: string | undefined, bucket: 'photos' | 'verification' = 'photos'): Promise<string | undefined> {
+  if (!uri || !isOnline || !supabase || /^https?:/.test(uri)) return uri;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return undefined;
+  const body = await (await fetch(uri)).arrayBuffer();
+  const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: 'image/jpeg' });
+  if (error) return undefined;
+  // Verification photos stay private: store the path, staff open it with a short-lived link.
+  return bucket === 'photos' ? supabase.storage.from('photos').getPublicUrl(path).data.publicUrl : path;
+}
+
+// ---------- actions that the database checks as a whole (005) ----------
+
+export async function acceptQuoteOnline(requestId: string, quoteId: string): Promise<string | null> {
+  if (!isOnline || !supabase) return null;
+  const { data, error } = await supabase.rpc('accept_quote', { p_request: requestId, p_quote: quoteId });
+  return error ? null : (data as string);
+}
+
+export async function placeFromSlipOnline(messageId: string, p: { slot: Order['slot']; mode: Order['mode']; address?: string; note?: string }) {
+  if (!isOnline || !supabase) return null;
+  const { data, error } = await supabase.rpc('place_from_slip', {
+    p_message: messageId, p_slot: p.slot, p_mode: p.mode, p_address: p.address ?? null, p_note: p.note ?? null,
+  });
+  return error ? null : (data as string);
+}
+
+export async function createManualOrderOnline(p: { guestName: string; items: OrderItem[]; date: string; slot: Order['slot']; mode: Order['mode']; note?: string }) {
+  if (!isOnline || !supabase) return null;
+  const items = p.items.map((i) => ({ name: typeof i.name === 'string' ? i.name : i.name.en, price: i.price, qty: i.qty }));
+  const { data, error } = await supabase.rpc('create_manual_order', {
+    p_guest: p.guestName, p_items: items, p_day: p.date, p_slot: p.slot, p_mode: p.mode, p_note: p.note ?? null,
+  });
+  return error ? null : (data as string);
+}
+
+export async function sendSlipOnline(threadId: string, slip: { item: string; price: number; readyBy: string; eggless?: boolean; photo?: string }) {
+  if (!isOnline || !supabase) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const photo = await uploadPhoto(slip.photo);
+  const { data, error } = await supabase.from('messages').insert({
+    thread: threadId, from_id: user.id, text: slip.item, slip: { ...slip, photo: photo ?? null },
+  }).select('*').single();
+  return error || !data ? null : mapMessage(data as MessageRow);
+}
+
+export async function closeRequestOnline(requestId: string) {
+  if (!isOnline || !supabase) return;
+  await supabase.from('requests').update({ status: 'closed' }).eq('id', requestId);
+}
+
+export async function replyReviewOnline(reviewId: string, text: string) {
+  if (!isOnline || !supabase) return;
+  await supabase.from('reviews').update({ reply: text }).eq('id', reviewId);
+}
+
+export async function reportOnline(p: { type: string; targetId: string; reason: string; note?: string }) {
+  if (!isOnline || !supabase) return;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase.from('reports').insert({ by_id: user.id, type: p.type, target_id: p.targetId, reason: p.reason, note: p.note ?? null });
+}
+
+export async function feedbackOnline(p: { kind: string; stars?: number; text: string }) {
+  if (!isOnline || !supabase) return;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase.from('feedback').insert({ by_id: user.id, kind: p.kind, stars: p.stars ?? null, text: p.text });
+}
+
+/** Staff only; the database refuses anyone else (005). */
+export async function staffUpdateShop(shopId: string, row: Record<string, unknown>) {
+  if (!isOnline || !supabase) return;
+  await supabase.from('shops').update(row).eq('id', shopId);
+}
+
+export async function staffResolveReport(reportId: string) {
+  if (!isOnline || !supabase) return;
+  await supabase.from('reports').update({ status: 'resolved' }).eq('id', reportId);
 }

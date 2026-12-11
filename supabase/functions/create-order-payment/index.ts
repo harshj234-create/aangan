@@ -29,6 +29,7 @@ Deno.serve(async (req) => {
     const { data: order } = await admin.from('orders').select('*').eq('id', orderId).maybeSingle();
     if (!order || order.buyer_id !== user.id) return json({ error: 'Order not found' }, 404);
     if (order.paid_at) return json({ error: 'Already paid' }, 400);
+    if (['declined', 'cancelled', 'expired'].includes(order.status)) return json({ error: 'This order is closed' }, 400);
 
     const keyId = Deno.env.get('RAZORPAY_KEY_ID');
     const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
