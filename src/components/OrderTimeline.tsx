@@ -45,12 +45,12 @@ export function OrderTimeline({ order }: { order: Order }) {
       {FLOW.map((s, i) => {
         const h = reached(s);
         const done = i <= current;
-        const active = i === current;
+        const active = i === current && order.status !== 'completed';
         return (
           <Row key={s} gap={12}>
             <PulseDot active={active} done={done} />
             <Txt v={active ? 'bodyBold' : 'body'} color={done ? colors.ink : colors.inkMuted} style={{ flex: 1 }}>
-              {s === 'placed' ? t('orderPlaced') : t(`st_${s}` as Key)}
+              {s === 'placed' ? t('orderPlaced') : s === 'delivered' && order.mode === 'pickup' ? t('pickedUp') : t(`st_${s}` as Key)}
             </Txt>
             {h && <Txt v="small" color={colors.inkMuted}>{ago(h.at)}</Txt>}
           </Row>

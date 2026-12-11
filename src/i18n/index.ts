@@ -28,6 +28,7 @@ export function useT() {
   };
   const ago = (at: number) => {
     const m = Math.round((Date.now() - at) / 60000);
+    if (m < 1) return t('justNow');
     if (lang === 'hi') {
       if (m < 60) return `${Math.max(m, 1)} मिनट पहले`;
       if (m < 1440) return `${Math.round(m / 60)} घंटे पहले`;

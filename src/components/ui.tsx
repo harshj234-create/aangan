@@ -299,7 +299,7 @@ export function Stars({ value, size = 16, onChange }: { value: number; size?: nu
       {[1, 2, 3, 4, 5].map((n) => {
         const star = <Icon name="star" size={size} color={n <= Math.round(value) ? colors.saffron : colors.line} fill={n <= Math.round(value) ? colors.saffronSoft : undefined} strokeWidth={1.5} />;
         return onChange ? (
-          <Pressable key={n} accessibilityRole="button" accessibilityLabel={lang === 'hi' ? `${n} सितारे` : `${n} stars`} onPress={() => onChange(n)} style={{ padding: 4 }}>{star}</Pressable>
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={lang === "hi" ? `${n} सितारे` : `${n} star${n > 1 ? "s" : ""}`} onPress={() => onChange(n)} style={{ padding: 4 }}>{star}</Pressable>
         ) : <View key={n}>{star}</View>;
       })}
     </View>

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Chip, Empty, Field, Notice, Row, Screen, Stars, Txt } from '@/components/ui';
-import { canRate, canSeeOrder, useMe, useStore } from '@/data/store';
+import { canRate, canSeeOrder, sellsFood, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
 
@@ -15,6 +15,7 @@ export default function Rate() {
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   const o = state.orders[id];
   const shop = o ? state.shops[o.shopId] : undefined;
 
@@ -23,26 +24,30 @@ export default function Rate() {
   }
 
   const isMaker = shop.ownerId === me.id;
-  const options = isMaker ? ['onTime', 'clear', 'polite'] : ['taste', 'onTime', 'packing', 'asShown'];
+  const options = isMaker ? ['onTime', 'clear', 'polite'] : [sellsFood(shop) ? 'taste' : 'quality', 'onTime', 'packing', 'asShown'];
 
   const submit = () => {
+    if (busy) return;
     if (!stars) return setErr(t('errStars'));
+    setBusy(true);
     actions.submitReview(o.id, { stars, tags, comment: comment.trim() || undefined });
     router.back();
   };
 
   return (
-    <Screen title={isMaker ? state.users[o.buyerId]?.name : L(shop.name)} footer={<Button label={t('submit')} onPress={submit} />}>
+    <Screen title={isMaker ? state.users[o.buyerId]?.name : L(shop.name)} footer={<Button label={t('submit')} onPress={submit} disabled={busy} />}>
       <Txt v="h1">{isMaker ? t('rateBuyerTitle') : t('rateTitle')}</Txt>
-      <View style={{ alignItems: 'center', paddingVertical: 8 }}>
+      <View style={{ alignItems: 'center', paddingVertical: 8, gap: 8 }}>
         <Stars value={stars} size={40} onChange={(n) => { setStars(n); setErr(''); }} />
+        <Txt v="bodyBold" color={colors.inkMuted} style={{ minHeight: 22 }}>{stars ? t('starWords').split(',')[stars - 1] : ''}</Txt>
         {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
       </View>
-      <Row gap={8} wrap>
+      {stars >= 3 && <Txt v="h3">{t('wentWell')}</Txt>}
+      {stars >= 3 && <Row gap={8} wrap>
         {options.map((o2) => (
           <Chip key={o2} label={t(`tag_${o2}` as Key)} selected={tags.includes(o2)} onPress={() => setTags(tags.includes(o2) ? tags.filter((x) => x !== o2) : [...tags, o2])} />
         ))}
-      </Row>
+      </Row>}
       {!isMaker && <Field label={`${t('commentPh')} (${t('optional')})`} value={comment} onChangeText={setComment} multiline />}
       <Notice text={t('rateNote')} icon="shield" />
     </Screen>

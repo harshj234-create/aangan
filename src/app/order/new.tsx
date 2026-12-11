@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { Button, Card, Chip, Divider, Empty, Field, Notice, Row, Screen, Stepper, Thumb, Txt } from '@/components/ui';
+import { QtyControl } from '@/components/shop';
+import { CAT_LOOK } from '@/data/cats';
+import { Button, Card, Chip, Divider, Empty, Field, Notice, Row, Screen, Thumb, Txt } from '@/components/ui';
 import { addDays, dayKey, openOn, useMe, useStore } from '@/data/store';
 import type { Order } from '@/data/types';
 import { useT } from '@/i18n';
@@ -17,9 +19,10 @@ export default function NewOrder() {
   const [cart, setCart] = useState<Record<string, number>>(() => {
     try { return JSON.parse(params.cart || '{}'); } catch { return {}; }
   });
-  const [date, setDate] = useState<string>(slip?.readyBy ?? '');
+  const [pick, setPick] = useState<string>(slip?.readyBy ?? '');
   const [slot, setSlot] = useState<Order['slot']>('evening');
-  const [mode, setMode] = useState<Order['mode']>('pickup');
+  const [mode, setMode] = useState<Order['mode']>(state.shops[params.shopId]?.pickup === false ? 'delivery' : 'pickup');
+  const [busy, setBusy] = useState(false);
   const [address, setAddress] = useState(me?.address ?? '');
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
@@ -31,9 +34,12 @@ export default function NewOrder() {
 
   const sum = slip ? slip.price : items.reduce((a, x) => a + x.p.price * x.qty, 0);
   const fee = mode === 'delivery' ? shop.deliveryCharge : 0;
-  const firstOk = days.find((d, i) => i >= notice && openOn(state, shop, d));
+  const firstOk = days.find((d, i) => i >= notice && shop.days.includes(d.getDay()) && openOn(state, shop, d));
+  // Earliest day that works is picked for the buyer; one tap to change it.
+  const date = pick || (firstOk ? dayKey(firstOk) : '');
 
   const place = () => {
+    if (busy) return;
     if (!slip && !items.length) return setErr(t('emptyCart'));
     if (!date) return setErr(t('errDate'));
     if (mode === 'delivery' && !address.trim()) return setErr(t('errAddress'));
@@ -48,6 +54,7 @@ export default function NewOrder() {
         items: items.map((x) => ({ productId: x.p.id, name: x.p.name, price: x.p.price, qty: x.qty })),
       });
     if (!id) return setErr(t('notSellingYet'));
+    setBusy(true);
     router.replace(`/order/${id}`);
   };
 
@@ -57,7 +64,7 @@ export default function NewOrder() {
       footer={
         <>
           {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
-          <Button label={`${t('placeOrder')} · ${money(sum + fee)}`} onPress={place} />
+          <Button label={`${t('placeOrder')} · ${money(sum + fee)}`} onPress={place} disabled={busy} />
         </>
       }
     >
@@ -74,13 +81,13 @@ export default function NewOrder() {
               <View key={x.p.id} style={{ gap: 10 }}>
                 {i > 0 && <Divider />}
                 <Row gap={12}>
-                  <Thumb photo={x.p.photo} tint={x.p.tint} size={52} />
+                  <Thumb photo={x.p.photo} tint={CAT_LOOK[shop.category].bg} fg={CAT_LOOK[shop.category].fg} icon={CAT_LOOK[shop.category].icon} size={52} round={12} />
                   <View style={{ flex: 1 }}>
                     <Txt v="bodyBold">{L(x.p.name)}</Txt>
                     <Txt v="small" color={colors.inkMuted}>{money(x.p.price)}{x.p.unit ? ' · ' + L(x.p.unit) : ''}</Txt>
                   </View>
+                  <QtyControl name={L(x.p.name)} n={x.qty} set={(n) => setCart({ ...cart, [x.p.id]: n })} />
                 </Row>
-                <Stepper label={L(x.p.name)} value={x.qty} min={0} max={20} onChange={(n) => setCart({ ...cart, [x.p.id]: n })} />
               </View>
             ))}
             {!items.length && <Txt v="body" color={colors.inkMuted}>{t('emptyCart')}</Txt>}
@@ -97,7 +104,7 @@ export default function NewOrder() {
             const works = shop.days.includes(d.getDay());
             const full = works && !openOn(state, shop, d);
             const ok = i >= notice && works && !full;
-            return <Chip key={key} label={full ? `${dateLabel(key)} · ${t('fullDay')}` : dateLabel(key)} selected={date === key} disabled={!ok} onPress={() => { setDate(key); setErr(''); }} />;
+            return <Chip key={key} label={full ? `${dateLabel(key)} · ${t('fullDay')}` : dateLabel(key)} selected={date === key} disabled={!ok} onPress={() => { setPick(key); setErr(''); }} />;
           })}
         </ScrollView>
       </View>

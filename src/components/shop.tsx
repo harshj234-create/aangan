@@ -5,7 +5,7 @@ import { buyerScore, canTakeOrders, completedCount, shopRating, useStore } from 
 import type { Order, OrderStatus, Shop } from '@/data/types';
 import { useT, type Key } from '@/i18n';
 import { colors, radius } from '@/theme';
-import { Icon, LogoMark } from './Icon';
+import { Icon, LogoMark, type IconName } from './Icon';
 import { Avatar, Badge, Card, Row, Stars, Thumb, Txt } from './ui';
 import { CAT_LOOK } from '@/data/cats';
 
@@ -267,3 +267,23 @@ export function StatGrid({ items }: { items: { label: string; value: string; ton
     </Row>
   );
 }
+
+/** "+" until added, then − n + in one pill. Buttons are 36pt with 4pt hit slop (44pt targets). */
+export function QtyControl({ name, n, set }: { name: string; n: number; set: (n: number) => void }) {
+  const { t, lang } = useT();
+  const btn = (d: number, icon: IconName, label: string) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={() => set(Math.max(0, Math.min(20, n + d)))}
+      style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: n ? 'transparent' : colors.emerald, opacity: pressed ? 0.6 : 1 })}>
+      <Icon name={icon} size={18} color={n ? colors.emerald : colors.white} />
+    </Pressable>
+  );
+  if (!n) return btn(1, 'plus', `${t('add')} ${name}`);
+  return (
+    <View accessibilityLabel={`${name}: ${n}`} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.ivory2, borderRadius: 18 }}>
+      {btn(-1, n === 1 ? 'trash' : 'minus', lang === 'hi' ? 'एक कम' : 'One less')}
+      <Txt v="bodyBold" style={{ minWidth: 20, textAlign: 'center' }}>{n}</Txt>
+      {btn(1, 'plus', lang === 'hi' ? 'एक और' : 'One more')}
+    </View>
+  );
+}
+

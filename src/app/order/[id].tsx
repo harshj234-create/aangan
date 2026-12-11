@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { StatusBadge } from '@/components/shop';
 import { OrderTimeline } from '@/components/OrderTimeline';
 import { Avatar, Badge, Button, Card, Divider, Empty, Notice, Row, Screen, Txt } from '@/components/ui';
 import * as Linking from 'expo-linking';
@@ -10,6 +9,9 @@ import type { OrderStatus } from '@/data/types';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
 import { useState } from 'react';
+
+// Off until a payment partner and Harsh's go-ahead: Welcome promises Aangan never holds money.
+const ONLINE_PAY = process.env.EXPO_PUBLIC_ONLINE_PAY === '1';
 
 export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,7 +49,20 @@ export default function OrderDetail() {
   const act = makerAction[o.status];
 
   return (
-    <Screen title={t('orderNo', { no: o.no })} right={<View style={{ paddingRight: 8 }}><StatusBadge status={o.status} /></View>}>
+    <Screen title={t('orderNo', { no: o.no })}>
+      <View style={{ gap: 4 }}>
+        <Txt v="h1">{isMaker ? t(`st_${o.status}` as Key) : t(`hero_${o.status}` as Key, { name: L(shop.ownerName).split(' ')[0] })}</Txt>
+        <Txt v="body" color={colors.inkMuted}>{t('orderFor', { date: dateLabel(o.date), slot: t(o.slot) })} · {t(o.mode === 'pickup' ? 'pickup' : 'delivery')}</Txt>
+      </View>
+
+      <Card>
+        {stopped ? (
+          <Txt v="body">{t(`st_${o.status}` as Key)} · {ago(o.history[o.history.length - 1].at)}</Txt>
+        ) : (
+          <OrderTimeline order={o} />
+        )}
+      </Card>
+
       <Card
         accessibilityLabel={isMaker ? buyer?.name : L(shop.name)}
         onPress={isMaker ? undefined : () => router.push(`/shop/${shop.id}`)}
@@ -76,7 +91,6 @@ export default function OrderDetail() {
         {o.deliveryCharge > 0 && <Row style={{ justifyContent: 'space-between' }}><Txt v="body">{t('deliveryFee')}</Txt><Txt v="body">{money(o.deliveryCharge)}</Txt></Row>}
         <Divider />
         <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('total')}</Txt><Txt v="h3">{money(o.total)}</Txt></Row>
-        <Txt v="body">{t('orderFor', { date: dateLabel(o.date), slot: t(o.slot) })}</Txt>
         {o.mode === 'delivery' ? (
           <View style={{ gap: 2 }}>
             <Txt v="smallBold" color={colors.inkMuted}>{t('buyerAddress')}</Txt>
@@ -96,13 +110,6 @@ export default function OrderDetail() {
         )}
       </Card>
 
-      <Card>
-        {stopped ? (
-          <Txt v="body">{t(`st_${o.status}` as Key)} · {ago(o.history[o.history.length - 1].at)}</Txt>
-        ) : (
-          <OrderTimeline order={o} />
-        )}
-      </Card>
 
       {/* What happens next */}
       {isMaker ? (
@@ -137,13 +144,14 @@ export default function OrderDetail() {
       ) : (
         <View style={{ gap: 10 }}>
           {o.status === 'placed' && <Notice tone="amber" text={t('waitingNote', { h: AUTO_DECLINE_HOURS })} />}
+          {o.status === 'placed' && <Notice text={t('payAfterAccept', { name: L(shop.ownerName).split(' ')[0] })} />}
           {o.status === 'delivered' && <Button label={t('confirmArrived')} icon="check" onPress={() => actions.setOrderStatus(o.id, 'completed')} />}
           {canRate(o) && !myReview && <Button label={t('rateOrder')} kind="coral" icon="star" onPress={() => router.push(`/rate/${o.id}`)} />}
           {myReview && <Notice tone="green" icon="check" text={t('rated')} />}
           {['completed', 'declined', 'expired', 'cancelled'].includes(o.status) && !o.requestId && <Button label={t('reorder')} kind="secondary" icon="refresh" onPress={reorder} />}
-          {o.status === 'placed' && <Button label={t('cancelOrder')} kind="danger" onPress={() => actions.setOrderStatus(o.id, 'cancelled')} />}
+
           {shop.demo && ['placed', 'accepted', 'making', 'ready'].includes(o.status) && <Button label={t('demoNext')} kind="ghost" small onPress={() => actions.demoNext(o.id)} />}
-          {!['completed', 'declined', 'expired', 'cancelled', 'delivered'].includes(o.status) && (
+          {['accepted', 'making', 'ready'].includes(o.status) && (
             <>
               <Notice text={t('payDirect')} />
               {!!shop.upiVpa && (
@@ -155,7 +163,7 @@ export default function OrderDetail() {
                   }}
                 />
               )}
-              {!o.paidAt && (
+              {ONLINE_PAY && !o.paidAt && (
                 <Button
                   label={t('payOnline')}
                   kind="secondary"
@@ -177,6 +185,7 @@ export default function OrderDetail() {
         </View>
       )}
 
+      {!isMaker && o.status === 'placed' && <Button label={t('cancelOrder')} kind="link" onPress={() => actions.setOrderStatus(o.id, 'cancelled')} />}
       <Row gap={10}>
         <Button label={t('chat')} kind="secondary" icon="chat" onPress={() => router.push(`/chat/${o.id}`)} style={{ flex: 1 }} />
         <Button label={t('report')} kind="ghost" icon="flag" small onPress={() => router.push({ pathname: '/report', params: { type: isMaker ? 'buyer' : 'order', id: o.id } })} style={{ flex: 1 }} />
