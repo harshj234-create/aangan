@@ -13,7 +13,7 @@ export function AppTabs({ tabs }: { tabs: Tab[] }) {
   return (
     <NativeTabs tintColor={colors.emerald} minimizeBehavior="onScrollDown">
       {tabs.map((tab) => (
-        <NativeTabs.Trigger key={tab.name} name={tab.name}>
+        <NativeTabs.Trigger key={tab.name} name={tab.name} disableAutomaticContentInsets>
           <NativeTabs.Trigger.Icon sf={tab.sf} md={tab.md as never} />
           <NativeTabs.Trigger.Label>{t(tab.label)}</NativeTabs.Trigger.Label>
           {!!tab.badge && <NativeTabs.Trigger.Badge>{String(tab.badge)}</NativeTabs.Trigger.Badge>}

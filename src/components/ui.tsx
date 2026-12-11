@@ -124,7 +124,7 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
         </View>
       ))}
       {scroll ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back ? 32 : Platform.OS === 'web' ? 110 : 24) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{body}</ScrollView>
+        <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back ? 32 : Platform.OS === 'android' ? 24 : 110) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{body}</ScrollView>
       ) : (
         body
       )}
