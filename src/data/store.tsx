@@ -82,6 +82,14 @@ export function addDays(n: number, from = new Date()) {
 export { maskContact } from '@/lib/mask';
 import { maskContact } from '@/lib/mask';
 
+// Fail-safe limits. Every action checks these, not only the screens. The server must repeat them (Stage 3).
+const MAX_TEXT = 2000, MAX_NOTE = 500, MAX_QTY = 99, MAX_PRICE = 100000;
+/** Shop fields a maker may change. Level, checks, owner, followers and flags are set by staff or the system. */
+const SHOP_EDITABLE = ['name', 'story', 'photo', 'days', 'fromHour', 'toHour', 'capacity', 'holiday', 'pickup', 'pickupAddress', 'deliver', 'radiusKm', 'deliveryCharge', 'fssai', 'upiVpa'] as const;
+const okPrice = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) <= MAX_PRICE;
+const clean = (t: string | undefined, max: number) => (t ? maskContact(t.trim().slice(0, max)).text : t);
+const notPast = (key: string) => { const d = parseDayKey(key); return !!d && dayKey(d) >= dayKey(new Date()); };
+
 // ---------- read helpers ----------
 
 export function reviewVisible(s: State, r: Review, now = Date.now()) {
@@ -207,7 +215,7 @@ function insertCheckedOrder(d: State, p: {
   guestName?: string;
 }): string | null {
   const shop = d.shops[p.shopId];
-  if (!shop || !canTakeOrders(shop)) return null;
+  if (!shop || !canTakeOrders(shop) || shop.ownerId === p.buyerId) return null;
   if (p.mode === 'delivery' && !shop.deliver) return null;
   if (p.mode === 'pickup' && !shop.pickup) return null;
   const when = parseDayKey(p.date);
@@ -231,7 +239,7 @@ function catalogItems(d: State, shop: Shop, raw: OrderItem[]): { items: OrderIte
   const items: OrderItem[] = [];
   let notice = 0;
   for (const row of raw) {
-    if (!row.productId || row.qty < 1) return null;
+    if (!row.productId || !Number.isInteger(row.qty) || row.qty < 1 || row.qty > MAX_QTY) return null;
     const prod = d.products[row.productId];
     if (!prod || prod.shopId !== shop.id || !prod.available) return null;
     notice = Math.max(notice, prod.noticeDays, prod.leadTimeHours != null ? Math.ceil(prod.leadTimeHours / 24) : 0);
@@ -478,7 +486,8 @@ function useStoreValue() {
       updateUser: (patch: Partial<User>) => {
         mutate((d) => {
           const u = d.session.userId && d.users[d.session.userId];
-          if (u) Object.assign(u, patch);
+          // Only profile fields. Admin and sample flags never come from the app.
+          if (u) for (const k of ['name', 'area', 'address'] as const) if (patch[k] !== undefined) u[k] = String(patch[k]).trim().slice(0, 100);
         });
         if (isOnline) {
           void upsertProfile({
@@ -571,8 +580,10 @@ function useStoreValue() {
       updateShop: (patch: Partial<Shop>) => mutate((d) => {
         const shop = myShopOf(d);
         if (!shop) return;
-        Object.assign(shop, patch);
-        if (d.online) void updateShopOnline(shop.id, patch);
+        const safe: Partial<Shop> = {};
+        for (const k of SHOP_EDITABLE) if (k in patch) (safe as any)[k] = patch[k];
+        Object.assign(shop, safe);
+        if (d.online) void updateShopOnline(shop.id, safe);
       }),
       saveBasic: (selfie: string, workspace: string) => mutate((d) => {
         const shop = myShopOf(d);
@@ -603,6 +614,7 @@ function useStoreValue() {
         id?: string; name: string; price: number; unit?: string; description?: string; noticeDays: number; photo?: string;
         titleEn?: string; titleHi?: string; descriptionEn?: string; descriptionHi?: string; isEggless?: boolean; leadTimeHours?: number;
       }) => {
+        if (!(p.titleEn ?? p.name).trim() || !okPrice(p.price)) return;
         const applyLocal = (d: State, shopId: string, pid: string) => {
           const titleEn = (p.titleEn ?? p.name).trim();
           const titleHi = (p.titleHi ?? '').trim();
@@ -628,13 +640,14 @@ function useStoreValue() {
         mutate((d) => {
           const shop = myShopOf(d);
           if (!shop) return;
+          if (p.id && d.products[p.id] && d.products[p.id].shopId !== shop.id) return;
           const pid = p.id || id(d, 'p');
           applyLocal(d, shop.id, pid);
         });
       },
       toggleProduct: (pid: string) => mutate((d) => {
         const p = d.products[pid];
-        if (!p) return;
+        if (!p || p.shopId !== myShopOf(d)?.id) return;
         p.available = !p.available;
         if (d.online) {
           void import('./supabase').then(({ supabase }) => {
@@ -643,6 +656,7 @@ function useStoreValue() {
         }
       }),
       deleteProduct: (pid: string) => mutate((d) => {
+        if (d.products[pid]?.shopId !== myShopOf(d)?.id) return;
         delete d.products[pid];
         if (d.online) {
           void import('./supabase').then(({ supabase }) => {
@@ -653,7 +667,7 @@ function useStoreValue() {
 
       // ----- orders -----
       placeOrder: (p: { shopId: string; items: OrderItem[]; date: string; slot: Order['slot']; mode: Order['mode']; address?: string; note?: string }) => {
-        if (p.note) p = { ...p, note: maskContact(p.note).text };
+        if (p.note) p = { ...p, note: clean(p.note, MAX_NOTE) };
         const snap = ref.current;
         if (!snap) return null;
         const me = snap.session.userId;
@@ -713,7 +727,7 @@ function useStoreValue() {
           const order = d.orders[p.threadId];
           const shopId = order ? order.shopId : p.threadId.split(':')[1];
           const shop = shopId ? d.shops[shopId] : undefined;
-          if (!shop) return;
+          if (!shop || msg.fromId !== shop.ownerId || !okPrice(msg.slip.price)) return;
           const slip = msg.slip;
           const items: OrderItem[] = [{ name: slip.item, price: slip.price, qty: 1 }];
           const note = [p.note, slip.eggless ? 'Eggless' : ''].filter(Boolean).join(' · ') || undefined;
@@ -797,7 +811,8 @@ function useStoreValue() {
 
       // ----- requests and quotes -----
       postRequest: (p: { text: string; qty?: string; date: string; budget?: number; category: CategoryId }) => {
-        p = { ...p, text: maskContact(p.text).text };
+        p = { ...p, text: clean(p.text, MAX_NOTE) || '', qty: p.qty?.replace(/\D/g, '').slice(0, 5) || undefined };
+        if (!p.text || !notPast(p.date) || (p.budget !== undefined && !okPrice(p.budget))) return null;
         const u = ref.current?.session.userId ? ref.current.users[ref.current.session.userId] : undefined;
         if (!u) return null;
         if (ref.current?.online && isOnline) {
@@ -833,10 +848,10 @@ function useStoreValue() {
         return rid;
       },
       sendQuote: (requestId: string, q: { price: number; note: string; readyBy: string }) => mutate((d) => {
-        q = { ...q, note: maskContact(q.note).text };
+        q = { ...q, note: clean(q.note, MAX_NOTE) || '' };
         const r = d.requests[requestId];
         const shop = myShopOf(d);
-        if (!r || !shop || !canTakeOrders(shop)) return;
+        if (!r || !shop || !canTakeOrders(shop) || r.status !== 'open' || r.buyerId === shop.ownerId || !okPrice(q.price) || !notPast(q.readyBy)) return;
         r.quotes = r.quotes.filter((x) => x.shopId !== shop.id);
         const local = { id: id(d, 'q'), shopId: shop.id, price: q.price, note: q.note, readyBy: q.readyBy, createdAt: Date.now() };
         r.quotes.push(local);
@@ -877,11 +892,11 @@ function useStoreValue() {
         });
         return created ? oid : null;
       },
-      closeRequest: (requestId: string) => mutate((d) => { const r = d.requests[requestId]; if (r) r.status = 'closed'; }),
+      closeRequest: (requestId: string) => mutate((d) => { const r = d.requests[requestId]; if (r && r.buyerId === d.session.userId && r.status === 'open') r.status = 'closed'; }),
 
       // ----- chat -----
       sendMessage: (threadId: string, text: string) => {
-        const m = maskContact(text.trim());
+        const m = maskContact(text.trim().slice(0, MAX_TEXT));
         if (!m.text) return false;
         const me = ref.current?.session.userId;
         if (!me || !ref.current || !canSeeThread(ref.current, threadId, me)) return false;
@@ -913,12 +928,14 @@ function useStoreValue() {
       sendSlip: (threadId: string, slip: OrderSlip) => {
         const me = ref.current?.session.userId;
         if (!me || !ref.current || !canSeeThread(ref.current, threadId, me)) return false;
-        if (!slip.item.trim() || !slip.price || !slip.readyBy) return false;
+        if (!slip.item.trim() || !okPrice(slip.price) || !notPast(slip.readyBy)) return false;
+        const sid = threadId.startsWith('ask:') ? threadId.split(':')[1] : ref.current.orders[threadId]?.shopId;
+        if (!sid || ref.current.shops[sid]?.ownerId !== me) return false;
         mutate((d) => {
           if (!d.session.userId || !canSeeThread(d, threadId, d.session.userId)) return;
           d.messages.push({
             id: id(d, 'm'), threadId, fromId: d.session.userId,
-            text: slip.item, hidden: false, at: Date.now(), slip: { ...slip, item: slip.item.trim() },
+            text: slip.item, hidden: false, at: Date.now(), slip: { ...slip, item: clean(slip.item, 200)! },
           });
           delete d.typing[threadId];
         });
@@ -941,7 +958,8 @@ function useStoreValue() {
       submitReview: (orderId: string, p: { stars: number; tags: string[]; comment?: string }) => mutate((d) => {
         const o = d.orders[orderId];
         const me = d.session.userId;
-        if (!o || !me || !canRate(o)) return;
+        if (!o || !me || !canRate(o) || !Number.isInteger(p.stars) || p.stars < 1 || p.stars > 5) return;
+        p = { ...p, comment: clean(p.comment, MAX_NOTE), tags: p.tags.slice(0, 6) };
         const byMaker = d.shops[o.shopId]?.ownerId === me;
         const byBuyer = o.buyerId === me;
         if (!byMaker && !byBuyer) return;
@@ -954,7 +972,11 @@ function useStoreValue() {
           d.reviews.push({ id: id(d, 'r'), orderId, fromId: d.shops[o.shopId].ownerId, toId: o.buyerId, by: 'maker', stars: 5, tags: ['onTime', 'polite'], at: Date.now() });
         }
       }),
-      replyReview: (reviewId: string, text: string) => mutate((d) => { const r = d.reviews.find((x) => x.id === reviewId); if (r) r.reply = text; }),
+      replyReview: (reviewId: string, text: string) => mutate((d) => {
+        const r = d.reviews.find((x) => x.id === reviewId);
+        const shop = myShopOf(d);
+        if (r && shop && r.by === 'buyer' && r.toId === shop.id && text.trim()) r.reply = clean(text, MAX_NOTE);
+      }),
       report: (p: Omit<Report, 'id' | 'byId' | 'at' | 'status'>) => mutate((d) => {
         d.reports.push({ ...p, id: id(d, 'rp'), byId: d.session.userId || 'guest', at: Date.now(), status: 'open' });
       }),
@@ -1015,6 +1037,11 @@ function useStoreValue() {
   }, [mutate, later, setLang]);
 
   const langValue = useMemo(() => ({ lang, setLang }), [lang, setLang]);
+
+  // Dev web only: lets the fake-user tests (e2e/fake-users.spec.ts) act as many people on one store.
+  useEffect(() => {
+    if (__DEV__ && typeof window !== 'undefined') (window as any).__aangan = { state: () => ref.current, actions };
+  }, [actions]);
 
   return { state, actions, langValue };
 }

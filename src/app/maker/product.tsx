@@ -29,7 +29,7 @@ export default function ProductForm() {
 
   const save = () => {
     const p = parseInt(price.replace(/\D/g, ''), 10);
-    if (!titleEn.trim() || !p) return setErr(t('errProduct'));
+    if (!titleEn.trim() || !p || p > 100000) return setErr(t('errProduct'));
     const lead = parseInt(hours.replace(/\D/g, ''), 10);
     actions.saveProduct({
       id, name: titleEn.trim(), price: p, unit: unit.trim() || undefined, description: descEn.trim() || undefined, noticeDays: notice, photo,

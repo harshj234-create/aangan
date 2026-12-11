@@ -22,7 +22,8 @@ export default function NewRequest() {
   const post = () => {
     if (text.trim().length < 4) return setErr(t('errReq'));
     const b = parseInt(budget.replace(/\D/g, ''), 10);
-    const id = actions.postRequest({ text: text.trim(), qty: qty.trim() || undefined, date, budget: Number.isFinite(b) ? b : undefined, category: cat });
+    const id = actions.postRequest({ text: text.trim(), qty: qty.trim() || undefined, date, budget: b > 0 ? b : undefined, category: cat });
+    if (!id) return setErr(t('errReq'));
     router.replace(`/request/${id}`);
   };
 

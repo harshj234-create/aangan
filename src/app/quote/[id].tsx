@@ -22,7 +22,7 @@ export default function SendQuote() {
 
   const send = () => {
     const p = parseInt(price.replace(/\D/g, ''), 10);
-    if (!p) return setErr(t('errPrice'));
+    if (!p || p > 100000) return setErr(t('errPrice'));
     actions.sendQuote(r.id, { price: p, note: note.trim(), readyBy: ready });
     router.back();
   };
