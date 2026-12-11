@@ -1,10 +1,16 @@
+import { SignInGate } from '@/components/SignInGate';
 import { router } from 'expo-router';
 import { Badge, Button, Card, Empty, Row, Screen, Txt } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
 
-export default function BuyerRequests() {
+export default function Gated() {
+  const { t } = useT();
+  return <SignInGate title={t('myRequests')} text="gateRequests"><BuyerRequests /></SignInGate>;
+}
+
+function BuyerRequests() {
   const { state } = useStore();
   const { me } = useMe();
   const { t, L, dateLabel } = useT();

@@ -24,6 +24,7 @@ export default function ShopPage() {
   const products = Object.values(state.products).filter((p) => p.shopId === shop.id && (p.available || mine)).sort((a, b) => a.createdAt - b.createdAt);
   const reviews = state.reviews.filter((r) => r.by === 'buyer' && r.toId === shop.id && reviewVisible(state, r)).sort((a, b) => b.at - a.at);
   const following = !!me && shop.followers.includes(me.id);
+  const signIn = () => router.push({ pathname: '/sign-in', params: { next: `/shop/${shop.id}` } });
   const open = canTakeOrders(shop) && !mine;
   const count = Object.values(cart).reduce((a, n) => a + n, 0);
   const sum = products.reduce((a, p) => a + (cart[p.id] || 0) * p.price, 0);
@@ -67,8 +68,8 @@ export default function ShopPage() {
         {!!L(shop.story) && <Txt v="body" style={{ marginTop: 4 }}>{L(shop.story)}</Txt>}
         {!mine && (
           <Row gap={10} style={{ marginTop: 6 }}>
-            <Button label={following ? t('following') : t('follow')} kind={following ? 'secondary' : 'primary'} small icon={following ? 'check' : 'heart'} onPress={() => actions.toggleFollow(shop.id)} style={{ flex: 1 }} />
-            <Button label={t('askQuestion')} kind="secondary" small icon="chat" onPress={() => me && router.push(`/chat/${encodeURIComponent(threadIdFor(shop.id, me.id))}`)} style={{ flex: 1 }} />
+            <Button label={following ? t('following') : t('follow')} kind={following ? 'secondary' : 'primary'} small icon={following ? 'check' : 'heart'} onPress={() => (me ? actions.toggleFollow(shop.id) : signIn())} style={{ flex: 1 }} />
+            <Button label={t('askQuestion')} kind="secondary" small icon="chat" onPress={() => (me ? router.push(`/chat/${encodeURIComponent(threadIdFor(shop.id, me.id))}`) : signIn())} style={{ flex: 1 }} />
           </Row>
         )}
       </View>

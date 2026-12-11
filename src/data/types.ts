@@ -197,6 +197,8 @@ export interface Session {
   mode: Mode;
   lang: Lang;
   introSeen: boolean;
+  /** Saw the welcome and chose to look around without signing in. */
+  browsing?: boolean;
   /** Launch cluster: Indirapuram | Vaishali | Noida | Greater Noida West */
   cluster?: string;
   checkinDone?: boolean;

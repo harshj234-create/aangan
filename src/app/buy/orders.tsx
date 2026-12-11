@@ -1,3 +1,4 @@
+import { SignInGate } from '@/components/SignInGate';
 import { router } from 'expo-router';
 import { OrderCard } from '@/components/shop';
 import { Button, Empty, Screen, SectionTitle } from '@/components/ui';
@@ -6,7 +7,12 @@ import { useT } from '@/i18n';
 
 const ACTIVE = ['placed', 'accepted', 'making', 'ready', 'delivered'];
 
-export default function BuyerOrders() {
+export default function Gated() {
+  const { t } = useT();
+  return <SignInGate title={t('myOrders')} text="gateOrders"><BuyerOrders /></SignInGate>;
+}
+
+function BuyerOrders() {
   const { state } = useStore();
   const { me } = useMe();
   const { t } = useT();

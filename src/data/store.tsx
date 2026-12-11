@@ -423,6 +423,7 @@ function useStoreValue() {
         if (isOnline) void upsertProfile({ cluster, area: cluster });
       },
       finishIntro: () => mutate((d) => { d.session.introSeen = true; }),
+      startBrowsing: () => mutate((d) => { d.session.browsing = true; }),
       /** Testing helper: show the full launch animation again. */
       replayIntro: () => mutate((d) => { d.session.introSeen = false; }),
 

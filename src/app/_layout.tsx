@@ -15,14 +15,15 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { Sora_600SemiBold, Sora_700Bold, useFonts } from '@expo-google-fonts/sora';
 import { TiroDevanagariHindi_400Regular } from '@expo-google-fonts/tiro-devanagari-hindi';
-import { Stack } from 'expo-router';
+import { router, Stack, useGlobalSearchParams, usePathname, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Intro } from '@/components/Intro';
-import { StoreProvider, useStore, useStoreReady } from '@/data/store';
+import { StoreProvider, useMe, useStore, useStoreReady } from '@/data/store';
+import { MAKER, PRIVATE } from '@/lib/nav';
 import { enableAppSwitcherPrivacy } from '@/security/screenGuard';
 import { colors } from '@/theme';
 
@@ -63,31 +64,43 @@ function Shell() {
 
 function App() {
   const { state, actions } = useStore();
-  // Owner's choice (19 Nov 2026): the full "Give and take" animation plays on every open.
-  const [full, setFull] = useState(true);
-  const [intro, setIntro] = useState(true);
-  // "Play the welcome animation again" in Account sets introSeen back to false.
+  // The full "Give and take" animation plays on the first open only (and from Account → play again).
+  // Later opens go straight from the splash screen into the app, as Apple's guidelines ask.
+  const [intro, setIntro] = useState(!state.session.introSeen);
   useEffect(() => {
-    if (!state.session.introSeen && !intro) {
-      setFull(true);
-      setIntro(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!state.session.introSeen) setIntro(true);
   }, [state.session.introSeen]);
+  useAccountGuard();
   return (
     <View style={{ flex: 1, backgroundColor: colors.ivory }}>
       <StatusBar style={intro ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ivory } }} />
       {intro && (
         <Intro
-          key={full ? 'full' : 'short'}
-          full={full}
+          full
           onDone={() => {
             setIntro(false);
-            if (full) actions.finishIntro();
+            actions.finishIntro();
           }}
         />
       )}
     </View>
   );
+}
+
+/** Visitors can browse; screens that need an account send them to sign-in and back again after. */
+function useAccountGuard() {
+  const { me } = useMe();
+  const [first] = useSegments();
+  const path = usePathname();
+  const params = useGlobalSearchParams();
+  useEffect(() => {
+    const query = new URLSearchParams(params as Record<string, string>).toString();
+    const next = path + (query ? '?' + query : '');
+    if (!me && first && PRIVATE.has(first)) {
+      router.replace({ pathname: '/sign-in', params: { next, mode: MAKER.has(first) ? 'maker' : 'buyer' } });
+    } else if (me && !me.name && first !== 'about-you' && first !== 'legal') {
+      router.replace({ pathname: '/about-you', params: { next } });
+    }
+  }, [me, first, path, params]);
 }

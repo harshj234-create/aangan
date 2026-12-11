@@ -4,7 +4,8 @@ import { useMe, useStore } from '@/data/store';
 export default function Index() {
   const { state } = useStore();
   const { me, myShop } = useMe();
-  if (!me) return <Redirect href="/welcome" />;
+  // Apple guideline 5.1.1: people can look around before making an account.
+  if (!me) return <Redirect href={state.session.browsing ? '/buy' : '/welcome'} />;
   if (!me.name) return <Redirect href="/about-you" />;
   if (state.session.mode === 'maker') return <Redirect href={myShop ? '/sell' : '/maker/setup'} />;
   return <Redirect href="/buy" />;

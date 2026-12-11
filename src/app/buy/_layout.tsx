@@ -1,10 +1,6 @@
-import { Redirect } from 'expo-router';
 import { AppTabs } from '@/components/tabs';
-import { useMe } from '@/data/store';
 
 export default function BuyerLayout() {
-  const { me } = useMe();
-  if (!me) return <Redirect href="/welcome" />;
   return (
     <AppTabs
       tabs={[
