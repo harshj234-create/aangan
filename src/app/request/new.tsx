@@ -34,8 +34,8 @@ export default function NewRequest() {
         <Row gap={8} wrap>{CATS.map((c) => <Chip key={c} label={t(`cat_${c}` as Key)} selected={cat === c} onPress={() => setCat(c)} />)}</Row>
       </View>
       <Row gap={12}>
-        <View style={{ flex: 1 }}><Field label={`${t('reqQty')} (${t('optional')})`} value={qty} onChangeText={setQty} keyboardType="number-pad" /></View>
-        <View style={{ flex: 1 }}><Field label={`${t('reqBudget')} (${t('optional')})`} value={budget} onChangeText={setBudget} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={`${t('reqQty')} (${t('optional')})`} value={qty} onChangeText={(v) => setQty(v.replace(/\D/g, ''))} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={`${t('reqBudget')} (${t('optional')})`} value={budget} onChangeText={(v) => setBudget(v.replace(/\D/g, ''))} keyboardType="number-pad" /></View>
       </Row>
       <View style={{ gap: 10 }}>
         <Txt v="smallBold">{t('reqBy')}</Txt>

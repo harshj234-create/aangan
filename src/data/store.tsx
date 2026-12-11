@@ -653,6 +653,7 @@ function useStoreValue() {
 
       // ----- orders -----
       placeOrder: (p: { shopId: string; items: OrderItem[]; date: string; slot: Order['slot']; mode: Order['mode']; address?: string; note?: string }) => {
+        if (p.note) p = { ...p, note: maskContact(p.note).text };
         const snap = ref.current;
         if (!snap) return null;
         const me = snap.session.userId;
@@ -796,6 +797,7 @@ function useStoreValue() {
 
       // ----- requests and quotes -----
       postRequest: (p: { text: string; qty?: string; date: string; budget?: number; category: CategoryId }) => {
+        p = { ...p, text: maskContact(p.text).text };
         const u = ref.current?.session.userId ? ref.current.users[ref.current.session.userId] : undefined;
         if (!u) return null;
         if (ref.current?.online && isOnline) {
@@ -831,9 +833,10 @@ function useStoreValue() {
         return rid;
       },
       sendQuote: (requestId: string, q: { price: number; note: string; readyBy: string }) => mutate((d) => {
+        q = { ...q, note: maskContact(q.note).text };
         const r = d.requests[requestId];
         const shop = myShopOf(d);
-        if (!r || !shop) return;
+        if (!r || !shop || !canTakeOrders(shop)) return;
         r.quotes = r.quotes.filter((x) => x.shopId !== shop.id);
         const local = { id: id(d, 'q'), shopId: shop.id, price: q.price, note: q.note, readyBy: q.readyBy, createdAt: Date.now() };
         r.quotes.push(local);

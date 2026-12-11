@@ -11,7 +11,7 @@ type Tab = { name: string; label: Key; sf: Sf; md: string; icon: IconName; badge
 export function AppTabs({ tabs }: { tabs: Tab[] }) {
   const { t } = useT();
   return (
-    <NativeTabs tintColor={colors.emerald} minimizeBehavior="onScrollDown">
+    <NativeTabs tintColor={colors.emerald}>
       {tabs.map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name} disableAutomaticContentInsets>
           <NativeTabs.Trigger.Icon sf={tab.sf} md={tab.md as never} />

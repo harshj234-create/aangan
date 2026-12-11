@@ -15,6 +15,8 @@ import {
   type TextInputProps,
   type TextStyle,
   type ViewStyle,
+  InputAccessoryView,
+  Keyboard,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLang } from '@/data/store';
@@ -102,6 +104,9 @@ export const Txt = memo(function Txt({
   );
 });
 
+/** iOS keyboards (number pads, multi-line notes) have no way to close; every Field gets a Done bar. */
+const KB_DONE = 'kb-done';
+
 /** A screen with a header, scrolling content and an optional fixed footer. */
 export function Screen({ title, back = true, right, children, footer, scroll = true, pad = true, bg = colors.ivory }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; scroll?: boolean; pad?: boolean; bg?: string }) {
   const insets = useSafeAreaInsets();
@@ -124,11 +129,16 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
         </View>
       ))}
       {scroll ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back ? 32 : Platform.OS === 'android' ? 24 : 110) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{body}</ScrollView>
+        <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back ? 32 : Platform.OS === 'android' ? 24 : 110) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>{body}</ScrollView>
       ) : (
         body
       )}
       {footer && <View style={[st.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
+      {Platform.OS === 'ios' && (
+        <InputAccessoryView nativeID={KB_DONE}>
+          <View style={st.kbBar}><Pressable accessibilityRole="button" onPress={Keyboard.dismiss} hitSlop={12}><Txt v="bodyBold" color={colors.emerald}>{t('done')}</Txt></Pressable></View>
+        </InputAccessoryView>
+      )}
     </View>
   );
 }
@@ -213,6 +223,7 @@ export function Field({ label, error, hint, style, onFocus, onBlur, ...rest }: T
       <TextInput
         accessibilityLabel={a11y}
         placeholderTextColor={colors.inkMuted}
+        inputAccessoryViewID={Platform.OS === 'ios' ? KB_DONE : undefined}
         onFocus={(e) => { setFocused(true); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); onBlur?.(e); }}
         style={[
@@ -522,6 +533,7 @@ const st = StyleSheet.create({
   bigHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space.lg, paddingBottom: 6, backgroundColor: colors.ivory },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: space.lg, paddingTop: 14, backgroundColor: colors.panel, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, gap: 8 },
+  kbBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.lg, paddingVertical: 10, backgroundColor: colors.ivory2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   card: { backgroundColor: colors.panel, borderRadius: radius.lg, padding: 18, gap: space.md, ...shadowCard },
   input: {
     minHeight: 52,
