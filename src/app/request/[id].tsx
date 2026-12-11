@@ -1,0 +1,97 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
+import { RatingLine, ShopBadges } from '@/components/shop';
+import { Avatar, Badge, Button, Card, Empty, Notice, Row, Screen, SectionTitle, Txt } from '@/components/ui';
+import { threadIdFor, useMe, useStore } from '@/data/store';
+import { useT, type Key } from '@/i18n';
+import { colors } from '@/theme';
+
+export default function RequestDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { state, actions } = useStore();
+  const { me } = useMe();
+  const { t, L, money, dateLabel, ago } = useT();
+  const r = state.requests[id];
+  if (!r) return <Screen title={t('myRequests')}><Empty icon="pen" text="—" /></Screen>;
+  const quotes = [...r.quotes].sort((a, b) => a.price - b.price);
+
+  return (
+    <Screen title={t('myRequests')}>
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Badge label={t(`cat_${r.category}` as Key)} tone="grey" />
+          <Badge label={t(`reqStatus_${r.status}` as Key)} tone={r.status === 'open' ? 'amber' : r.status === 'accepted' ? 'green' : 'grey'} />
+        </Row>
+        <Txt v="h2">{L(r.text)}</Txt>
+        <Txt v="small" color={colors.inkMuted}>
+          {[r.qty ? `${t('reqQty')} ${r.qty}` : '', `${t('reqBy')}: ${dateLabel(r.date)}`, r.budget ? `${t('budgetLabel')} ${money(r.budget)}` : ''].filter(Boolean).join(' · ')}
+        </Txt>
+        <Txt v="small" color={colors.inkMuted}>{ago(r.createdAt)}</Txt>
+      </Card>
+
+      <SectionTitle title={t('quotes')} />
+      {quotes.length > 1 && (
+        <Card>
+          <Txt v="smallBold">{t('compareQuotes')}</Txt>
+          {quotes.map((q) => {
+            const shop = state.shops[q.shopId];
+            if (!shop) return null;
+            return (
+              <Row key={q.id} style={{ justifyContent: 'space-between' }}>
+                <Txt v="small" style={{ flex: 1 }} numberOfLines={1}>{L(shop.name)}</Txt>
+                <Txt v="smallBold">{money(q.price)}</Txt>
+                <Txt v="small" color={colors.inkMuted}> {dateLabel(q.readyBy)}</Txt>
+              </Row>
+            );
+          })}
+        </Card>
+      )}
+      {!quotes.length && <Notice text={t('quotesWaiting')} icon="clock" />}
+      {quotes.map((q) => {
+        const shop = state.shops[q.shopId];
+        if (!shop) return null;
+        const chosen = r.acceptedQuoteId === q.id;
+        return (
+          <Card key={q.id} style={chosen ? { borderWidth: 2, borderColor: colors.emerald } : undefined}>
+            <Row gap={12} style={{ alignItems: 'flex-start' }}>
+              <Avatar name={L(shop.name)} photo={shop.photo} tint={shop.tint} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt v="h3">{L(shop.name)}</Txt>
+                <RatingLine shopId={shop.id} />
+              </View>
+              <Txt v="h2" color={colors.saffronInk}>{money(q.price)}</Txt>
+            </Row>
+            <ShopBadges shop={shop} />
+            {!!L(q.note) && <Txt v="body">{L(q.note)}</Txt>}
+            <Txt v="small" color={colors.inkMuted}>{t('readyBy', { date: dateLabel(q.readyBy) })}</Txt>
+            <Row gap={10}>
+              <Button
+                label={t('askQuestion')}
+                kind="secondary"
+                small
+                icon="chat"
+                onPress={() => me && router.push(`/chat/${encodeURIComponent(threadIdFor(shop.id, me.id))}`)}
+                style={{ flex: 1 }}
+              />
+              {r.status === 'open' && (
+                <Button
+                  label={t('accept')}
+                  small
+                  icon="check"
+                  onPress={() => {
+                    const oid = actions.acceptQuote(r.id, q.id);
+                    if (oid) router.push(`/order/${oid}`);
+                  }}
+                  style={{ flex: 1 }}
+                />
+              )}
+              {chosen && r.orderId && <Button label={t('viewTheOrder')} small onPress={() => router.push(`/order/${r.orderId}`)} style={{ flex: 1 }} />}
+            </Row>
+          </Card>
+        );
+      })}
+      {r.status === 'open' && <Button label={t('closeRequest')} kind="ghost" small onPress={() => actions.closeRequest(r.id)} />}
+      <Notice text={t('payDirect')} />
+    </Screen>
+  );
+}

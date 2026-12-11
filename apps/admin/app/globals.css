@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-emerald: #0f4d3b;
+  --color-emerald-deep: #0a3a2c;
+  --color-emerald-night: #072a20;
+  --color-emerald-light: #1b6550;
+  --color-emerald-tint: #e8f3ee;
+  --color-ivory: #fbf6ec;
+  --color-ivory-2: #f3ebdb;
+  --color-panel: #fffcf5;
+  --color-line: #e2d7c1;
+  --color-field-line: #8f8573;
+  --color-saffron: #d9963a;
+  --color-saffron-pressed: #c38734;
+  --color-on-saffron: #2b1600;
+  --color-saffron-soft: #e8c089;
+  --color-saffron-ink: #825a23;
+  --color-saffron-subtle: #fdf6eb;
+  --color-ink: #14261f;
+  --color-ink-muted: #56655d;
+  --color-ink-subtle: #7f9188;
+  --color-mist: #bfd3c6;
+  --color-danger: #b42318;
+  --color-danger-bg: #fcebeb;
+  --color-success-bg: #e8f5ef;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-hindi: var(--font-anek), ui-sans-serif, sans-serif;
+  --font-hindi-display: var(--font-tiro), ui-serif, serif;
+  --font-logo: var(--font-sora), ui-sans-serif, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.hairline {
+  border-color: var(--color-line);
+}

@@ -1,0 +1,22 @@
+import { Screen, Txt } from '@/components/ui';
+import { CONSENT_VERSION } from '@/data/store';
+import { useT } from '@/i18n';
+import { colors } from '@/theme';
+
+/** Short in-app Terms. Counsel must review before public launch. */
+export default function TermsOfUse() {
+  const { t } = useT();
+  return (
+    <Screen title={t('termsOfUse')}>
+      <Txt v="small" color={colors.inkMuted}>{t('policyVersion', { v: CONSENT_VERSION })}</Txt>
+      <Txt v="body">{t('termsP1')}</Txt>
+      <Txt v="h3">{t('termsMakersTitle')}</Txt>
+      <Txt v="body">{t('termsMakersBody')}</Txt>
+      <Txt v="h3">{t('termsPayTitle')}</Txt>
+      <Txt v="body">{t('termsPayBody')}</Txt>
+      <Txt v="h3">{t('termsConductTitle')}</Txt>
+      <Txt v="body">{t('termsConductBody')}</Txt>
+      <Txt v="body" color={colors.inkMuted}>{t('termsContact')}</Txt>
+    </Screen>
+  );
+}

@@ -1,0 +1,73 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './admin.html', './src/**/*.{js,html}'],
+  theme: {
+    extend: {
+      colors: {
+        emerald: '#0F4D3B',
+        emeraldDeep: '#0A3A2C',
+        emeraldNight: '#072A20',
+        ivory: '#FBF6EC',
+        ivory2: '#F3EBDB',
+        panel: '#FFFCF5',
+        line: '#E2D7C1',
+        fieldLine: '#8F8573',
+        saffron: '#D9963A',
+        saffronPressed: '#C38734',
+        onSaffron: '#2B1600',
+        saffronSoft: '#E8C089',
+        saffronInk: '#825A23',
+        ink: '#14261F',
+        inkMuted: '#56655D',
+        mistOnEmerald: '#BFD3C6',
+        danger: '#B42318',
+        placeholderWarm1: '#EFE0C4',
+        placeholderCool1: '#E3E8DD',
+        placeholderWarm2: '#F1E3CF',
+        placeholderSand: '#E8DCCB',
+      },
+      fontFamily: {
+        display: ['Fraunces', 'Georgia', 'serif'],
+        hindiDisplay: ['"Tiro Devanagari Hindi"', 'Fraunces', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        hindi: ['"Anek Devanagari"', '"Plus Jakarta Sans"', 'sans-serif'],
+        wordmark: ['Sora', 'sans-serif'],
+      },
+      fontSize: {
+        display: ['40px', { lineHeight: '44px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '38px', fontWeight: '500' }],
+        'headline-md': ['26px', { lineHeight: '32px', fontWeight: '500' }],
+        'headline-sm': ['20px', { lineHeight: '26px', fontWeight: '500' }],
+        'body-lg': ['17px', { lineHeight: '26px' }],
+        'body-md': ['16px', { lineHeight: '24px' }],
+        'body-sm': ['14px', { lineHeight: '20px' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15em', fontWeight: '600' }],
+      },
+      borderRadius: {
+        sm: '0.125rem',
+        DEFAULT: '0.25rem',
+        md: '0.375rem',
+        lg: '0.5rem',
+        tile: '12px',
+        card: '20px',
+        xl: '0.75rem',
+        full: '9999px',
+      },
+      spacing: {
+        gutter: '16px',
+        margin: '22px',
+      },
+      boxShadow: {
+        float: '0 16px 40px rgba(20, 38, 31, 0.12)',
+      },
+      maxWidth: {
+        phone: '430px',
+        ops: '1440px',
+      },
+    },
+  },
+  plugins: [
+    require('@tailwindcss/forms'),
+    require('@tailwindcss/container-queries'),
+  ],
+};

@@ -1,0 +1,437 @@
+import { isOnline, supabase } from './supabase';
+import {
+  asLang,
+  mapBulk,
+  mapMessage,
+  mapOrder,
+  mapProduct,
+  mapProfile,
+  mapQuote,
+  mapRequest,
+  mapReview,
+  mapShop,
+  shopToRow,
+  type BulkRow,
+  type MessageRow,
+  type OrderEventRow,
+  type OrderRow,
+  type ProductRow,
+  type ProfileRow,
+  type QuoteRow,
+  type RequestRow,
+  type ReviewRow,
+  type ShopRow,
+  type SocietyRow,
+} from './mappers';
+import { CONSENT_VERSION } from './constants';
+import type {
+  BulkEnquiry, CategoryId, Lang, Message, Mode, Order, OrderItem, OrderStatus, Product, Shop, SocietyInfo, State, User,
+} from './types';
+
+function db() {
+  if (!supabase) throw new Error('Offline');
+  return supabase;
+}
+
+export async function bootstrapAfterOtp(phone10: string, mode: Mode, lang: Lang, consentVersion = CONSENT_VERSION) {
+  if (!isOnline || !supabase) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const cluster = 'Indirapuram';
+  const { data: existing } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (!existing) {
+    await supabase.from('profiles').insert({
+      id: user.id,
+      phone: phone10,
+      name: '',
+      area: cluster,
+      cluster,
+      lang,
+      is_maker: mode === 'maker',
+      consent_at: new Date().toISOString(),
+      consent_version: consentVersion,
+    });
+  } else {
+    await supabase.from('profiles').update({
+      phone: phone10 || existing.phone,
+      lang,
+      consent_at: existing.consent_at || new Date().toISOString(),
+      consent_version: existing.consent_version || consentVersion,
+      is_maker: existing.is_maker || mode === 'maker',
+    }).eq('id', user.id);
+  }
+
+  return hydrateMarketplace(user.id, mode, lang);
+}
+
+export type HydratedSnap = {
+  sessionUserId: string;
+  users: State['users'];
+  shops: State['shops'];
+  products: State['products'];
+  orders: State['orders'];
+  requests: State['requests'];
+  messages: State['messages'];
+  reviews: State['reviews'];
+  bulkEnquiries: State['bulkEnquiries'];
+  session: State['session'];
+  _societies: SocietyInfo[];
+};
+
+export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang): Promise<HydratedSnap> {
+  const client = db();
+  const [
+    { data: profiles },
+    { data: shops },
+    { data: products },
+    { data: orders },
+    { data: events },
+    { data: requests },
+    { data: quotes },
+    { data: messages },
+    { data: reviews },
+    { data: follows },
+    { data: subs },
+    { data: bulk },
+    { data: societies },
+    { data: meProfile },
+  ] = await Promise.all([
+    client.from('profiles').select('*'),
+    client.from('shops').select('*'),
+    client.from('products').select('*'),
+    client.from('orders').select('*').order('created_at', { ascending: false }).limit(200),
+    client.from('order_events').select('*').order('at', { ascending: true }),
+    client.from('requests').select('*').order('created_at', { ascending: false }).limit(100),
+    client.from('quotes').select('*'),
+    client.from('messages').select('*').order('at', { ascending: true }).limit(500),
+    client.from('reviews').select('*'),
+    client.from('follows').select('shop_id, user_id'),
+    client.from('subscriptions').select('shop_id, status, current_period_end'),
+    client.from('bulk_enquiries').select('*').order('created_at', { ascending: false }).limit(50),
+    client.from('societies').select('*'),
+    client.from('profiles').select('*').eq('id', userId).maybeSingle(),
+  ]);
+
+  const followersByShop: Record<string, string[]> = {};
+  for (const f of follows || []) {
+    (followersByShop[f.shop_id] ||= []).push(f.user_id);
+  }
+  const activeSub = new Set(
+    (subs || [])
+      .filter((s) => s.status === 'active' && (!s.current_period_end || Date.parse(s.current_period_end) > Date.now()))
+      .map((s) => s.shop_id),
+  );
+
+  const users: Record<string, User> = {};
+  for (const p of (profiles || []) as ProfileRow[]) users[p.id] = mapProfile(p);
+
+  const shopMap: Record<string, Shop> = {};
+  for (const s of (shops || []) as ShopRow[]) {
+    shopMap[s.id] = mapShop(s, followersByShop[s.id] || [], activeSub.has(s.id));
+  }
+
+  const productMap: Record<string, Product> = {};
+  for (const p of (products || []) as ProductRow[]) productMap[p.id] = mapProduct(p);
+
+  const eventsByOrder: Record<string, OrderEventRow[]> = {};
+  for (const e of (events || []) as OrderEventRow[]) {
+    (eventsByOrder[e.order_id] ||= []).push(e);
+  }
+  const orderMap: Record<string, Order> = {};
+  for (const o of (orders || []) as OrderRow[]) {
+    orderMap[o.id] = mapOrder(o, eventsByOrder[o.id] || []);
+  }
+
+  const quotesByReq: Record<string, ReturnType<typeof mapQuote>[]> = {};
+  for (const q of (quotes || []) as QuoteRow[]) {
+    (quotesByReq[q.request_id] ||= []).push(mapQuote(q));
+  }
+  const requestMap: Record<string, ReturnType<typeof mapRequest>> = {};
+  for (const r of (requests || []) as RequestRow[]) {
+    requestMap[r.id] = mapRequest(r, quotesByReq[r.id] || []);
+  }
+
+  const msgs = ((messages || []) as MessageRow[]).map(mapMessage);
+  const revs = ((reviews || []) as ReviewRow[]).map(mapReview);
+  const bulkEnquiries = ((bulk || []) as BulkRow[]).map(mapBulk);
+
+  const me = meProfile as ProfileRow | null;
+  const cluster = me?.cluster || me?.area || 'Indirapuram';
+
+  return {
+    sessionUserId: userId,
+    users,
+    shops: shopMap,
+    products: productMap,
+    orders: orderMap,
+    requests: requestMap,
+    messages: msgs,
+    reviews: revs,
+    bulkEnquiries,
+    session: {
+      userId,
+      mode: mode === 'maker' || me?.is_maker ? 'maker' : 'buyer',
+      lang: asLang(me?.lang) || lang,
+      introSeen: true,
+      cluster,
+      consentVersion: me?.consent_version || CONSENT_VERSION,
+      consentAt: me?.consent_at ? Date.parse(me.consent_at) : Date.now(),
+    },
+    _societies: ((societies || []) as SocietyRow[]).map((s) => ({
+      id: s.id,
+      name: s.name,
+      cluster: s.cluster,
+      towers: s.towers || '',
+      members: s.members || 0,
+      ambassador: s.ambassador || undefined,
+      featuredShopIds: s.featured_shop_ids || [],
+    })),
+  };
+}
+
+export async function upsertProfile(patch: {
+  name?: string; area?: string; address?: string; cluster?: string; lang?: Lang; isMaker?: boolean;
+}) {
+  if (!isOnline || !supabase) return;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  const row: Record<string, unknown> = {};
+  if (patch.name != null) row.name = patch.name;
+  if (patch.area != null) row.area = patch.area;
+  if (patch.address != null) row.address = patch.address;
+  if (patch.cluster != null) row.cluster = patch.cluster;
+  if (patch.lang != null) row.lang = patch.lang;
+  if (patch.isMaker != null) row.is_maker = patch.isMaker;
+  if (Object.keys(row).length) await supabase.from('profiles').update(row).eq('id', user.id);
+}
+
+export async function createShopOnline(p: {
+  shopName: string; ownerName: string; area: string; category: CategoryId; story: string;
+}): Promise<Shop | null> {
+  if (!isOnline || !supabase) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  await supabase.from('profiles').update({ is_maker: true, name: p.ownerName, area: p.area, cluster: p.area }).eq('id', user.id);
+  const { data, error } = await supabase.from('shops').insert(shopToRow({
+    ownerId: user.id,
+    name: p.shopName || p.ownerName,
+    ownerName: p.ownerName,
+    area: p.area,
+    category: p.category,
+    story: p.story,
+  })).select('*').single();
+  if (error || !data) return null;
+  return mapShop(data as ShopRow);
+}
+
+export async function updateShopOnline(shopId: string, patch: Partial<Shop>) {
+  if (!isOnline || !supabase) return;
+  const row: Record<string, unknown> = {};
+  if (patch.name != null) row.name = typeof patch.name === 'string' ? patch.name : patch.name.en;
+  if (patch.ownerName != null) row.owner_name = typeof patch.ownerName === 'string' ? patch.ownerName : patch.ownerName.en;
+  if (patch.story != null) row.story = typeof patch.story === 'string' ? patch.story : patch.story.en;
+  if (patch.area != null) row.area = typeof patch.area === 'string' ? patch.area : patch.area.en;
+  if (patch.pickupAddress !== undefined) row.pickup_address = patch.pickupAddress ?? null;
+  if (patch.category != null) row.category = patch.category;
+  if (patch.photo !== undefined) row.photo_path = patch.photo ?? null;
+  if (patch.fssai !== undefined) row.fssai = patch.fssai ?? null;
+  if (patch.days) row.days = patch.days;
+  if (patch.fromHour != null) row.from_hour = patch.fromHour;
+  if (patch.toHour != null) row.to_hour = patch.toHour;
+  if (patch.capacity != null) row.capacity = patch.capacity;
+  if (patch.holiday != null) row.holiday = patch.holiday;
+  if (patch.pickup != null) row.pickup = patch.pickup;
+  if (patch.deliver != null) row.deliver = patch.deliver;
+  if (patch.radiusKm != null) row.radius_km = patch.radiusKm;
+  if (patch.deliveryCharge != null) row.delivery_charge = patch.deliveryCharge;
+  if (patch.upiVpa !== undefined) row.upi_vpa = patch.upiVpa ?? null;
+  if (patch.selfie !== undefined) row.selfie_path = patch.selfie ?? null;
+  if (patch.workspace !== undefined) row.workspace_path = patch.workspace ?? null;
+  // level / idChecked / bankChecked are admin-locked online; makers may only set selfie/workspace.
+  // When saving basic verification photos, request pending via a separate path if already basic+.
+  if (Object.keys(row).length) await supabase.from('shops').update(row).eq('id', shopId);
+}
+
+/** Maker uploaded selfie+workspace: move none → basic locally; online update paths only (trigger locks level). */
+export async function saveBasicOnline(shopId: string, selfie: string, workspace: string) {
+  if (!isOnline || !supabase) return;
+  await supabase.from('shops').update({ selfie_path: selfie, workspace_path: workspace }).eq('id', shopId);
+  // Attempt level upgrade; trigger reverts if not admin — Edge/admin will set basic later.
+  // For makers without admin, we rely on a DB function callable by owner for basic only.
+  await supabase.rpc('maker_set_basic', { p_shop: shopId }).then(() => {}, () => {});
+}
+
+export async function saveProductOnline(shopId: string, p: {
+  id?: string; name: string; price: number; unit?: string; description?: string; noticeDays: number; photo?: string;
+  titleEn?: string; titleHi?: string; descriptionEn?: string; descriptionHi?: string; isEggless?: boolean; leadTimeHours?: number;
+}): Promise<Product | null> {
+  if (!isOnline || !supabase) return null;
+  const titleEn = (p.titleEn ?? p.name).trim();
+  const titleHi = (p.titleHi ?? '').trim();
+  const lead = p.leadTimeHours ?? p.noticeDays * 24;
+  const noticeDays = p.leadTimeHours != null ? Math.max(0, Math.ceil(p.leadTimeHours / 24)) : p.noticeDays;
+  const row = {
+    shop_id: shopId,
+    name: titleEn,
+    price: p.price,
+    unit: p.unit ?? null,
+    description: p.descriptionEn ?? p.description ?? null,
+    notice_days: noticeDays,
+    photo_path: p.photo ?? null,
+    title_en: titleEn,
+    title_hi: titleHi || null,
+    description_en: (p.descriptionEn ?? p.description ?? '') || null,
+    description_hi: (p.descriptionHi ?? '') || null,
+    is_eggless: !!p.isEggless,
+    lead_time_hours: lead,
+    available: true,
+  };
+  if (p.id) {
+    const { data } = await supabase.from('products').update(row).eq('id', p.id).select('*').single();
+    return data ? mapProduct(data as ProductRow) : null;
+  }
+  const { data } = await supabase.from('products').insert(row).select('*').single();
+  return data ? mapProduct(data as ProductRow) : null;
+}
+
+export async function placeOrderOnline(p: {
+  shopId: string; items: OrderItem[]; date: string; slot: Order['slot']; mode: Order['mode'];
+  address?: string; note?: string; deliveryCharge: number; total: number; requestId?: string;
+}): Promise<Order | null> {
+  if (!isOnline || !supabase) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase.from('orders').insert({
+    buyer_id: user.id,
+    shop_id: p.shopId,
+    items: p.items,
+    needed_on: p.date,
+    slot: p.slot,
+    mode: p.mode,
+    address: p.address ?? null,
+    note: p.note ?? null,
+    delivery_charge: p.deliveryCharge,
+    total: p.total,
+    status: 'placed',
+    request_id: p.requestId ?? null,
+  }).select('*').single();
+  if (error || !data) return null;
+  return mapOrder(data as OrderRow, [{ order_id: data.id, status: 'placed', at: data.created_at }]);
+}
+
+export async function setOrderStatusOnline(orderId: string, status: OrderStatus) {
+  if (!isOnline || !supabase) return;
+  await supabase.from('orders').update({ status }).eq('id', orderId);
+}
+
+export async function postRequestOnline(p: {
+  text: string; qty?: string; date: string; budget?: number; category: CategoryId; area: string;
+}): Promise<string | null> {
+  if (!isOnline || !supabase) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase.from('requests').insert({
+    buyer_id: user.id,
+    text: p.text,
+    qty: p.qty ?? null,
+    needed_by: p.date,
+    budget: p.budget ?? null,
+    category: p.category,
+    area: p.area,
+    status: 'open',
+  }).select('id').single();
+  if (error || !data) return null;
+  return data.id;
+}
+
+export async function sendQuoteOnline(requestId: string, shopId: string, q: { price: number; note: string; readyBy: string }) {
+  if (!isOnline || !supabase) return null;
+  const { data, error } = await supabase.from('quotes').upsert({
+    request_id: requestId,
+    shop_id: shopId,
+    price: q.price,
+    note: q.note,
+    ready_by: q.readyBy,
+  }, { onConflict: 'request_id,shop_id' }).select('*').single();
+  if (error || !data) return null;
+  return mapQuote(data as QuoteRow);
+}
+
+export async function sendMessageOnline(threadId: string, text: string, hidden: boolean): Promise<Message | null> {
+  if (!isOnline || !supabase) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase.from('messages').insert({
+    thread: threadId,
+    from_id: user.id,
+    text,
+    hidden,
+  }).select('*').single();
+  if (error || !data) return null;
+  return mapMessage(data as MessageRow);
+}
+
+export async function postBulkOnline(p: {
+  org: string; qty: string; date: string; note: string; area: string;
+}): Promise<BulkEnquiry | null> {
+  if (!isOnline || !supabase) return null;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase.from('bulk_enquiries').insert({
+    from_id: user.id,
+    org: p.org,
+    qty: p.qty,
+    needed_by: p.date || null,
+    note: p.note,
+    area: p.area,
+    status: 'new',
+  }).select('*').single();
+  if (error || !data) return null;
+  return mapBulk(data as BulkRow);
+}
+
+export async function submitReviewOnline(orderId: string, p: {
+  toId: string; by: 'buyer' | 'maker'; stars: number; tags: string[]; comment?: string;
+}) {
+  if (!isOnline || !supabase) return;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase.from('reviews').insert({
+    order_id: orderId,
+    from_id: user.id,
+    to_id: p.toId,
+    by: p.by,
+    stars: p.stars,
+    tags: p.tags,
+    comment: p.comment ?? null,
+  });
+}
+
+export async function toggleFollowOnline(shopId: string, userId: string, following: boolean) {
+  if (!isOnline || !supabase) return;
+  if (following) await supabase.from('follows').insert({ shop_id: shopId, user_id: userId });
+  else await supabase.from('follows').delete().eq('shop_id', shopId).eq('user_id', userId);
+}
+
+export async function fetchSocieties(): Promise<SocietyInfo[]> {
+  if (!isOnline || !supabase) return [];
+  const { data } = await supabase.from('societies').select('*');
+  return ((data || []) as SocietyRow[]).map((s) => ({
+    id: s.id,
+    name: s.name,
+    cluster: s.cluster,
+    towers: s.towers || '',
+    members: s.members || 0,
+    ambassador: s.ambassador || undefined,
+    featuredShopIds: s.featured_shop_ids || [],
+  }));
+}
+
+export async function fetchMyBulk(): Promise<BulkEnquiry[]> {
+  if (!isOnline || !supabase) return [];
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data } = await supabase.from('bulk_enquiries').select('*').eq('from_id', user.id).order('created_at', { ascending: false });
+  return ((data || []) as BulkRow[]).map(mapBulk);
+}

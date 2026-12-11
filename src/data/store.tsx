@@ -1,0 +1,1078 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { allowDemoAuth, requireMakerSubscription } from '@/config/launch';
+import { isLang } from '@/i18n/languages';
+import { CONSENT_VERSION } from './constants';
+import {
+  bootstrapAfterOtp,
+  createShopOnline,
+  fetchMyBulk,
+  placeOrderOnline,
+  postBulkOnline,
+  postRequestOnline,
+  saveBasicOnline,
+  saveProductOnline,
+  sendMessageOnline,
+  sendQuoteOnline,
+  setOrderStatusOnline,
+  submitReviewOnline,
+  toggleFollowOnline,
+  updateShopOnline,
+  upsertProfile,
+} from './online';
+import { subscribeMarketplace } from './realtime';
+import { buildSeed } from './seed';
+import { getSession, invokeFunction, isOnline, signOutOnline } from './supabase';
+import type {
+  BuyerRequest, CategoryId, Feedback, Lang, LText, Message, Mode, Order, OrderItem, OrderSlip, OrderStatus, Product, Report, Review, Shop, State, User,
+} from './types';
+
+export { CONSENT_VERSION };
+
+// Demo mode (no Supabase env): AsyncStorage. Online: hydrate from Mumbai + write-through.
+
+const KEY = 'aangan-state-v1';
+/** Language is saved on its own so a language tap does not rewrite the whole demo store. */
+const LANG_KEY = 'aangan-lang-v1';
+const DAY = 86400000;
+const HOUR = 3600000;
+export const AUTO_DECLINE_HOURS = 4;
+export const REVIEW_WINDOW_DAYS = 7;
+export const FOOD: CategoryId[] = ['cakes', 'sweets', 'meals'];
+/** Placeholder until the domain is confirmed and the shop web page is live. */
+export const SHOP_LINK_BASE = 'https://aanganbazaar.in/s/';
+
+export function uid(p: string) {
+  return `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+}
+
+const tints = ['#F1E3CF', '#E3E8DD', '#EFE0C4', '#E8DCCB', '#F3EBDB', '#E8C089', '#BFD3C6'];
+
+function fresh(): State {
+  return { ...buildSeed(), session: { mode: 'buyer', lang: 'en', introSeen: false, cluster: 'Indirapuram' }, typing: {}, bulkEnquiries: [], societies: [] };
+}
+
+function hydrate(s: State): State {
+  s.typing = s.typing || {};
+  s.bulkEnquiries = s.bulkEnquiries || [];
+  s.societies = s.societies || [];
+  if (!s.session.cluster) s.session.cluster = 'Indirapuram';
+  return s;
+}
+
+export function tx(v: LText | undefined, lang: Lang): string {
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  // Sample data only has en/hi; other app languages fall back to English.
+  if (lang === 'hi') return v.hi || v.en;
+  return v.en;
+}
+
+export function dayKey(d: Date) {
+  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${dd}`;
+}
+export function addDays(n: number, from = new Date()) {
+  const d = new Date(from);
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+
+/** Hide phone numbers and UPI IDs typed into chat. */
+export function maskContact(text: string): { text: string; hidden: boolean } {
+  const phone = /(\+?91[\s-]?)?[6-9]\d(?:[\s-]?\d){8}/g;
+  const upi = /[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}/g;
+  const out = text.replace(phone, '••••••').replace(upi, '••••••');
+  return { text: out, hidden: out !== text };
+}
+
+// ---------- read helpers ----------
+
+export function reviewVisible(s: State, r: Review, now = Date.now()) {
+  if (r.by !== 'buyer') return true;
+  const other = s.reviews.some((x) => x.orderId === r.orderId && x.by === 'maker');
+  return other || now - r.at > REVIEW_WINDOW_DAYS * DAY;
+}
+
+/** Recent ratings count more: last 90 days count fully, older ones half. */
+export function shopRating(s: State, shopId: string) {
+  const now = Date.now();
+  const list = s.reviews.filter((r) => r.by === 'buyer' && r.toId === shopId && reviewVisible(s, r, now));
+  if (!list.length) return { avg: 0, count: 0 };
+  let w = 0, sum = 0;
+  for (const r of list) {
+    const k = now - r.at < 90 * DAY ? 1 : 0.5;
+    w += k;
+    sum += r.stars * k;
+  }
+  return { avg: Math.round((sum / w) * 10) / 10, count: list.length };
+}
+
+export function completedCount(s: State, shopId: string) {
+  return Object.values(s.orders).filter((o) => o.shopId === shopId && o.status === 'completed').length;
+}
+
+export function trustedEligible(s: State, shopId: string) {
+  const r = shopRating(s, shopId);
+  return completedCount(s, shopId) >= 10 && r.avg >= 4;
+}
+
+/** "Reliable buyer" score, seen by makers only. */
+export function buyerScore(s: State, buyerId: string) {
+  const list = s.reviews.filter((r) => r.by === 'maker' && r.toId === buyerId);
+  const cancels = Object.values(s.orders).filter((o) => o.buyerId === buyerId && o.status === 'cancelled').length;
+  const avg = list.length ? Math.round((list.reduce((a, r) => a + r.stars, 0) / list.length) * 10) / 10 : 0;
+  const askAdvance = cancels >= 3 || (list.length >= 3 && avg < 3.5);
+  return { avg, count: list.length, cancels, askAdvance };
+}
+
+export function sellsFood(shop: Shop) {
+  return FOOD.includes(shop.category);
+}
+
+export function canTakeOrders(shop: Shop) {
+  const base = shop.level === 'verified' && !shop.holiday && !shop.suspended && (!sellsFood(shop) || !!shop.fssai);
+  if (!requireMakerSubscription) return base;
+  // Demo sample shops are treated as subscribed so the pilot remains tryable offline.
+  if (shop.demo || shop.subscriptionActive) return base;
+  return false;
+}
+
+export function ordersOn(s: State, shopId: string, date: string) {
+  return Object.values(s.orders).filter((o) => o.shopId === shopId && o.date === date && ['placed', 'accepted', 'making', 'ready'].includes(o.status)).length;
+}
+
+export function openOn(s: State, shop: Shop, date: Date) {
+  return shop.days.includes(date.getDay()) && ordersOn(s, shop.id, dayKey(date)) < shop.capacity;
+}
+
+/** Parse a YYYY-MM-DD key as local noon (avoids UTC day-shift in India). */
+export function parseDayKey(key: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0, 0);
+}
+
+export function threadIdFor(shopId: string, buyerId: string) {
+  return `ask:${shopId}:${buyerId}`;
+}
+
+/** Own shop: demo uses `shop_<userId>`; online uses UUID rows keyed by owner. */
+export function myShopOf(d: State, userId?: string): Shop | undefined {
+  const me = userId || d.session.userId;
+  if (!me) return undefined;
+  const legacy = d.shops['shop_' + me];
+  if (legacy) return legacy;
+  return Object.values(d.shops).find((s) => s.ownerId === me);
+}
+
+export function canRate(o: Order) {
+  return o.status === 'completed' && !!o.completedAt && Date.now() - o.completedAt < REVIEW_WINDOW_DAYS * DAY;
+}
+
+/** Demo-only staff phone. Ignored when demo auth is disabled (production / online). */
+export const ADMIN_PHONES = ['9999999999'];
+
+export function isAdminUser(u?: { phone: string; isAdmin?: boolean } | null) {
+  if (!u) return false;
+  if (u.isAdmin) return true;
+  if (!allowDemoAuth) return false;
+  return ADMIN_PHONES.includes(u.phone);
+}
+
+export function canSeeOrder(s: State, orderId: string, userId?: string) {
+  const o = s.orders[orderId];
+  if (!o || !userId) return false;
+  if (o.buyerId === userId) return true;
+  return s.shops[o.shopId]?.ownerId === userId;
+}
+
+export function canSeeThread(s: State, threadId: string, userId?: string) {
+  if (!userId) return false;
+  if (s.orders[threadId]) return canSeeOrder(s, threadId, userId);
+  if (!threadId.startsWith('ask:')) return false;
+  const [, shopId, buyerId] = threadId.split(':');
+  if (buyerId === userId) return true;
+  return s.shops[shopId]?.ownerId === userId;
+}
+
+/** Same checks used by placeOrder and “Review and order” from a chat slip. */
+function insertCheckedOrder(d: State, p: {
+  buyerId: string;
+  shopId: string;
+  items: OrderItem[];
+  date: string;
+  slot: Order['slot'];
+  mode: Order['mode'];
+  address?: string;
+  note?: string;
+  noticeDays: number;
+  fromSlipId?: string;
+  guestName?: string;
+}): string | null {
+  const shop = d.shops[p.shopId];
+  if (!shop || !canTakeOrders(shop)) return null;
+  if (p.mode === 'delivery' && !shop.deliver) return null;
+  if (p.mode === 'pickup' && !shop.pickup) return null;
+  const when = parseDayKey(p.date);
+  if (!when || !openOn(d, shop, when)) return null;
+  if (dayKey(when) < dayKey(addDays(p.noticeDays))) return null;
+  const fee = p.mode === 'delivery' ? shop.deliveryCharge : 0;
+  const sum = p.items.reduce((a, i) => a + i.price * i.qty, 0);
+  d.counter++;
+  const newId = uid('o');
+  d.orders[newId] = {
+    id: newId, no: 'AG-' + (d.counter + 1000), buyerId: p.buyerId, shopId: p.shopId, items: p.items,
+    date: p.date, slot: p.slot, mode: p.mode, address: p.mode === 'delivery' ? p.address : undefined,
+    note: p.note, deliveryCharge: fee, total: sum + fee, status: 'placed',
+    history: [{ status: 'placed', at: Date.now() }], createdAt: Date.now(),
+    fromSlipId: p.fromSlipId, guestName: p.guestName,
+  };
+  return newId;
+}
+
+function catalogItems(d: State, shop: Shop, raw: OrderItem[]): { items: OrderItem[]; notice: number } | null {
+  const items: OrderItem[] = [];
+  let notice = 0;
+  for (const row of raw) {
+    if (!row.productId || row.qty < 1) return null;
+    const prod = d.products[row.productId];
+    if (!prod || prod.shopId !== shop.id || !prod.available) return null;
+    notice = Math.max(notice, prod.noticeDays, prod.leadTimeHours != null ? Math.ceil(prod.leadTimeHours / 24) : 0);
+    items.push({ productId: prod.id, name: prod.name, price: prod.price, qty: row.qty });
+  }
+  if (!items.length) return null;
+  return { items, notice };
+}
+
+/** Allowed next statuses for a person on an order (not including demo/sweep). */
+function allowedStatus(o: Order, shop: Shop | undefined, me: string, next: OrderStatus): boolean {
+  const isMaker = shop?.ownerId === me;
+  const isBuyer = o.buyerId === me;
+  if (isMaker) {
+    const map: Partial<Record<OrderStatus, OrderStatus[]>> = {
+      placed: ['accepted', 'declined'],
+      accepted: ['making'],
+      making: ['ready'],
+      ready: ['delivered'],
+    };
+    return !!map[o.status]?.includes(next);
+  }
+  if (isBuyer) {
+    if (o.status === 'placed' && next === 'cancelled') return true;
+    if (o.status === 'delivered' && next === 'completed') return true;
+  }
+  return false;
+}
+
+// ---------- the store ----------
+
+type StoreCtxValue = { state: State | null; actions: ReturnType<typeof useStoreValue>['actions'] };
+const StoreCtx = createContext<StoreCtxValue | null>(null);
+
+type LangCtxValue = { lang: Lang; setLang: (lang: Lang) => void };
+const LangCtx = createContext<LangCtxValue | null>(null);
+
+function useStoreValue() {
+  const [state, setState] = useState<State | null>(null);
+  // Language lives in its own React state so changing it does NOT deep-copy shops/orders
+  // and does NOT notify every useStore() subscriber (measured: that path was the jank).
+  const [lang, setLangState] = useState<Lang>('en');
+  const ref = useRef<State | null>(null);
+  // langRef is the source of truth while a language tap is in flight.
+  // Do NOT assign langRef from `lang` during render — that wiped optimistic updates
+  // when a store re-render ran before setLangState committed (felt like “tap does nothing”).
+  const langRef = useRef<Lang>('en');
+  ref.current = state;
+
+  useEffect(() => {
+    (async () => {
+      let s: State | null = null;
+      let savedLang: Lang | null = null;
+      try {
+        const [raw, langRaw] = await Promise.all([AsyncStorage.getItem(KEY), AsyncStorage.getItem(LANG_KEY)]);
+        if (raw) s = JSON.parse(raw);
+        if (isLang(langRaw)) savedLang = langRaw;
+      } catch {}
+      const next = sweep(hydrate(s && s.version === 1 ? s : fresh()));
+      const fromSession = isLang(next.session.lang) ? next.session.lang : 'en';
+      const lang = savedLang ?? fromSession;
+      next.session.lang = lang;
+      langRef.current = lang;
+      setLangState(lang);
+
+      if (isOnline) {
+        const session = await getSession();
+        if (session?.user?.id) {
+          try {
+            const snap = await bootstrapAfterOtp(
+              (session.user.phone || '').replace(/\D/g, '').slice(-10),
+              next.session.mode,
+              lang,
+              next.session.consentVersion || CONSENT_VERSION,
+            );
+            if (snap) {
+              const onlineState: State = {
+                version: 1,
+                users: snap.users || {},
+                shops: snap.shops || {},
+                products: snap.products || {},
+                orders: snap.orders || {},
+                requests: snap.requests || {},
+                messages: snap.messages || [],
+                reviews: snap.reviews || [],
+                reports: [],
+                feedback: [],
+                session: snap.session || { ...next.session, userId: snap.sessionUserId },
+                counter: 1000,
+                typing: {},
+                bulkEnquiries: snap.bulkEnquiries || [],
+                societies: snap._societies || [],
+                online: true,
+              };
+              langRef.current = onlineState.session.lang;
+              setLangState(onlineState.session.lang);
+              setState(onlineState);
+              return;
+            }
+          } catch {
+            // Fall through to local demo snapshot.
+          }
+        }
+      }
+
+      setState(next);
+    })();
+  }, []);
+
+  // Realtime marketplace sync when online.
+  useEffect(() => {
+    if (!state?.online || !state.session.userId || !isOnline) return;
+    return subscribeMarketplace(state.session.userId, (fn) => {
+      setState((s) => {
+        if (!s) return s;
+        const d: State = JSON.parse(JSON.stringify(s));
+        d.session.lang = langRef.current;
+        fn(d);
+        return d;
+      });
+    });
+  }, [state?.online, state?.session.userId]);
+
+  // Full store writes only when shop/order data changes — not on every language tap.
+  useEffect(() => {
+    if (!state) return;
+    const t = setTimeout(() => {
+      const snap = ref.current;
+      if (!snap) return;
+      const raw = JSON.stringify({ ...snap, session: { ...snap.session, lang: langRef.current } });
+      AsyncStorage.setItem(KEY, raw).catch(() => {});
+    }, 250);
+    return () => clearTimeout(t);
+  }, [state]);
+
+  useEffect(() => {
+    AsyncStorage.setItem(LANG_KEY, lang).catch(() => {});
+  }, [lang]);
+
+  useEffect(() => {
+    const t = setInterval(() => setState((s) => (s ? sweep(s) : s)), 60000);
+    return () => clearInterval(t);
+  }, []);
+
+  const mutate = useCallback((fn: (d: State) => void) => {
+    setState((s) => {
+      if (!s) return s;
+      const d: State = JSON.parse(JSON.stringify(s));
+      // Keep the draft's lang in sync with the separate lang state.
+      d.session.lang = langRef.current;
+      fn(d);
+      return d;
+    });
+  }, []);
+
+  const later = useCallback((ms: number, fn: (d: State) => void) => {
+    setTimeout(() => mutate(fn), ms);
+  }, [mutate]);
+
+  const setLang = useCallback((next: Lang) => {
+    langRef.current = next;
+    // Patch the in-memory snapshot for persistence / mutate without setState on the big store.
+    if (ref.current) ref.current = { ...ref.current, session: { ...ref.current.session, lang: next } };
+    setLangState((prev) => (prev === next ? prev : next));
+    if (isOnline) void upsertProfile({ lang: next });
+  }, []);
+
+  const actions = useMemo(() => {
+    const id = (d: State, p: string) => { d.counter++; return uid(p); };
+    const setStatus = (o: Order, status: OrderStatus) => {
+      o.status = status;
+      o.history.push({ status, at: Date.now() });
+      if (status === 'completed') o.completedAt = Date.now();
+    };
+    const say = (d: State, threadId: string, fromId: string, text: string) => {
+      d.messages.push({ id: id(d, 'm'), threadId, fromId, text, hidden: false, at: Date.now() });
+    };
+
+    return {
+      setLang,
+      setMode: (mode: Mode) => mutate((d) => { d.session.mode = mode; }),
+      setCluster: (cluster: string) => {
+        mutate((d) => { d.session.cluster = cluster; });
+        if (isOnline) void upsertProfile({ cluster, area: cluster });
+      },
+      finishIntro: () => mutate((d) => { d.session.introSeen = true; }),
+      /** Testing helper: show the full launch animation again. */
+      replayIntro: () => mutate((d) => { d.session.introSeen = false; }),
+
+      signIn: (phone: string, mode: Mode) => mutate((d) => {
+        let u = Object.values(d.users).find((x) => x.phone === phone && !x.demo);
+        if (!u) {
+          u = { id: id(d, 'u'), phone, name: '', area: '', isMaker: false, createdAt: Date.now() };
+          d.users[u.id] = u;
+        }
+        d.session.userId = u.id;
+        d.session.mode = mode;
+      }),
+      /** Online: OTP already verified — upsert profile and replace state from Supabase. */
+      signInOnline: async (phone: string, mode: Mode) => {
+        if (!isOnline) {
+          mutate((d) => {
+            let u = Object.values(d.users).find((x) => x.phone === phone && !x.demo);
+            if (!u) {
+              u = { id: id(d, 'u'), phone, name: '', area: '', isMaker: false, createdAt: Date.now() };
+              d.users[u.id] = u;
+            }
+            d.session.userId = u.id;
+            d.session.mode = mode;
+          });
+          return true;
+        }
+        try {
+          const snap = await bootstrapAfterOtp(phone, mode, langRef.current);
+          if (!snap) return false;
+          setState({
+            version: 1,
+            users: snap.users || {},
+            shops: snap.shops || {},
+            products: snap.products || {},
+            orders: snap.orders || {},
+            requests: snap.requests || {},
+            messages: snap.messages || [],
+            reviews: snap.reviews || [],
+            reports: [],
+            feedback: [],
+            session: { ...(snap.session!), mode },
+            counter: 1000,
+            typing: {},
+            bulkEnquiries: snap.bulkEnquiries || [],
+            societies: snap._societies || [],
+            online: true,
+          });
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      acceptConsent: () => mutate((d) => {
+        d.session.consentVersion = CONSENT_VERSION;
+        d.session.consentAt = Date.now();
+      }),
+      updateUser: (patch: Partial<User>) => {
+        mutate((d) => {
+          const u = d.session.userId && d.users[d.session.userId];
+          if (u) Object.assign(u, patch);
+        });
+        if (isOnline) {
+          void upsertProfile({
+            name: patch.name,
+            area: patch.area,
+            address: patch.address,
+            isMaker: patch.isMaker,
+          });
+        }
+      },
+      /** Demo / local: mark the signed-in maker's shop as subscribed after checkout succeeds. */
+      markMyShopSubscribed: (active = true) => mutate((d) => {
+        const shop = myShopOf(d);
+        if (shop) shop.subscriptionActive = active;
+      }),
+      exportMyData: () => {
+        const s = ref.current;
+        if (!s?.session.userId) return null;
+        const me = s.session.userId;
+        return {
+          exportedAt: new Date().toISOString(),
+          consentVersion: s.session.consentVersion,
+          user: s.users[me],
+          shop: myShopOf(s, me) || null,
+          orders: Object.values(s.orders).filter((o) => o.buyerId === me || s.shops[o.shopId]?.ownerId === me),
+          messages: s.messages.filter((m) => m.fromId === me || m.threadId.includes(me)),
+          reviews: s.reviews.filter((r) => r.fromId === me),
+        };
+      },
+      deleteMyAccount: async () => {
+        // Online: Edge Function erases profile + auth user. Always wipe local demo state.
+        await invokeFunction('delete-account');
+        await signOutOnline();
+        const keep = langRef.current;
+        setState({ ...fresh(), session: { mode: 'buyer', lang: keep, introSeen: true } });
+        setLangState(keep);
+        return true;
+      },
+      signOut: () => {
+        void signOutOnline();
+        mutate((d) => { d.session.userId = undefined; });
+      },
+      resetDemo: () => {
+        const keep = langRef.current;
+        setState({ ...fresh(), session: { mode: 'buyer', lang: keep, introSeen: true } });
+      },
+
+      // ----- maker shop -----
+      createShop: (p: { shopName: string; ownerName: string; area: string; category: CategoryId; story: string }) => {
+        if (isOnline && ref.current?.online) {
+          void createShopOnline(p).then((shop) => {
+            if (!shop) return;
+            mutate((d) => {
+              const me = d.session.userId!;
+              const u = d.users[me];
+              if (u) { u.isMaker = true; if (!u.name) u.name = p.ownerName; if (!u.area) u.area = p.area; }
+              d.shops[shop.id] = shop;
+              d.session.mode = 'maker';
+            });
+          });
+          return;
+        }
+        mutate((d) => {
+          const me = d.session.userId!;
+          const u = d.users[me];
+          u.isMaker = true;
+          if (!u.name) u.name = p.ownerName;
+          if (!u.area) u.area = p.area;
+          const shopId = 'shop_' + me;
+          d.shops[shopId] = {
+            id: shopId, ownerId: me, name: p.shopName || p.ownerName, ownerName: p.ownerName, story: p.story, area: p.area,
+            km: 0, category: p.category, tint: tints[d.counter % tints.length], level: 'none', trusted: false, idChecked: false, bankChecked: false,
+            days: [0, 1, 2, 3, 4, 5, 6], fromHour: 9, toHour: 20, capacity: 5, holiday: false, pickup: true, deliver: false,
+            radiusKm: 3, deliveryCharge: 40, followers: ['u_meera', 'u_ritu'], createdAt: Date.now(),
+          };
+          const today = new Date();
+          const r1 = uid('rq'), r2 = uid('rq');
+          d.requests[r1] = {
+            id: r1, buyerId: 'u_kiran', text: { en: '30 gift boxes for a baby shower', hi: 'गोद भराई के लिए 30 गिफ़्ट बॉक्स' },
+            qty: '30', date: dayKey(addDays(4, today)), budget: 8000, category: 'gifts', area: { en: 'Indirapuram', hi: 'इंदिरापुरम' },
+            createdAt: Date.now() - 2 * HOUR, status: 'open', quotes: [],
+          };
+          d.requests[r2] = {
+            id: r2, buyerId: 'u_neha', text: { en: 'Birthday cake, 2 kg, jungle theme', hi: 'बर्थडे केक, 2 किलो, जंगल थीम' },
+            qty: '1', date: dayKey(addDays(3, today)), category: 'cakes', area: { en: 'Vaishali', hi: 'वैशाली' },
+            createdAt: Date.now() - 5 * HOUR, status: 'open', quotes: [],
+          };
+        });
+      },
+      updateShop: (patch: Partial<Shop>) => mutate((d) => {
+        const shop = myShopOf(d);
+        if (!shop) return;
+        Object.assign(shop, patch);
+        if (d.online) void updateShopOnline(shop.id, patch);
+      }),
+      saveBasic: (selfie: string, workspace: string) => mutate((d) => {
+        const shop = myShopOf(d);
+        if (!shop) return;
+        shop.selfie = selfie;
+        shop.workspace = workspace;
+        if (shop.level === 'none') shop.level = 'basic';
+        if (d.online) void saveBasicOnline(shop.id, selfie, workspace);
+      }),
+      /** Demo stand-in for the DigiLocker / KYC provider check. Online: flags stay admin/provider-owned. */
+      checkId: () => mutate((d) => {
+        if (d.online) return;
+        const shop = myShopOf(d);
+        if (!shop) return;
+        shop.idChecked = true;
+        if (shop.bankChecked && shop.level === 'basic') shop.level = 'pending';
+      }),
+      /** Demo stand-in for the ₹1 bank account check. */
+      checkBank: () => mutate((d) => {
+        if (d.online) return;
+        const shop = myShopOf(d);
+        if (!shop) return;
+        shop.bankChecked = true;
+        if (shop.idChecked && shop.level === 'basic') shop.level = 'pending';
+      }),
+
+      saveProduct: (p: {
+        id?: string; name: string; price: number; unit?: string; description?: string; noticeDays: number; photo?: string;
+        titleEn?: string; titleHi?: string; descriptionEn?: string; descriptionHi?: string; isEggless?: boolean; leadTimeHours?: number;
+      }) => {
+        const applyLocal = (d: State, shopId: string, pid: string) => {
+          const titleEn = (p.titleEn ?? p.name).trim();
+          const titleHi = (p.titleHi ?? '').trim();
+          const name: LText = titleHi ? { en: titleEn, hi: titleHi } : titleEn;
+          const dEn = (p.descriptionEn ?? p.description ?? '').trim();
+          const dHi = (p.descriptionHi ?? '').trim();
+          const description: LText | undefined = dEn || dHi ? (dHi ? { en: dEn, hi: dHi } : dEn) : undefined;
+          const leadTimeHours = p.leadTimeHours ?? p.noticeDays * 24;
+          const noticeDays = p.leadTimeHours != null ? Math.max(0, Math.ceil(p.leadTimeHours / 24)) : p.noticeDays;
+          const extra = { name, price: p.price, unit: p.unit, description, noticeDays, photo: p.photo, titleEn, titleHi: titleHi || undefined, descriptionEn: dEn || undefined, descriptionHi: dHi || undefined, isEggless: !!p.isEggless, leadTimeHours };
+          if (p.id && d.products[p.id]) Object.assign(d.products[p.id], extra);
+          else d.products[pid] = { id: pid, shopId, tint: tints[d.counter % tints.length], available: true, createdAt: Date.now(), ...extra };
+        };
+        if (isOnline && ref.current?.online) {
+          const shop = myShopOf(ref.current);
+          if (!shop) return;
+          void saveProductOnline(shop.id, p).then((prod) => {
+            if (!prod) return;
+            mutate((d) => { d.products[prod.id] = prod; });
+          });
+          return;
+        }
+        mutate((d) => {
+          const shop = myShopOf(d);
+          if (!shop) return;
+          const pid = p.id || id(d, 'p');
+          applyLocal(d, shop.id, pid);
+        });
+      },
+      toggleProduct: (pid: string) => mutate((d) => {
+        const p = d.products[pid];
+        if (!p) return;
+        p.available = !p.available;
+        if (d.online) {
+          void import('./supabase').then(({ supabase }) => {
+            void supabase?.from('products').update({ available: p.available }).eq('id', pid);
+          });
+        }
+      }),
+      deleteProduct: (pid: string) => mutate((d) => {
+        delete d.products[pid];
+        if (d.online) {
+          void import('./supabase').then(({ supabase }) => {
+            void supabase?.from('products').delete().eq('id', pid);
+          });
+        }
+      }),
+
+      // ----- orders -----
+      placeOrder: (p: { shopId: string; items: OrderItem[]; date: string; slot: Order['slot']; mode: Order['mode']; address?: string; note?: string }) => {
+        const snap = ref.current;
+        if (!snap) return null;
+        const me = snap.session.userId;
+        const shop = snap.shops[p.shopId];
+        if (!me || !shop) return null;
+        const priced = catalogItems(snap, shop, p.items);
+        if (!priced) return null;
+        const fee = p.mode === 'delivery' ? shop.deliveryCharge : 0;
+        const sum = priced.items.reduce((a, i) => a + i.price * i.qty, 0);
+
+        if (snap.online && isOnline) {
+          let provisional: string | null = null;
+          mutate((d) => {
+            provisional = insertCheckedOrder(d, {
+              buyerId: me, shopId: p.shopId, items: priced.items, date: p.date, slot: p.slot, mode: p.mode,
+              address: p.address, note: p.note, noticeDays: priced.notice,
+            });
+          });
+          void placeOrderOnline({
+            shopId: p.shopId, items: priced.items, date: p.date, slot: p.slot, mode: p.mode,
+            address: p.address, note: p.note, deliveryCharge: fee, total: sum + fee,
+          }).then((remote) => {
+            if (!remote || !provisional) return;
+            mutate((d) => {
+              const local = d.orders[provisional!];
+              if (local) delete d.orders[provisional!];
+              d.orders[remote.id] = remote;
+            });
+          });
+          return provisional;
+        }
+
+        let newId: string | null = null;
+        mutate((d) => {
+          newId = insertCheckedOrder(d, {
+            buyerId: me, shopId: p.shopId, items: priced.items, date: p.date, slot: p.slot, mode: p.mode,
+            address: p.address, note: p.note, noticeDays: priced.notice,
+          });
+        });
+        if (!newId) return null;
+        const placedId = newId;
+        later(3500, (d) => {
+          const o = d.orders[placedId];
+          if (o && o.status === 'placed' && d.shops[o.shopId]?.demo) {
+            setStatus(o, 'accepted');
+            say(d, o.id, d.shops[o.shopId].ownerId, langRef.current === 'hi' ? 'धन्यवाद! आपका ऑर्डर पक्का है।' : 'Thank you! Your order is confirmed.');
+          }
+        });
+        return newId;
+      },
+      placeFromSlip: (p: { threadId: string; messageId: string; date?: string; slot: Order['slot']; mode: Order['mode']; address?: string; note?: string }) => {
+        let newId: string | null = null;
+        mutate((d) => {
+          const me = d.session.userId;
+          const msg = d.messages.find((m) => m.id === p.messageId && m.threadId === p.threadId);
+          if (!me || !msg?.slip || !canSeeThread(d, p.threadId, me)) return;
+          const order = d.orders[p.threadId];
+          const shopId = order ? order.shopId : p.threadId.split(':')[1];
+          const shop = shopId ? d.shops[shopId] : undefined;
+          if (!shop) return;
+          const slip = msg.slip;
+          const items: OrderItem[] = [{ name: slip.item, price: slip.price, qty: 1 }];
+          const note = [p.note, slip.eggless ? 'Eggless' : ''].filter(Boolean).join(' · ') || undefined;
+          newId = insertCheckedOrder(d, {
+            buyerId: me, shopId: shop.id, items, date: p.date || slip.readyBy, slot: p.slot, mode: p.mode,
+            address: p.address, note, noticeDays: 0, fromSlipId: msg.id,
+          });
+        });
+        return newId;
+      },
+      createManualOrder: (p: { guestName: string; items: OrderItem[]; date: string; slot: Order['slot']; mode: Order['mode']; note?: string }) => {
+        let newId: string | null = null;
+        mutate((d) => {
+          const me = d.session.userId;
+          const shop = myShopOf(d, me);
+          if (!me || !shop || !p.guestName.trim() || !p.items.length) return;
+          const guestId = id(d, 'u');
+          d.users[guestId] = { id: guestId, phone: '', name: p.guestName.trim(), area: tx(shop.area, 'en'), isMaker: false, createdAt: Date.now() };
+          newId = insertCheckedOrder(d, {
+            buyerId: guestId, shopId: shop.id, items: p.items, date: p.date, slot: p.slot, mode: p.mode,
+            note: p.note, noticeDays: 0, guestName: p.guestName.trim(),
+          });
+          if (newId) {
+            d.orders[newId].status = 'accepted';
+            d.orders[newId].history.push({ status: 'accepted', at: Date.now() });
+          }
+        });
+        return newId;
+      },
+      postBulkEnquiry: (p: { org: string; qty: string; date: string; note: string }) => {
+        const me = ref.current?.session.userId;
+        if (!me || !p.org.trim()) return;
+        const area = ref.current?.session.cluster || ref.current?.users[me]?.area || '';
+        if (ref.current?.online && isOnline) {
+          void postBulkOnline({ org: p.org.trim(), qty: p.qty.trim(), date: p.date, note: p.note.trim(), area }).then((row) => {
+            if (!row) return;
+            mutate((d) => {
+              if (!d.bulkEnquiries.some((b) => b.id === row.id)) d.bulkEnquiries.unshift(row);
+            });
+          });
+          return;
+        }
+        mutate((d) => {
+          d.bulkEnquiries.push({
+            id: id(d, 'be'), fromId: me, org: p.org.trim(), qty: p.qty.trim(), date: p.date,
+            note: p.note.trim(), area, status: 'new', createdAt: Date.now(),
+          });
+        });
+      },
+      refreshMyBulk: async () => {
+        if (!isOnline || !ref.current?.online) return;
+        const rows = await fetchMyBulk();
+        mutate((d) => { d.bulkEnquiries = rows; });
+      },
+      setOrderStatus: (orderId: string, status: OrderStatus) => mutate((d) => {
+        const o = d.orders[orderId];
+        const me = d.session.userId;
+        if (!o || !me) return;
+        const shop = d.shops[o.shopId];
+        if (!allowedStatus(o, shop, me, status)) return;
+        setStatus(o, status);
+        if (d.online) void setOrderStatusOnline(orderId, status);
+        if (status === 'delivered' && d.users[o.buyerId]?.demo) {
+          setTimeout(() => mutate((x) => {
+            const oo = x.orders[orderId];
+            if (oo && oo.status === 'delivered') {
+              setStatus(oo, 'completed');
+              x.reviews.push({ id: id(x, 'r'), orderId, fromId: oo.buyerId, toId: oo.shopId, by: 'buyer', stars: 5, tags: ['taste', 'onTime'], comment: { en: 'Lovely, thank you!', hi: 'बहुत बढ़िया, धन्यवाद!' }, at: Date.now() });
+            }
+          }), 3000);
+        }
+      }),
+      /** Demo only: move a sample maker's order to the next step. */
+      demoNext: (orderId: string) => mutate((d) => {
+        const o = d.orders[orderId];
+        if (!o || !d.shops[o.shopId]?.demo) return;
+        const next: Partial<Record<OrderStatus, OrderStatus>> = { placed: 'accepted', accepted: 'making', making: 'ready', ready: 'delivered' };
+        const n = next[o.status];
+        if (n) setStatus(o, n);
+      }),
+
+      // ----- requests and quotes -----
+      postRequest: (p: { text: string; qty?: string; date: string; budget?: number; category: CategoryId }) => {
+        const u = ref.current?.session.userId ? ref.current.users[ref.current.session.userId] : undefined;
+        if (!u) return null;
+        if (ref.current?.online && isOnline) {
+          const tempId = uid('rq');
+          mutate((d) => {
+            d.requests[tempId] = { id: tempId, buyerId: u.id, text: p.text, qty: p.qty, date: p.date, budget: p.budget, category: p.category, area: u.area || '', createdAt: Date.now(), status: 'open', quotes: [] };
+          });
+          void postRequestOnline({ ...p, area: u.area || ref.current.session.cluster || '' }).then((rid) => {
+            if (!rid) return;
+            mutate((d) => {
+              const local = d.requests[tempId];
+              if (local) {
+                delete d.requests[tempId];
+                d.requests[rid] = { ...local, id: rid };
+              }
+            });
+          });
+          return tempId;
+        }
+        const rid = uid('rq');
+        mutate((d) => {
+          d.counter++;
+          d.requests[rid] = { id: rid, buyerId: u.id, text: p.text, qty: p.qty, date: p.date, budget: p.budget, category: p.category, area: u.area || '', createdAt: Date.now(), status: 'open', quotes: [] };
+        });
+        const sample = (shopId: string, factor: number, en: string, hi: string, ms: number) => later(ms, (d) => {
+          const r = d.requests[rid];
+          if (!r || r.status !== 'open') return;
+          const base = r.budget || 1000;
+          r.quotes.push({ id: id(d, 'q'), shopId, price: Math.round((base * factor) / 10) * 10, note: { en, hi }, readyBy: r.date, createdAt: Date.now() });
+        });
+        sample('shop_pooja', 0.9, 'Hand-packed, with ribbon and a name tag.', 'हाथ से पैक, रिबन और नाम के टैग के साथ।', 2500);
+        sample('shop_anita', 1.0, 'Happy to make this. Photos before delivery.', 'ख़ुशी से बनाऊँगी। देने से पहले फ़ोटो भेजूँगी।', 4500);
+        return rid;
+      },
+      sendQuote: (requestId: string, q: { price: number; note: string; readyBy: string }) => mutate((d) => {
+        const r = d.requests[requestId];
+        const shop = myShopOf(d);
+        if (!r || !shop) return;
+        r.quotes = r.quotes.filter((x) => x.shopId !== shop.id);
+        const local = { id: id(d, 'q'), shopId: shop.id, price: q.price, note: q.note, readyBy: q.readyBy, createdAt: Date.now() };
+        r.quotes.push(local);
+        if (d.online) {
+          void sendQuoteOnline(requestId, shop.id, q).then((remote) => {
+            if (!remote) return;
+            mutate((x) => {
+              const rr = x.requests[requestId];
+              if (!rr) return;
+              rr.quotes = rr.quotes.filter((qq) => qq.shopId !== shop.id);
+              rr.quotes.push(remote);
+            });
+          });
+        }
+      }),
+      acceptQuote: (requestId: string, quoteId: string) => {
+        const oid = uid('o');
+        let created = false;
+        mutate((d) => {
+          const me = d.session.userId;
+          const r = d.requests[requestId];
+          const q = r?.quotes.find((x) => x.id === quoteId);
+          if (!me || !r || !q || r.status !== 'open' || r.buyerId !== me) return;
+          const shop = d.shops[q.shopId];
+          if (!shop || !canTakeOrders(shop)) return;
+          const when = parseDayKey(q.readyBy);
+          if (!when || !openOn(d, shop, when)) return;
+          d.counter++;
+          d.orders[oid] = {
+            id: oid, no: 'AG-' + (d.counter + 1000), buyerId: r.buyerId, shopId: q.shopId, items: [{ name: r.text, price: q.price, qty: 1 }],
+            date: q.readyBy, slot: 'evening', mode: 'pickup', deliveryCharge: 0, total: q.price, status: 'accepted',
+            history: [{ status: 'placed', at: Date.now() }, { status: 'accepted', at: Date.now() }], createdAt: Date.now(), requestId,
+          };
+          r.status = 'accepted';
+          r.acceptedQuoteId = quoteId;
+          r.orderId = oid;
+          created = true;
+        });
+        return created ? oid : null;
+      },
+      closeRequest: (requestId: string) => mutate((d) => { const r = d.requests[requestId]; if (r) r.status = 'closed'; }),
+
+      // ----- chat -----
+      sendMessage: (threadId: string, text: string) => {
+        const m = maskContact(text.trim());
+        if (!m.text) return false;
+        const me = ref.current?.session.userId;
+        if (!me || !ref.current || !canSeeThread(ref.current, threadId, me)) return false;
+        const localId = uid('m');
+        mutate((d) => {
+          if (!d.session.userId || !canSeeThread(d, threadId, d.session.userId)) return;
+          d.messages.push({ id: localId, threadId, fromId: d.session.userId, text: m.text, hidden: m.hidden, at: Date.now() });
+        });
+        if (ref.current.online && isOnline) {
+          void sendMessageOnline(threadId, m.text, m.hidden).then((remote) => {
+            if (!remote) return;
+            mutate((d) => {
+              const i = d.messages.findIndex((x) => x.id === localId);
+              if (i >= 0) d.messages[i] = remote;
+              else if (!d.messages.some((x) => x.id === remote.id)) d.messages.push(remote);
+            });
+          });
+          return m.hidden;
+        }
+        later(2500, (d) => {
+          const shopId = threadId.startsWith('ask:') ? threadId.split(':')[1] : d.orders[threadId]?.shopId;
+          const shop = shopId ? d.shops[shopId] : undefined;
+          if (!shop?.demo) return;
+          const last = d.messages.filter((x) => x.threadId === threadId).pop();
+          if (last && last.fromId !== shop.ownerId) say(d, threadId, shop.ownerId, langRef.current === 'hi' ? 'जी, ज़रूर। बताइए और क्या चाहिए?' : 'Yes, of course. Anything else you need?');
+        });
+        return m.hidden;
+      },
+      sendSlip: (threadId: string, slip: OrderSlip) => {
+        const me = ref.current?.session.userId;
+        if (!me || !ref.current || !canSeeThread(ref.current, threadId, me)) return false;
+        if (!slip.item.trim() || !slip.price || !slip.readyBy) return false;
+        mutate((d) => {
+          if (!d.session.userId || !canSeeThread(d, threadId, d.session.userId)) return;
+          d.messages.push({
+            id: id(d, 'm'), threadId, fromId: d.session.userId,
+            text: slip.item, hidden: false, at: Date.now(), slip: { ...slip, item: slip.item.trim() },
+          });
+          delete d.typing[threadId];
+        });
+        return true;
+      },
+      setTyping: (threadId: string, on: boolean) => {
+        const me = ref.current?.session.userId;
+        if (!me || !ref.current || !canSeeThread(ref.current, threadId, me)) return;
+        mutate((d) => {
+          if (on) d.typing[threadId] = { fromId: me, until: Date.now() + 4000 };
+          else if (d.typing[threadId]?.fromId === me) delete d.typing[threadId];
+        });
+      },
+      setRemoteTyping: (threadId: string, fromId: string, on: boolean) => mutate((d) => {
+        if (on) d.typing[threadId] = { fromId, until: Date.now() + 4000 };
+        else if (d.typing[threadId]?.fromId === fromId) delete d.typing[threadId];
+      }),
+
+      // ----- reviews, reports, feedback -----
+      submitReview: (orderId: string, p: { stars: number; tags: string[]; comment?: string }) => mutate((d) => {
+        const o = d.orders[orderId];
+        const me = d.session.userId;
+        if (!o || !me || !canRate(o)) return;
+        const byMaker = d.shops[o.shopId]?.ownerId === me;
+        const byBuyer = o.buyerId === me;
+        if (!byMaker && !byBuyer) return;
+        if (d.reviews.some((r) => r.orderId === orderId && r.fromId === me)) return;
+        const toId = byMaker ? o.buyerId : o.shopId;
+        const by = byMaker ? 'maker' as const : 'buyer' as const;
+        d.reviews.push({ id: id(d, 'r'), orderId, fromId: me, toId, by, stars: p.stars, tags: p.tags, comment: p.comment, at: Date.now() });
+        if (d.online) void submitReviewOnline(orderId, { toId, by, stars: p.stars, tags: p.tags, comment: p.comment });
+        if (!byMaker && d.shops[o.shopId]?.demo) {
+          d.reviews.push({ id: id(d, 'r'), orderId, fromId: d.shops[o.shopId].ownerId, toId: o.buyerId, by: 'maker', stars: 5, tags: ['onTime', 'polite'], at: Date.now() });
+        }
+      }),
+      replyReview: (reviewId: string, text: string) => mutate((d) => { const r = d.reviews.find((x) => x.id === reviewId); if (r) r.reply = text; }),
+      report: (p: Omit<Report, 'id' | 'byId' | 'at' | 'status'>) => mutate((d) => {
+        d.reports.push({ ...p, id: id(d, 'rp'), byId: d.session.userId || 'guest', at: Date.now(), status: 'open' });
+      }),
+      sendFeedback: (p: Omit<Feedback, 'id' | 'byId' | 'at'>) => mutate((d) => {
+        d.feedback.push({ ...p, id: id(d, 'f'), byId: d.session.userId || 'guest', at: Date.now() });
+        if (p.kind === 'checkin') d.session.checkinDone = true;
+      }),
+      skipCheckin: () => mutate((d) => { d.session.checkinDone = true; }),
+      toggleFollow: (shopId: string) => mutate((d) => {
+        const s = d.shops[shopId];
+        const me = d.session.userId;
+        if (!s || !me) return;
+        const following = !s.followers.includes(me);
+        s.followers = following ? [...s.followers, me] : s.followers.filter((x) => x !== me);
+        if (d.online) void toggleFollowOnline(shopId, me, following);
+      }),
+
+      // ----- admin -----
+      approveShop: (shopId: string) => mutate((d) => {
+        const me = d.session.userId ? d.users[d.session.userId] : null;
+        if (!isAdminUser(me)) return;
+        const s = d.shops[shopId];
+        if (!s) return;
+        s.level = 'verified';
+        // A sample first order from a sample buyer, so a new maker can try accepting and completing one.
+        if (!s.demo && !Object.values(d.orders).some((o) => o.shopId === shopId)) {
+          const oid = uid('o');
+          d.counter++;
+          d.orders[oid] = {
+            id: oid, no: 'AG-' + (d.counter + 1000), buyerId: 'u_meera', shopId, items: [{ name: { en: 'Eggless chocolate cake, 1 kg', hi: 'बिना अंडे का चॉकलेट केक, 1 किलो' }, price: 700, qty: 1 }],
+            date: dayKey(addDays(1)), slot: 'evening', mode: 'delivery', address: 'B-204, Shipra Suncity, Indirapuram', note: 'Please write “Happy Birthday Aarav”',
+            deliveryCharge: s.deliver ? s.deliveryCharge : 0, total: 700 + (s.deliver ? s.deliveryCharge : 0), status: 'placed', history: [{ status: 'placed', at: Date.now() }], createdAt: Date.now(),
+          };
+        }
+      }),
+      sendBack: (shopId: string) => mutate((d) => {
+        const me = d.session.userId ? d.users[d.session.userId] : null;
+        if (!isAdminUser(me)) return;
+        const s = d.shops[shopId];
+        if (s) { s.level = 'basic'; s.idChecked = false; s.bankChecked = false; }
+      }),
+      setTrusted: (shopId: string, v: boolean) => mutate((d) => {
+        const me = d.session.userId ? d.users[d.session.userId] : null;
+        if (!isAdminUser(me)) return;
+        const s = d.shops[shopId]; if (s) s.trusted = v;
+      }),
+      setSuspended: (shopId: string, v: boolean) => mutate((d) => {
+        const me = d.session.userId ? d.users[d.session.userId] : null;
+        if (!isAdminUser(me)) return;
+        const s = d.shops[shopId]; if (s) s.suspended = v;
+      }),
+      resolveReport: (reportId: string) => mutate((d) => {
+        const me = d.session.userId ? d.users[d.session.userId] : null;
+        if (!isAdminUser(me)) return;
+        const r = d.reports.find((x) => x.id === reportId); if (r) r.status = 'resolved';
+      }),
+    };
+  }, [mutate, later, setLang]);
+
+  const langValue = useMemo(() => ({ lang, setLang }), [lang, setLang]);
+
+  return { state, actions, langValue };
+}
+
+/** Orders nobody answered within a few hours are closed, so buyers aren't left waiting. */
+function sweep(s: State): State {
+  const now = Date.now();
+  let changed = false;
+  for (const o of Object.values(s.orders)) {
+    if (o.status === 'placed' && now - o.createdAt > AUTO_DECLINE_HOURS * HOUR) {
+      o.status = 'expired';
+      o.history.push({ status: 'expired', at: now });
+      changed = true;
+    }
+  }
+  for (const [k, v] of Object.entries(s.typing || {})) {
+    if (!v || v.until < now) {
+      delete s.typing[k];
+      changed = true;
+    }
+  }
+  return changed ? { ...s } : s;
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const v = useStoreValue();
+  // Store and language are separate contexts: a language tap must not rebuild the whole app state tree.
+  const store = useMemo(() => ({ state: v.state, actions: v.actions }), [v.state, v.actions]);
+  return (
+    <StoreCtx.Provider value={store}>
+      <LangCtx.Provider value={v.langValue}>{children}</LangCtx.Provider>
+    </StoreCtx.Provider>
+  );
+}
+
+export function useStore() {
+  const v = useContext(StoreCtx);
+  if (!v || !v.state) throw new Error('Store not ready');
+  return { state: v.state, actions: v.actions };
+}
+
+export function useLang() {
+  const v = useContext(LangCtx);
+  if (!v) throw new Error('Store not ready');
+  return v;
+}
+
+export function useStoreReady() {
+  const v = useContext(StoreCtx);
+  return !!v?.state;
+}
+
+export function useMe() {
+  const { state } = useStore();
+  const me = state.session.userId ? state.users[state.session.userId] : undefined;
+  const myShop = me ? myShopOf(state, me.id) : undefined;
+  return { me, myShop };
+}
+
+export type { BuyerRequest, Message, Order, Product, Review, Shop };

@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+dist/
+web-build/
+.env
+*.log
+.DS_Store
+ios/
+android/
+_to_delete/
+*.tsbuildinfo
+.env.*
+!.env.example

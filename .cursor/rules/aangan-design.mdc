@@ -1,0 +1,63 @@
+---
+description: Aangan courtyard design system (website-aligned). Use these tokens and wording rules for all UI work.
+globs: src/**/*.{tsx,ts}
+alwaysApply: false
+---
+
+# Aangan design
+
+Quiet editorial elegance: deep emerald, ivory paper, antique saffron sparingly. Not teal/coral peacock. Not flashy delivery UI.
+
+## Colours (`src/theme`)
+
+Keep: emerald `#0F4D3B`, emeraldDeep `#0A3A2C`, emeraldNight `#072A20`, ivory `#FBF6EC`, ivory2 `#F3EBDB`, panel `#FFFCF5`, line `#E2D7C1`, fieldLine `#8F8573`, saffron `#D9963A`, saffronPressed `#C38734`, onSaffron `#2B1600`, saffronSoft `#E8C089`, saffronInk `#825A23`, ink `#14261F`, inkMuted `#56655D`, mistOnEmerald `#BFD3C6`, danger `#B42318`, white `#FFFFFF`.
+
+Add: emeraldLight `#1B6550`, emeraldTint `#E8F3EE`, emeraldSurface `#F4F9F6`, saffronLight `#F4BA68`, saffronSubtle `#FDF6EB`, ivoryContainerLow `#F7F1E5`, ivoryContainerMid `#F2EBDC`, ivoryContainerHigh `#EAE1D0`, inkSubtle `#7F9188` (labels only, never body), successBg `#E8F5EF`, dangerBg `#FCEBEB`.
+
+No Peacock hexes: `#0B5C54`, `#08443E`, `#FF7A50`, `#1F0B03`, `#A33A12`, `#FF9470`, `#D9EEEA`, `#FFE7DD`, `#F5F8F7`, `#0E2421`, `#9FD8CE`. Prefer tokens over hard-coded hex. Launch cluster: Indirapuram, Vaishali, Noida, Greater Noida West — never Gurugram.
+
+## Type
+
+- EN headlines: Fraunces 500 (italic highlight max one phrase). Do not add Newsreader.
+- EN body: Plus Jakarta 400/500/600
+- HI headlines: Tiro Devanagari Hindi 400 (no italics; colour for emphasis)
+- HI body: Anek 400/500/600
+- Sora: logo wordmark only
+- Scale: display 40/44, h1 32/38, h2 26/32, h3 20/26, body 17/26, small 14/20, label 12 (+tracking). Body ≥ 16. `allowFontScaling` on.
+
+## Shape
+
+- Radius: 4 buttons/inputs, 8 badges, 12 photos, 16–20 cards/sheets, pill chips/status.
+- Spacing 8-grid; screen pad 22.
+- Shadows: cards `shadowCard` only; sheets/toasts `shadowElevated` only. Hairlines elsewhere.
+
+## Wording
+
+- Welcome: buyer first — "I want to buy" / "I make things at home"
+- Line: "Home-made, near you." / "घर का बना, आपके पास।"
+- No maker fees/commission talk yet. "Free for buyers" OK.
+- Keep true promises only (verified makers, real-order reviews, number shared after accept).
+
+## Components (shared)
+
+- Primary button: saffron / onSaffron, h 52, radius 4, press scale 0.98 (KEEP existing instant scale), disabled 40%
+- Secondary link: underline + chevron (`TextLink` / `kind="link"`)
+- Inputs: ivory2 fill, fieldLine, focus emerald + soft glow, error danger
+- SectionLabel: 28 px hairline + uppercase label (saffronInk / saffronSoft)
+- NumberedList: 01 italic saffron, hairline rows
+- Cards: panel, radius 16–20, `shadowCard`; rows use hairlines
+- Status: New=saffron, Reply=outline, Done/Paid=emerald+ivory; badge radius 8
+- Tab bar: ivory, top hairline, active emerald+label, inactive inkMuted — not a floating pill
+- Toast / Sheet: `shadowElevated`; sheet slide KEEP
+- Watermarks: `<CourtyardWatermark variant="pattern|single" />` — hide from screen readers
+- Empty: courtyard mark at low opacity + Fraunces line + one action
+- Motion: `src/lib/motion.ts` 150–250 ms; KEEP intro timings; respect reduce-motion
+
+Dev: Account → Design check (`/design-check`) in `__DEV__` only.
+
+## Logo
+
+Courtyard mark: emerald (or ivory on emerald) walls, **saffron** centre dot always.
+Wordmark "aangan" = Sora Bold only; "आँगन" = Anek below (`Logo` / `BrandMark`).
+Splash + adaptive icon: emerald `#0F4D3B` field, ivory mark, saffron dot.
+Intro: emerald stage; maker saffron; buyer ivory; saffron dot at the end.

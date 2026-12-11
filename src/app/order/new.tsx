@@ -1,0 +1,132 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { Button, Card, Chip, Divider, Empty, Field, Notice, Row, Screen, Stepper, Thumb, Txt } from '@/components/ui';
+import { addDays, dayKey, openOn, useMe, useStore } from '@/data/store';
+import type { Order } from '@/data/types';
+import { useT } from '@/i18n';
+import { colors } from '@/theme';
+
+export default function NewOrder() {
+  const params = useLocalSearchParams<{ shopId: string; cart?: string; fromSlip?: string; threadId?: string }>();
+  const { state, actions } = useStore();
+  const { me } = useMe();
+  const { t, L, money, dateLabel } = useT();
+  const shop = state.shops[params.shopId];
+  const slip = params.fromSlip ? state.messages.find((m) => m.id === params.fromSlip)?.slip : undefined;
+  const [cart, setCart] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(params.cart || '{}'); } catch { return {}; }
+  });
+  const [date, setDate] = useState<string>(slip?.readyBy ?? '');
+  const [slot, setSlot] = useState<Order['slot']>('evening');
+  const [mode, setMode] = useState<Order['mode']>('pickup');
+  const [address, setAddress] = useState(me?.address ?? '');
+  const [note, setNote] = useState('');
+  const [err, setErr] = useState('');
+
+  const items = Object.entries(cart).filter(([, n]) => n > 0).map(([pid, qty]) => ({ p: state.products[pid], qty })).filter((x) => x.p);
+  const notice = slip ? 0 : items.reduce((m, x) => Math.max(m, x.p!.noticeDays), 0);
+  const days = useMemo(() => Array.from({ length: 12 }, (_, i) => addDays(i)), []);
+  if (!shop) return <Screen title={t('yourOrder')}><Empty icon="store" text="—" /></Screen>;
+
+  const sum = slip ? slip.price : items.reduce((a, x) => a + x.p.price * x.qty, 0);
+  const fee = mode === 'delivery' ? shop.deliveryCharge : 0;
+  const firstOk = days.find((d, i) => i >= notice && openOn(state, shop, d));
+
+  const place = () => {
+    if (!slip && !items.length) return setErr(t('emptyCart'));
+    if (!date) return setErr(t('errDate'));
+    if (mode === 'delivery' && !address.trim()) return setErr(t('errAddress'));
+    if (mode === 'delivery') actions.updateUser({ address: address.trim() });
+    const id = slip && params.fromSlip && params.threadId
+      ? actions.placeFromSlip({
+        threadId: params.threadId, messageId: params.fromSlip, date, slot, mode,
+        address: mode === 'delivery' ? address.trim() : undefined, note: note.trim() || undefined,
+      })
+      : actions.placeOrder({
+        shopId: shop.id, date, slot, mode, address: mode === 'delivery' ? address.trim() : undefined, note: note.trim() || undefined,
+        items: items.map((x) => ({ productId: x.p.id, name: x.p.name, price: x.p.price, qty: x.qty })),
+      });
+    if (!id) return setErr(t('notSellingYet'));
+    router.replace(`/order/${id}`);
+  };
+
+  return (
+    <Screen
+      title={t('yourOrder')}
+      footer={
+        <>
+          {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
+          <Button label={`${t('placeOrder')} · ${money(sum + fee)}`} onPress={place} />
+        </>
+      }
+    >
+      <Txt v="h2">{L(shop.name)}</Txt>
+      <Card>
+        {slip ? (
+          <View style={{ gap: 6 }}>
+            <Txt v="bodyBold">{slip.item}</Txt>
+            <Txt v="small" color={colors.inkMuted}>{money(slip.price)}{slip.eggless ? ` · ${t('eggless')}` : ''} · {t('slipReadyBy')} {dateLabel(slip.readyBy)}</Txt>
+          </View>
+        ) : (
+          <>
+            {items.map((x, i) => (
+              <View key={x.p.id} style={{ gap: 10 }}>
+                {i > 0 && <Divider />}
+                <Row gap={12}>
+                  <Thumb photo={x.p.photo} tint={x.p.tint} size={52} />
+                  <View style={{ flex: 1 }}>
+                    <Txt v="bodyBold">{L(x.p.name)}</Txt>
+                    <Txt v="small" color={colors.inkMuted}>{money(x.p.price)}{x.p.unit ? ' · ' + L(x.p.unit) : ''}</Txt>
+                  </View>
+                </Row>
+                <Stepper label={L(x.p.name)} value={x.qty} min={0} max={20} onChange={(n) => setCart({ ...cart, [x.p.id]: n })} />
+              </View>
+            ))}
+            {!items.length && <Txt v="body" color={colors.inkMuted}>{t('emptyCart')}</Txt>}
+          </>
+        )}
+      </Card>
+
+      <View style={{ gap: 10 }}>
+        <Txt v="h3">{t('when')}</Txt>
+        {notice > 0 && firstOk && <Txt v="small" color={colors.inkMuted}>{t('noticeWarn', { date: dateLabel(dayKey(firstOk)) })}</Txt>}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {days.map((d, i) => {
+            const key = dayKey(d);
+            const works = shop.days.includes(d.getDay());
+            const full = works && !openOn(state, shop, d);
+            const ok = i >= notice && works && !full;
+            return <Chip key={key} label={full ? `${dateLabel(key)} · ${t('fullDay')}` : dateLabel(key)} selected={date === key} disabled={!ok} onPress={() => { setDate(key); setErr(''); }} />;
+          })}
+        </ScrollView>
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <Txt v="h3">{t('slot')}</Txt>
+        <Row gap={8} wrap>
+          {(['morning', 'afternoon', 'evening'] as const).map((s) => <Chip key={s} label={t(s)} selected={slot === s} onPress={() => setSlot(s)} />)}
+        </Row>
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <Txt v="h3">{t('howGet')}</Txt>
+        <Row gap={8} wrap>
+          {shop.pickup && <Chip label={t('pickup')} icon="store" selected={mode === 'pickup'} onPress={() => setMode('pickup')} />}
+          {shop.deliver && <Chip label={`${t('delivery')} · ${money(shop.deliveryCharge)}`} icon="truck" selected={mode === 'delivery'} onPress={() => setMode('delivery')} />}
+        </Row>
+        {mode === 'delivery' && <Field label={t('address')} value={address} onChangeText={(v) => { setAddress(v); setErr(''); }} placeholder={t('addressPh')} multiline />}
+      </View>
+
+      <Field label={`${t('noteForMaker')} (${t('optional')})`} value={note} onChangeText={setNote} placeholder={t('notePh')} multiline />
+
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}><Txt v="body">{t('subtotal')}</Txt><Txt v="body">{money(sum)}</Txt></Row>
+        {fee > 0 && <Row style={{ justifyContent: 'space-between' }}><Txt v="body">{t('deliveryFee')}</Txt><Txt v="body">{money(fee)}</Txt></Row>}
+        <Divider />
+        <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('total')}</Txt><Txt v="h3">{money(sum + fee)}</Txt></Row>
+      </Card>
+      <Notice text={t('payDirect')} />
+    </Screen>
+  );
+}
