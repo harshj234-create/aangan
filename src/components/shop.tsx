@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { buyerScore, canTakeOrders, completedCount, shopRating, useStore } from '@/data/store';
 import type { Order, OrderStatus, Shop } from '@/data/types';
@@ -16,14 +17,15 @@ function clockLabel(hour: number, hi: boolean) {
   return `${h12} ${hour < 12 ? 'am' : 'pm'}`;
 }
 
-export function ShopBadges({ shop }: { shop: Shop }) {
+export function ShopBadges({ shop, inline }: { shop: Shop; inline?: boolean }) {
   const { t } = useT();
+  const W = inline ? Fragment : Row;
   return (
-    <Row gap={6} wrap>
+    <W {...(inline ? {} : { gap: 6, wrap: true })}>
       {shop.trusted ? <Badge label={t('trustedMaker')} tone="teal" icon="shield" /> : shop.level === 'verified' ? <Badge label={t('verifiedMaker')} tone="teal" icon="check" /> : null}
       {FOOD.includes(shop.category) && !!shop.fssai && <Badge label={t('fssai', { n: shop.fssai })} tone="grey" />}
       {shop.holiday && <Badge label={t('onHoliday')} tone="amber" icon="pause" />}
-    </Row>
+    </W>
   );
 }
 
@@ -85,7 +87,7 @@ export function MakerFeedCard({ shop }: { shop: Shop }) {
         </View>
         <Txt v="small" color={colors.inkMuted} numberOfLines={1}>
           {t(`cat_${shop.category}` as Key)} · {t('kmAway', { km: shop.km })}
-          {done > 0 ? ` · ${t('ordersCount', { n: done })}` : ''}
+          {done > 0 ? ` · ${t(done === 1 ? 'ordersCountOne' : 'ordersCount', { n: done })}` : ''}
         </Txt>
         <Row gap={8}>
           {r.count >= 5 ? (
@@ -171,7 +173,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
         <RatingLine shopId={shop.id} />
         <ShopBadges shop={shop} />
         <Txt v="small" color={colors.inkMuted}>{t('orderCutoff', { time: clockLabel(shop.toHour, lang === 'hi') })}</Txt>
-        {done > 0 && <Txt v="small" color={colors.inkMuted}>{t('ordersCount', { n: done })}</Txt>}
+        {done > 0 && <Txt v="small" color={colors.inkMuted}>{t(done === 1 ? 'ordersCountOne' : 'ordersCount', { n: done })}</Txt>}
         {!!items.length && (
           <Txt v="small" color={colors.inkMuted} numberOfLines={1}>{items.slice(0, 3).map((p) => L(p.name)).join('  ·  ')}</Txt>
         )}

@@ -561,6 +561,7 @@ export const en = {
   occasionsShort: 'Occasions',
   level_verified: 'Verified',
   ordersCount: '{n} orders',
+  ordersCountOne: '{n} order',
 };
 
 export type Key = keyof typeof en;
@@ -1046,6 +1047,7 @@ export const hi: Record<Key, string> = {
   level_pending: 'समीक्षा में',
   level_verified: 'सत्यापित',
   ordersCount: '{n} ऑर्डर',
+  ordersCountOne: '{n} ऑर्डर',
   typing: 'लिख रहे हैं…',
   sendSlip: 'ऑर्डर स्लिप भेजें',
   reviewAndOrder: 'देखकर ऑर्डर करें',

@@ -6,7 +6,7 @@ import { CAT_LOOK } from '@/data/cats';
 import { Glass } from '@/components/Glass';
 import { Icon, type IconName } from '@/components/Icon';
 import { RatingLine, ShopBadges, ShopCover } from '@/components/shop';
-import { Avatar, Badge, Button, Card, Divider, Empty, Notice, Row, Screen, SectionTitle, Stars, Stepper, Thumb, Txt } from '@/components/ui';
+import { Avatar, Badge, Button, Card, Divider, Empty, Notice, Row, Screen, SectionTitle, Stars, Thumb, Txt } from '@/components/ui';
 import { canTakeOrders, reviewVisible, sellsFood, threadIdFor, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors, space } from '@/theme';
@@ -60,12 +60,12 @@ export default function ShopPage() {
         </View>
         <Row gap={10} wrap>
           <RatingLine shopId={shop.id} />
-          <Txt v="small" color={colors.inkMuted}>· {t('followers', { n: shop.followers.length })}</Txt>
+          {shop.followers.length >= 5 && <Txt v="small" color={colors.inkMuted}>· {t('followers', { n: shop.followers.length })}</Txt>}
         </Row>
         <Row gap={6} wrap>
           <Badge label={t('makesItHerself')} tone="coral" icon="home" />
+          <ShopBadges shop={shop} inline />
         </Row>
-        <ShopBadges shop={shop} />
         {!!L(shop.story) && <Txt v="body" style={{ marginTop: 4 }}>{L(shop.story)}</Txt>}
         {!mine && (
           <Row gap={10} style={{ marginTop: 6 }}>
@@ -84,28 +84,27 @@ export default function ShopPage() {
       {!mine && !open && <Notice tone="amber" text={shop.holiday ? t('onHoliday') : sellsFood(shop) && !shop.fssai && shop.level === 'verified' ? t('foodNeedsFssai') : t('notSellingYet')} />}
 
       <SectionTitle title={t('whatSheMakes')} />
-      {products.map((p) => (
-        <Card key={p.id}>
-          <Row gap={14} style={{ alignItems: 'flex-start' }}>
-            <Thumb photo={p.photo} tint={look.bg} fg={look.fg} icon={look.icon} size={92} round={18} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Txt v="h3">{L(p.name)}</Txt>
-              {!!p.unit && <Txt v="small" color={colors.inkMuted}>{L(p.unit)}</Txt>}
-              <Txt v="bodyBold" color={colors.saffronInk}>{money(p.price)}</Txt>
-              <Txt v="small" color={colors.inkMuted}>{p.noticeDays === 0 ? t('noticeNone') : t(p.noticeDays === 1 ? 'noticeDays' : 'noticeDaysMany', { n: p.noticeDays })}{p.leadTimeHours ? ` · ${p.leadTimeHours}h` : ''}</Txt>
-              {p.isEggless && <Badge label={t('eggless')} tone="green" />}
-            </View>
-          </Row>
-          {!!p.description && <Txt v="small" color={colors.inkMuted}>{L(p.description)}</Txt>}
-          {open && (
-            cart[p.id] ? (
-              <Stepper label={L(p.name)} value={cart[p.id]} min={0} max={20} onChange={(n) => setCart({ ...cart, [p.id]: n })} />
-            ) : (
-              <Button label={t('add')} kind="secondary" small icon="plus" onPress={() => setCart({ ...cart, [p.id]: 1 })} style={{ alignSelf: 'flex-start' }} />
-            )
-          )}
-        </Card>
-      ))}
+      <Card style={{ gap: 0, paddingVertical: 4 }}>
+        {products.map((p, i) => (
+          <View key={p.id}>
+            {i > 0 && <Divider />}
+            <Row gap={14} style={{ alignItems: 'flex-start', paddingVertical: 12 }}>
+              <Thumb photo={p.photo} tint={look.bg} fg={look.fg} icon={look.icon} size={72} round={14} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt v="bodyBold">{L(p.name)}</Txt>
+                {!!p.description && <Txt v="small" color={colors.inkMuted} numberOfLines={2}>{L(p.description)}</Txt>}
+                <Txt v="small" color={colors.inkMuted}>{[p.unit && L(p.unit), p.noticeDays === 0 ? t('noticeNone') : t(p.noticeDays === 1 ? 'noticeDays' : 'noticeDaysMany', { n: p.noticeDays })].filter(Boolean).join(' · ')}</Txt>
+                <Row gap={8} style={{ marginTop: 4, minHeight: 36 }}>
+                  <Txt v="bodyBold" color={colors.saffronInk}>{money(p.price)}</Txt>
+                  {p.isEggless && <Badge label={t('eggless')} tone="green" />}
+                  <View style={{ flex: 1 }} />
+                  {open && <AddControl name={L(p.name)} n={cart[p.id] || 0} set={(n) => setCart({ ...cart, [p.id]: n })} />}
+                </Row>
+              </View>
+            </Row>
+          </View>
+        ))}
+      </Card>
 
       <SectionTitle title={t('reviews')} />
       {reviews.length ? (
@@ -146,6 +145,25 @@ function RoundBtn({ icon, label, onPress }: { icon: IconName; label: string; onP
         <Icon name={icon} size={20} />
       </Glass>
     </Pressable>
+  );
+}
+
+/** "+" until added, then − n + in one pill. Buttons are 36pt with 4pt hit slop (44pt targets). */
+function AddControl({ name, n, set }: { name: string; n: number; set: (n: number) => void }) {
+  const { t, lang } = useT();
+  const btn = (d: number, icon: IconName, label: string) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={() => set(Math.max(0, Math.min(20, n + d)))}
+      style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: n ? 'transparent' : colors.emerald, opacity: pressed ? 0.6 : 1 })}>
+      <Icon name={icon} size={18} color={n ? colors.emerald : colors.white} />
+    </Pressable>
+  );
+  if (!n) return btn(1, 'plus', `${t('add')} ${name}`);
+  return (
+    <View accessibilityLabel={`${name}: ${n}`} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.ivory2, borderRadius: 18 }}>
+      {btn(-1, n === 1 ? 'trash' : 'minus', lang === 'hi' ? 'एक कम' : 'One less')}
+      <Txt v="bodyBold" style={{ minWidth: 20, textAlign: 'center' }}>{n}</Txt>
+      {btn(1, 'plus', lang === 'hi' ? 'एक और' : 'One more')}
+    </View>
   );
 }
 
