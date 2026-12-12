@@ -25,12 +25,19 @@ async function signIn(page: Page, name = 'Riya') {
   await expect(page.getByText('+91 98765 43210')).toBeVisible(); // the verified number, not editable
   await page.getByLabel('Full name').fill('A');
   await page.getByLabel('Email (optional)').fill('not-an-email');
-  await page.getByText('Indirapuram', { exact: true }).click();
   await page.getByRole('button', { name: 'Create your account' }).click();
   await expect(page.getByText('Enter your full name.')).toBeVisible();
   await expect(page.getByText('That email doesn’t look right.')).toBeVisible();
+  await expect(page.getByText('Enter your 6-digit pincode.')).toBeVisible();
+  await expect(page.getByText('Enter your flat or house number.')).toBeVisible();
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('Email (optional)').fill('Asha@Example.com');
+  await page.getByLabel('Pincode').fill('201014');
+  await expect(page.getByText('Aangan is live in your area.')).toBeVisible();
+  await expect(page.getByLabel('Area or locality')).toHaveValue('Indirapuram');
+  await expect(page.getByLabel('City')).toHaveValue('Ghaziabad');
+  await page.getByLabel('Flat or house number').fill('B-1204');
+  await page.getByLabel('Society or building').fill('Krishna Vista');
   await page.getByRole('button', { name: 'Create your account' }).click();
   await expect(page.getByText('Create your account')).toHaveCount(0);
 }

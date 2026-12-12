@@ -268,6 +268,12 @@ async function main() {
   await q(`insert into public.profiles (id, name, phone) values ('00000000-0000-0000-0000-0000000000f1', 'New', '9999999999')`);
   check('new profile takes the number from sign-in, not the app', (await one(`select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000f1'`))?.phone === '9811122233');
   await db.query(`select set_config('request.jwt.claims', '', false)`);
+  await as('riya');
+  check('a wrong pincode is refused', !!(await q(`update public.profiles set pincode = '12345' where id = auth.uid()`)).error);
+  await as('riya');
+  check('a full address saves', !(await q(`update public.profiles set pincode = '201014', address_parts = '{"house":"B-1204","building":"Krishna Vista","area":"Indirapuram","city":"Ghaziabad","state":"Uttar Pradesh","pincode":"201014"}' where id = auth.uid()`)).error);
+  await as('vikram');
+  check('others cannot see the address or pincode', !(await q(`select pincode from public.people`)).rows.length || false);
   await as('vikram');
   check('others cannot see the email', !Object.keys((await one(`select * from public.people limit 1`)) ?? {}).includes('email'));
 

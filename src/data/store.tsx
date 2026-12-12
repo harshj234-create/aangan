@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { allowDemoAuth, requireMakerSubscription } from '@/config/launch';
 import { isLang } from '@/i18n/languages';
 import { CONSENT_VERSION } from './constants';
@@ -91,6 +92,7 @@ export function addDays(n: number, from = new Date()) {
 
 export { maskContact } from '@/lib/mask';
 import { maskContact } from '@/lib/mask';
+import { formatAddress, isPincode, launchArea } from '@/lib/pincode';
 
 export const isEmail = (v?: string) => !!v && v.trim().length <= 120 && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim());
 
@@ -352,28 +354,19 @@ function useStoreValue() {
               return;
             }
           } catch {
-            // Fall through to local demo snapshot.
+            // Fall through to a signed-out start below.
           }
         }
+        // Live app, not signed in: never show the demo makers or a saved demo user.
+        const empty = { users: {}, shops: {}, products: {}, orders: {}, requests: {}, messages: [], reviews: [], reports: [], feedback: [] };
+        setState({ ...next, ...empty, bulkEnquiries: [], societies: [], session: { ...next.session, userId: undefined }, online: true });
+        return;
       }
 
       setState(next);
     })();
   }, []);
 
-  // Realtime marketplace sync when online.
-  useEffect(() => {
-    if (!state?.online || !state.session.userId || !isOnline) return;
-    return subscribeMarketplace(state.session.userId, (fn) => {
-      setState((s) => {
-        if (!s) return s;
-        const d: State = JSON.parse(JSON.stringify(s));
-        d.session.lang = langRef.current;
-        fn(d);
-        return d;
-      });
-    });
-  }, [state?.online, state?.session.userId]);
 
   // Full store writes only when shop/order data changes — not on every language tap.
   useEffect(() => {
@@ -391,21 +384,44 @@ function useStoreValue() {
     AsyncStorage.setItem(LANG_KEY, lang).catch(() => {});
   }, [lang]);
 
+  // Save at once when the app goes to the background, so a quick close never loses the last change.
   useEffect(() => {
-    const t = setInterval(() => setState((s) => (s ? sweep(s) : s)), 60000);
+    const sub = AppState.addEventListener('change', (st) => {
+      const snap = ref.current;
+      if (st !== 'active' && snap) AsyncStorage.setItem(KEY, JSON.stringify({ ...snap, session: { ...snap.session, lang: langRef.current } })).catch(() => {});
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = ref.current;
+      if (!s) return;
+      const next = sweep(s);
+      if (next !== s) { ref.current = next; setState(next); }
+    }, 60000);
     return () => clearInterval(t);
   }, []);
 
+  // Applies the change at once, so an action can read its own result (a new order id) straight away.
+  // Before, React ran the change later whenever another update was waiting, and the id came back empty.
   const mutate = useCallback((fn: (d: State) => void) => {
-    setState((s) => {
-      if (!s) return s;
-      const d: State = JSON.parse(JSON.stringify(s));
-      // Keep the draft's lang in sync with the separate lang state.
-      d.session.lang = langRef.current;
-      fn(d);
-      return d;
-    });
+    const s = ref.current;
+    if (!s) return;
+    const d: State = JSON.parse(JSON.stringify(s));
+    // Keep the draft's lang in sync with the separate lang state.
+    d.session.lang = langRef.current;
+    fn(d);
+    ref.current = d;
+    setState(d);
   }, []);
+
+  // Realtime marketplace sync when online.
+  useEffect(() => {
+    if (!state?.online || !state.session.userId || !isOnline) return;
+    // Same path as app actions, so a live update and a tap never overwrite each other.
+    return subscribeMarketplace(state.session.userId, (fn) => mutate(fn));
+  }, [state?.online, state?.session.userId, mutate]);
 
   const later = useCallback((ms: number, fn: (d: State) => void) => {
     setTimeout(() => mutate(fn), ms);
@@ -514,12 +530,24 @@ function useStoreValue() {
           if (patch.area !== undefined) u.area = patch.area.trim().slice(0, 60);
           if (patch.address !== undefined) u.address = patch.address.trim().slice(0, 300) || undefined;
           if (patch.email !== undefined) u.email = isEmail(patch.email) ? patch.email.trim().toLowerCase() : undefined;
+          if (patch.addressParts && isPincode(patch.addressParts.pincode)) {
+            const a = patch.addressParts;
+            u.addressParts = { ...a, house: a.house.trim().slice(0, 80), building: a.building.trim().slice(0, 120), street: a.street?.trim().slice(0, 120) || undefined, area: a.area.trim().slice(0, 60) };
+            u.pincode = a.pincode;
+            u.area = u.addressParts.area;
+            u.address = formatAddress(u.addressParts);
+            const cluster = launchArea(a.pincode);
+            if (cluster) { d.session.cluster = cluster; if (isOnline) void upsertProfile({ cluster }); }
+          }
         });
         if (isOnline) {
           void upsertProfile({
             name: patch.name,
             area: patch.area,
             address: patch.address,
+            pincode: patch.addressParts?.pincode,
+            addressParts: patch.addressParts,
+            ...(patch.addressParts ? { area: patch.addressParts.area, address: formatAddress(patch.addressParts) } : {}),
             email: patch.email === undefined ? undefined : isEmail(patch.email) ? patch.email.trim().toLowerCase() : '',
             isMaker: patch.isMaker,
           });

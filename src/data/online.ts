@@ -126,6 +126,8 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
 
   const users: Record<string, User> = {};
   for (const p of (profiles || []) as ProfileRow[]) users[p.id] = mapProfile(p);
+  // The people list has no phone or email; your own full row does.
+  if (meProfile) users[userId] = mapProfile(meProfile as ProfileRow);
 
   const shopMap: Record<string, Shop> = {};
   for (const s of (shops || []) as ShopRow[]) {
@@ -192,7 +194,7 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
 }
 
 export async function upsertProfile(patch: {
-  name?: string; area?: string; address?: string; email?: string; cluster?: string; lang?: Lang; isMaker?: boolean;
+  name?: string; area?: string; address?: string; email?: string; pincode?: string; addressParts?: unknown; cluster?: string; lang?: Lang; isMaker?: boolean;
 }) {
   if (!isOnline || !supabase) return;
   const { data: { user } } = await supabase.auth.getUser();
@@ -202,6 +204,8 @@ export async function upsertProfile(patch: {
   if (patch.area != null) row.area = patch.area;
   if (patch.address != null) row.address = patch.address;
   if (patch.email != null) row.email = patch.email;
+  if (patch.pincode != null) row.pincode = patch.pincode;
+  if (patch.addressParts != null) row.address_parts = patch.addressParts;
   if (patch.cluster != null) row.cluster = patch.cluster;
   if (patch.lang != null) row.lang = patch.lang;
   if (patch.isMaker != null) row.is_maker = patch.isMaker;

@@ -17,6 +17,8 @@ export interface User {
   address?: string;
   /** Private: only you and Aangan staff see it. */
   email?: string;
+  pincode?: string;
+  addressParts?: import('@/lib/pincode').AddressParts;
   isMaker: boolean;
   /** Set from Supabase profiles.is_admin in online mode. */
   isAdmin?: boolean;

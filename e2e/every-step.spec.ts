@@ -1,0 +1,168 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Every step a real person takes, through the screens (not shortcuts): sign-up with pincode,
+ * browse, order with delivery, follow the order to the end, rate, cancel, request a price,
+ * open a shop, edit the profile. Fails on any crash or console error.
+ */
+
+const errors: string[] = [];
+test.beforeEach(async ({ page }) => {
+  errors.length = 0;
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|DevTools|Download the React/.test(m.text())) errors.push(m.text()); });
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/');
+  await expect(page.getByText('Start exploring')).toBeVisible({ timeout: 20_000 });
+});
+test.afterEach(() => { expect(errors, 'no crashes or console errors').toEqual([]); });
+
+async function signUp(page: Page, phone: string, name: string, pincode = '201014') {
+  await page.getByPlaceholder('98765 43210').fill(phone);
+  const box = page.getByRole('checkbox');
+  if ((await box.getAttribute('aria-checked')) !== 'true') await box.click();
+  await page.getByText('Send code').click();
+  await page.getByRole('textbox').last().fill('123456');
+  await expect(page.getByText('Create your account').first()).toBeVisible();
+  await page.getByLabel('Full name').fill(name);
+  await page.getByLabel('Pincode').fill(pincode);
+  await expect(page.getByLabel('City')).not.toHaveValue('');
+  await page.getByLabel('Flat or house number').fill('B-1204');
+  await page.getByLabel('Society or building').fill('Krishna Vista');
+  await page.getByRole('button', { name: 'Create your account' }).click();
+  await expect(page.getByText('Create your account')).toHaveCount(0);
+}
+const step = (page: Page) => page.getByText('Demo: move to the next step').click();
+
+test('buyer: sign up, delivery order, follow it to the end, rate it, order again', async ({ page }) => {
+  await page.goto('/shop/shop_anita');
+  await page.getByRole('button', { name: 'Add Chocolate truffle cake' }).click();
+  await page.getByText(/Review order/).click();
+  await expect(page).toHaveURL(/sign-in/);
+  await signUp(page, '9811122201', 'Asha Sharma');
+  await expect(page).toHaveURL(/order\/new/);
+
+  await page.getByText(/Deliver to me/).click();
+  await expect(page.getByRole('textbox').first()).toHaveValue(/B-1204, Krishna Vista, Indirapuram, Ghaziabad/); // address from the profile
+  await expect(page.getByText(/Place order · ₹690/)).toBeVisible(); // ₹650 + ₹40 delivery
+  await page.getByText(/Place order/).click();
+  await expect(page.getByText('Order placed')).toBeVisible();
+
+  for (let i = 0; i < 4 && (await page.getByText('Demo: move to the next step').count()); i++) await step(page);
+  await page.getByText('I got my order').click();
+  await page.getByText('Rate this order').click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByText(/star/i).first()).toBeVisible(); // asks for stars first
+  await page.getByRole('button', { name: '5 stars' }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByText('Rate this order')).toHaveCount(0);
+  await expect(page.getByText('Order again')).toBeVisible();
+});
+
+test('buyer: cancel a new order, then cannot cancel it twice', async ({ page }) => {
+  await page.goto('/shop/shop_anita');
+  await page.getByRole('button', { name: 'Add Chocolate truffle cake' }).click();
+  await page.getByText(/Review order/).click();
+  await signUp(page, '9811122202', 'Kabir Mehta');
+  await page.getByText(/Place order/).click();
+  await expect(page.getByText('Order placed')).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await page.getByText('Cancel order').click();
+  const yes = page.getByRole('button', { name: /Yes|Cancel order/ }).last();
+  if (await yes.isVisible().catch(() => false)) await yes.click();
+  await expect(page.getByText('Cancel order')).toHaveCount(0);
+  await expect(page.getByText(/Cancelled/i).first()).toBeVisible();
+});
+
+test('buyer: ask for something special, get prices, accept one', async ({ page }) => {
+  test.setTimeout(120_000); // sample makers take a few seconds to send prices
+  await page.goto('/sign-in?next=/request/new');
+  await signUp(page, '9811122203', 'Meera Iyer');
+  await expect(page).toHaveURL(/request\/new/);
+  await page.getByRole('button', { name: 'Post request' }).click(); // empty form is refused
+  await expect(page.getByText('Describe what you need.')).toBeVisible();
+  await page.getByRole('textbox').first().fill('Unicorn birthday cake, 1 kg, eggless');
+  await page.getByRole('button', { name: 'Post request' }).click();
+  await expect(page).toHaveURL(/request\/r/);
+  const accept = page.getByRole('button', { name: /^Accept/ }).first();
+  await expect(accept).toBeVisible({ timeout: 20_000 }); // demo makers answer
+  await accept.click(); // accepting a price opens the order
+  await expect(page).toHaveURL(/\/order\/o_/);
+  await expect(page.getByText(/accepted your order/)).toBeVisible(); // a price you accept is already agreed
+});
+
+test('profile: pincode outside launch areas, wrong pincode, editing later', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByPlaceholder('98765 43210').fill('9811122204');
+  await page.getByRole('checkbox').click();
+  await page.getByText('Send code').click();
+  await page.getByRole('textbox').last().fill('123456');
+  await page.getByLabel('Pincode').fill('110001');
+  await expect(page.getByText('Aangan isn’t live here yet. You can still look around.')).toBeVisible();
+  await expect(page.getByLabel('City')).toHaveValue(/Delhi/);
+  await page.getByLabel('Pincode').fill('20101');
+  await page.getByLabel('Full name').fill('Rohan Gupta');
+  await page.getByLabel('Flat or house number').fill('12');
+  await page.getByLabel('Society or building').fill('Gaur Green');
+  await page.getByRole('button', { name: 'Create your account' }).click();
+  await expect(page.getByText('Enter your 6-digit pincode.')).toBeVisible();
+  await page.getByLabel('Pincode').fill('201010');
+  await expect(page.getByText('Aangan is live in your area.')).toBeVisible();
+  await page.getByRole('button', { name: 'Create your account' }).click();
+  await expect(page.getByText('Create your account')).toHaveCount(0);
+
+  await page.getByRole('tab', { name: /Account/ }).or(page.getByText('Account', { exact: true })).last().click();
+  await expect(page.getByText('Rohan Gupta')).toBeVisible();
+  await page.getByText('Edit profile').click();
+  await expect(page.getByLabel('Pincode')).toHaveValue('201010');
+  await expect(page.getByLabel('Society or building')).toHaveValue('Gaur Green');
+  await page.getByLabel('Full name').fill('Rohan G 98111 22204');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(/Rohan G 98111/)).toHaveCount(0); // no phone numbers in names
+  await expect(page.getByText(/Rohan G/).first()).toBeVisible();
+});
+
+test('maker: open a shop, goes to verification, cannot take orders yet', async ({ page }) => {
+  await page.goto('/sign-in?mode=maker');
+  await signUp(page, '9811122205', 'Sunita Rao');
+  await expect(page.getByText('Open your shop').first()).toBeVisible(); // makers go straight to shop setup
+  await expect(page.getByLabel('Your name')).toHaveValue('Sunita Rao');
+  await expect(page.getByLabel('Your area')).toHaveValue('Indirapuram'); // from the pincode
+  await page.getByLabel('Shop name (optional)').fill('Sunita’s Kitchen');
+  const createBtn = page.getByRole('button', { name: 'Open my shop' });
+  await createBtn.click();
+  // Shop rules must be ticked; tick every box we find and try again.
+  for (const c of await page.getByRole('checkbox').all()) if ((await c.getAttribute('aria-checked')) !== 'true') await c.click();
+  if (await createBtn.isVisible().catch(() => false)) await createBtn.click();
+  // A new shop goes straight to verification, and stays closed to orders until it passes.
+  await expect(page.getByText('Verified makers get a badge and can take orders.', { exact: false })).toBeVisible({ timeout: 15_000 });
+  const shop = await page.evaluate(() => { const s = (window as any).__aangan.state(); return Object.values(s.shops).find((x: any) => x.ownerId === s.session.userId) as any; });
+  expect(shop?.name).toBe('Sunita’s Kitchen');
+  expect(shop?.level).not.toBe('verified');
+});
+
+test('Hindi: the account form and pincode lookup work in Hindi', async ({ page }) => {
+  await page.getByRole('button', { name: 'हिंदी में बदलें' }).click();
+  await page.getByText(/शुरू/).first().click();
+  await page.goto('/sign-in');
+  await page.getByPlaceholder('98765 43210').fill('9811122206');
+  await page.getByRole('checkbox').click();
+  await page.getByRole('button').filter({ hasText: /कोड|Send code/ }).first().click();
+  await page.getByRole('textbox').last().fill('123456');
+  await page.getByLabel('पिनकोड').fill('201014');
+  await expect(page.getByText('आँगन आपके इलाक़े में चालू है।')).toBeVisible();
+  await expect(page.getByLabel('इलाक़ा')).toHaveValue('Indirapuram');
+});
+
+test('shopper safety: a pincode with letters or 5 digits never saves', async ({ page }) => {
+  const r = await page.evaluate(async () => {
+    const A = (window as any).__aangan; const tick = () => new Promise((r) => setTimeout(r, 60));
+    A.actions.signIn('9811122207', 'buyer'); await tick();
+    A.actions.updateUser({ name: 'Test', addressParts: { house: '1', building: 'X', area: 'Y', city: 'Z', state: '', pincode: '20101' } }); await tick();
+    A.actions.updateUser({ addressParts: { house: '1', building: 'X', area: 'Y', city: 'Z', state: '', pincode: 'abcdef' } }); await tick();
+    const me = A.state().users[A.state().session.userId];
+    return { pincode: me.pincode ?? null, parts: me.addressParts ?? null };
+  });
+  expect(r).toEqual({ pincode: null, parts: null });
+});

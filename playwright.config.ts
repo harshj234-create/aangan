@@ -6,6 +6,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   workers: 1,
-  use: { baseURL: 'http://localhost:8081', ...devices['iPhone 13'], browserName: 'chromium', trace: 'off' },
-  webServer: { command: 'npx expo start --web --port 8081', url: 'http://localhost:8081', reuseExistingServer: true, timeout: 180_000 },
+  use: { baseURL: 'http://localhost:8082', ...devices['iPhone 13'], browserName: 'chromium', trace: 'off' },
+  // Always demo mode: blank Supabase keys so tests never touch the live project, even when .env is set.
+  webServer: { command: 'EXPO_PUBLIC_SUPABASE_URL= EXPO_PUBLIC_SUPABASE_ANON_KEY= npx expo start --web --port 8082', url: 'http://localhost:8082', reuseExistingServer: true, timeout: 180_000 },
 });
