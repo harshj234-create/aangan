@@ -42,7 +42,12 @@ export default function SignIn() {
     setErr('');
     const { error } = await sendOtp(digits);
     setBusy(false);
-    if (error) return setErr(error.message || t('errCode'));
+    if (error) {
+      // Provider errors can carry account details; show people a plain line only.
+      if (__DEV__) console.warn('sendOtp', error.message);
+      const m = error.message || '';
+      return setErr(t(/rate|too many|seconds/i.test(m) ? 'errSendWait' : 'errSend'));
+    }
     actions.acceptConsent();
     setStep('code');
     setWait(RESEND_SECONDS);
