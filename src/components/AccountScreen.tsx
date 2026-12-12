@@ -52,9 +52,10 @@ export function AccountScreen() {
           <View style={{ flex: 1 }}>
             <Txt v="h2">{me?.name}</Txt>
             <Txt v="small" color={colors.inkMuted}>+91 {me?.phone}{me?.area ? ' · ' + me.area : ''}</Txt>
+            {!!me?.email && <Txt v="small" color={colors.inkMuted}>{me.email}</Txt>}
           </View>
         </Row>
-        <ListRow icon="pen" label={t('aboutYou')} onPress={() => router.push('/about-you')} />
+        <ListRow icon="pen" label={t('editProfile')} onPress={() => router.push('/about-you')} />
       </Card>
 
       <Card>

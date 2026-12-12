@@ -21,10 +21,18 @@ async function signIn(page: Page, name = 'Riya') {
   await code.fill('111111');
   await expect(page.getByText('That code isn’t right. Try again.')).toBeVisible();
   await code.fill('123456');
-  await expect(page.getByText('About you')).toBeVisible();
-  await page.getByRole('textbox').first().fill(name);
+  await expect(page.getByText('Create your account').first()).toBeVisible();
+  await expect(page.getByText('+91 98765 43210')).toBeVisible(); // the verified number, not editable
+  await page.getByLabel('Full name').fill('A');
+  await page.getByLabel('Email (optional)').fill('not-an-email');
   await page.getByText('Indirapuram', { exact: true }).click();
-  await page.getByText('Continue').click();
+  await page.getByRole('button', { name: 'Create your account' }).click();
+  await expect(page.getByText('Enter your full name.')).toBeVisible();
+  await expect(page.getByText('That email doesn’t look right.')).toBeVisible();
+  await page.getByLabel('Full name').fill(name);
+  await page.getByLabel('Email (optional)').fill('Asha@Example.com');
+  await page.getByRole('button', { name: 'Create your account' }).click();
+  await expect(page.getByText('Create your account')).toHaveCount(0);
 }
 
 test('first open: welcome, browse without an account, search', async ({ page }) => {

@@ -92,6 +92,8 @@ export function addDays(n: number, from = new Date()) {
 export { maskContact } from '@/lib/mask';
 import { maskContact } from '@/lib/mask';
 
+export const isEmail = (v?: string) => !!v && v.trim().length <= 120 && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim());
+
 // Fail-safe limits. Every action checks these, not only the screens. The server must repeat them (Stage 3).
 const MAX_TEXT = 2000, MAX_NOTE = 500, MAX_QTY = 99, MAX_PRICE = 100000;
 /** Shop fields a maker may change. Level, checks, owner, followers and flags are set by staff or the system. */
@@ -507,13 +509,18 @@ function useStoreValue() {
         mutate((d) => {
           const u = d.session.userId && d.users[d.session.userId];
           // Only profile fields. Admin and sample flags never come from the app.
-          if (u) for (const k of ['name', 'area', 'address'] as const) if (patch[k] !== undefined) u[k] = String(patch[k]).trim().slice(0, 100);
+          if (!u) return;
+          if (patch.name !== undefined) u.name = maskContact(patch.name.trim()).text.slice(0, 60);
+          if (patch.area !== undefined) u.area = patch.area.trim().slice(0, 60);
+          if (patch.address !== undefined) u.address = patch.address.trim().slice(0, 300) || undefined;
+          if (patch.email !== undefined) u.email = isEmail(patch.email) ? patch.email.trim().toLowerCase() : undefined;
         });
         if (isOnline) {
           void upsertProfile({
             name: patch.name,
             area: patch.area,
             address: patch.address,
+            email: patch.email === undefined ? undefined : isEmail(patch.email) ? patch.email.trim().toLowerCase() : '',
             isMaker: patch.isMaker,
           });
         }

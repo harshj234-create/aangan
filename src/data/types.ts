@@ -15,6 +15,8 @@ export interface User {
   name: string;
   area: string;
   address?: string;
+  /** Private: only you and Aangan staff see it. */
+  email?: string;
   isMaker: boolean;
   /** Set from Supabase profiles.is_admin in online mode. */
   isAdmin?: boolean;

@@ -38,6 +38,8 @@
     "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "^1.66.0",
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -49,7 +51,8 @@
     "check": "tsc --noEmit && npx --yes tsx tests/mask.check.ts && npx --yes tsx tests/db/fake-users.db.ts",
     "check:db": "tsx tests/db/fake-users.db.ts",
     "e2e": "playwright test",
-    "admin": "npm run dev --prefix apps/admin"
+    "admin": "npm run dev --prefix apps/admin",
+    "lint": "expo lint"
   },
   "private": true
 }

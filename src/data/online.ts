@@ -192,7 +192,7 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
 }
 
 export async function upsertProfile(patch: {
-  name?: string; area?: string; address?: string; cluster?: string; lang?: Lang; isMaker?: boolean;
+  name?: string; area?: string; address?: string; email?: string; cluster?: string; lang?: Lang; isMaker?: boolean;
 }) {
   if (!isOnline || !supabase) return;
   const { data: { user } } = await supabase.auth.getUser();
@@ -201,6 +201,7 @@ export async function upsertProfile(patch: {
   if (patch.name != null) row.name = patch.name;
   if (patch.area != null) row.area = patch.area;
   if (patch.address != null) row.address = patch.address;
+  if (patch.email != null) row.email = patch.email;
   if (patch.cluster != null) row.cluster = patch.cluster;
   if (patch.lang != null) row.lang = patch.lang;
   if (patch.isMaker != null) row.is_maker = patch.isMaker;

@@ -248,6 +248,29 @@ async function main() {
   const delMaker = await q(`delete from auth.users where id = '${U.rohit}'`);
   check('a maker with orders can delete their account', !delMaker.error, delMaker.error);
 
+  // ---- profile details (006) ----
+  await as('riya');
+  check('can save an email', !(await q(`update public.profiles set email = ' Riya@Example.COM ' where id = auth.uid()`)).error);
+  check('email is tidied', (await one(`select email from public.profiles where id = '${U.riya}'`))?.email === 'riya@example.com');
+  await as('riya');
+  check('a wrong email is refused', !!(await q(`update public.profiles set email = 'riya@' where id = auth.uid()`)).error);
+  await as('riya');
+  await q(`update public.profiles set phone = '9000000000' where id = auth.uid()`);
+  check('cannot change the signed-in phone number', (await one(`select phone from public.profiles where id = '${U.riya}'`))?.phone !== '9000000000');
+  await as('riya');
+  await q(`update public.profiles set name = 'Riya 98765 43210' where id = auth.uid()`);
+  check('no phone number in a name', !/98765/.test((await one(`select name from public.profiles where id = '${U.riya}'`))?.name ?? '9'));
+  await as('staff');
+  await q(`insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000f1')`);
+  await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: '00000000-0000-0000-0000-0000000000f1', phone: '919811122233' })]);
+  await db.query(`select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false)`);
+  await db.exec('set role authenticated');
+  await q(`insert into public.profiles (id, name, phone) values ('00000000-0000-0000-0000-0000000000f1', 'New', '9999999999')`);
+  check('new profile takes the number from sign-in, not the app', (await one(`select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000f1'`))?.phone === '9811122233');
+  await db.query(`select set_config('request.jwt.claims', '', false)`);
+  await as('vikram');
+  check('others cannot see the email', !Object.keys((await one(`select * from public.people limit 1`)) ?? {}).includes('email'));
+
   // ---- anon (not signed in) ----
   await refused('signed-out visitors cannot read requests', 'anon', `select * from public.requests`);
   await refused('signed-out visitors cannot write', 'anon', `insert into public.requests (buyer_id, text, needed_by, category, area) values ('${U.riya}', 'cake please', ${day(3)}, 'cakes', 'x') returning id`);

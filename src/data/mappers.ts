@@ -30,6 +30,7 @@ export type ProfileRow = {
   is_maker: boolean;
   is_admin: boolean;
   phone?: string | null;
+  email?: string | null;
   lang?: string | null;
   cluster?: string | null;
   consent_at?: string | null;
@@ -191,6 +192,7 @@ export function mapProfile(r: ProfileRow): User {
     name: r.name || '',
     area: r.area || r.cluster || '',
     address: r.address || undefined,
+    email: r.email || undefined,
     isMaker: !!r.is_maker,
     isAdmin: !!r.is_admin,
     createdAt: ts(r.created_at),
