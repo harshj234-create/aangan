@@ -18,3 +18,5 @@ _to_delete/
 /dogfood-output/videos/
 /build-ios
 tests/load/.users-state.json
+dist-web/
+scripts/_*.mjs
