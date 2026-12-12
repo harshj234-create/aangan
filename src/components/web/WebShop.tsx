@@ -60,7 +60,7 @@ export function WebShop({ shop }: { shop: Shop }) {
         </View>
 
         {/* Name, trust and the two actions */}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 24, marginTop: -52, paddingHorizontal: 28 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 24, marginTop: -52, paddingLeft: 28 }}>
           <View style={{ borderRadius: 60, borderWidth: 5, borderColor: colors.ivory }}>
             <Avatar name={L(shop.name)} photo={shop.photo} tint={shop.tint} size={104} />
           </View>
@@ -69,9 +69,9 @@ export function WebShop({ shop }: { shop: Shop }) {
             <Txt v="body" color={colors.inkMuted}>{L(shop.ownerName)} · {L(shop.area)}{shop.km ? ' · ' + t('kmAway', { km: shop.km }) : ''}</Txt>
           </View>
           {!mine && (
-            <Row gap={10} style={{ paddingTop: 72 }}>
-              <Button label={following ? t('following') : t('follow')} kind={following ? 'secondary' : 'primary'} small icon={following ? 'check' : 'heart'} onPress={() => (me ? actions.toggleFollow(shop.id) : signIn())} />
-              <Button label={t('askQuestion')} kind="secondary" small icon="chat" onPress={() => (me ? router.push(`/chat/${encodeURIComponent(threadIdFor(shop.id, me.id))}`) : signIn())} />
+            <Row gap={10} style={{ paddingTop: 72, width: 360 }}>
+              <Button label={following ? t('following') : t('follow')} kind={following ? 'secondary' : 'primary'} small icon={following ? 'check' : 'heart'} onPress={() => (me ? actions.toggleFollow(shop.id) : signIn())} style={{ flex: 1 }} />
+              <Button label={t('askQuestion')} kind="secondary" small icon="chat" onPress={() => (me ? router.push(`/chat/${encodeURIComponent(threadIdFor(shop.id, me.id))}`) : signIn())} style={{ flex: 1 }} />
             </Row>
           )}
         </View>
