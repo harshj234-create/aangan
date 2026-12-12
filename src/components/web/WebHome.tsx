@@ -65,7 +65,7 @@ export function WebHome({ shops, q, setQ, cat, setCat, cluster }: Props) {
           </View>
           {photos.length < 3 && (
             <View style={{ flex: 0.8, alignItems: 'center', justifyContent: 'center', opacity: 0.95 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <LogoMark size={220} wall="rgba(254,252,248,0.16)" dot={colors.saffron} />
+              <LogoMark size={220} wall="rgba(254,252,248,0.85)" dot={colors.saffron} />
             </View>
           )}
           {photos.length >= 3 && (
