@@ -20,6 +20,7 @@ const paths: Record<string, string[]> = {
   share: ['M12 15V4', 'M8 8l4-4 4 4', 'M5 13v6h14v-6'],
   shield: ['M12 3l7 3v6c0 4-3 7-7 9c-4-2-7-5-7-9V6z', 'M9 12l2 2 4-4'],
   chevron: ['M9 5l7 7-7 7'],
+  chevronDown: ['M6 9l6 6 6-6'],
   back: ['M15 5l-7 7 7 7'],
   flag: ['M6 21V4', 'M6 4h11l-2 4 2 4H6'],
   heart: ['M12 20s-7-4.3-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.7-7 10-7 10z'],

@@ -286,6 +286,12 @@ async function main() {
   await as('vikram');
   check('others cannot see the email', !Object.keys((await one(`select * from public.people limit 1`)) ?? {}).includes('email'));
 
+  // 009: Indian numbers keep their 10 digits; UAE test numbers keep the 971 code.
+  for (const [raw, want] of [['+919876543210', '9876543210'], ['919876543210', '9876543210'], ['+971501234567', '971501234567']]) {
+    const got = (await one(`select public.phone_from_auth($1) as p`, [raw]))?.p;
+    check(`sign-in number ${raw} is stored as ${want}`, got === want, `got ${got}`);
+  }
+
   // ---- anon (not signed in) ----
   await refused('signed-out visitors cannot read requests', 'anon', `select * from public.requests`);
   await refused('signed-out visitors cannot write', 'anon', `insert into public.requests (buyer_id, text, needed_by, category, area) values ('${U.riya}', 'cake please', ${day(3)}, 'cakes', 'x') returning id`);

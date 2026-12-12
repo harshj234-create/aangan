@@ -1,3 +1,4 @@
+import { toE164 } from '@/lib/phone';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
@@ -27,7 +28,7 @@ export async function sendOtp(phone10: string) {
     if (!__DEV__) return { error: new Error('Online sign-in is required') };
     return { error: null };
   }
-  return supabase.auth.signInWithOtp({ phone: '+91' + phone10 });
+  return supabase.auth.signInWithOtp({ phone: toE164(phone10) });
 }
 
 export async function verifyOtp(phone10: string, token: string) {
@@ -36,7 +37,7 @@ export async function verifyOtp(phone10: string, token: string) {
     if (token !== '123456') return { data: null, error: new Error('bad code') };
     return { data: { user: { id: 'demo' } }, error: null };
   }
-  return supabase.auth.verifyOtp({ phone: '+91' + phone10, token, type: 'sms' });
+  return supabase.auth.verifyOtp({ phone: toE164(phone10), token, type: 'sms' });
 }
 
 export async function getSession() {

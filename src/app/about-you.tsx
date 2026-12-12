@@ -1,3 +1,4 @@
+import { phoneText } from '@/lib/phone';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -9,7 +10,6 @@ import { safeNext, goBack } from '@/lib/nav';
 import { isPincode, lookupPincode, type PinInfo } from '@/lib/pincode';
 import { colors } from '@/theme';
 
-const phoneText = (p?: string) => (p && p.length === 10 ? `+91 ${p.slice(0, 5)} ${p.slice(5)}` : p ? `+91 ${p}` : '');
 type Errs = Partial<Record<'name' | 'email' | 'pincode' | 'house' | 'building' | 'area' | 'city', string>>;
 
 /** Account setup after the sign-in code (new users), and profile editing later. */

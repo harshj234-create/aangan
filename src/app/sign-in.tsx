@@ -1,3 +1,4 @@
+import { Country, parsePhone, phoneText, uaeTesting } from '@/lib/phone';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -25,7 +26,8 @@ export default function SignIn() {
   const [wait, setWait] = useState(0);
   const [consent, setConsent] = useState(state.session.consentVersion === CONSENT_VERSION);
 
-  const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+  const [country, setCountry] = useState<Country>('in');
+  const digits = parsePhone(phone, country);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -34,7 +36,7 @@ export default function SignIn() {
   }, [wait]);
 
   const sendCode = async (resend = false) => {
-    if (!/^[6-9]\d{9}$/.test(digits)) return setErr(t('errPhone'));
+    if (!digits) return setErr(t(country === 'ae' ? 'errPhoneUae' : 'errPhone'));
     if (!consent) return setErr(t('errConsent'));
     setBusy(true);
     setErr('');
@@ -73,7 +75,7 @@ export default function SignIn() {
       <Screen title="" footer={<Button label={t('verify')} onPress={() => verify()} busy={busy} disabled={code.length !== 6} />}>
         <View style={{ gap: 16 }}>
           <Txt v="h1">{t('codeTitle')}</Txt>
-          <Txt v="body" color={colors.inkMuted}>{t('codeSub', { phone: digits })}</Txt>
+          <Txt v="body" color={colors.inkMuted}>{t('codeSub', { phone: phoneText(digits) })}</Txt>
           <Field label={t('code')} value={code} onChangeText={onCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} error={err} autoFocus style={{ fontSize: 24, letterSpacing: 8 }} />
           {!!info && <Notice text={info} />}
           {allowDemoAuth && <Notice text={t('demoCode')} tone="amber" />}
@@ -92,11 +94,18 @@ export default function SignIn() {
         <Txt v="h1">{t('signInTitle')}</Txt>
         <Txt v="body" color={colors.inkMuted}>{t('signInSub')}</Txt>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-          <View style={{ height: 52, paddingHorizontal: 14, borderRadius: 4, backgroundColor: colors.ivory2, borderWidth: 1, borderColor: colors.fieldLine, justifyContent: 'center' }}>
-            <Txt v="bodyBold">+91</Txt>
-          </View>
+          <Pressable
+            disabled={!uaeTesting}
+            accessibilityRole={uaeTesting ? 'button' : undefined}
+            accessibilityLabel={uaeTesting ? t('switchCountry') : undefined}
+            onPress={() => { setCountry((c) => (c === 'in' ? 'ae' : 'in')); setErr(''); }}
+            style={{ height: 52, paddingHorizontal: 14, borderRadius: 4, backgroundColor: colors.ivory2, borderWidth: 1, borderColor: colors.fieldLine, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 4 }}
+          >
+            <Txt v="bodyBold">{country === 'ae' ? '+971' : '+91'}</Txt>
+            {uaeTesting && <Icon name="chevronDown" size={14} color={colors.inkMuted} />}
+          </Pressable>
           <View style={{ flex: 1 }}>
-            <Field label={t('mobile')} value={phone} onChangeText={(v) => { setPhone(v); setErr(''); }} keyboardType="phone-pad" autoComplete="tel-national" textContentType="telephoneNumber" placeholder="98765 43210" maxLength={14} autoFocus onSubmitEditing={() => sendCode()} />
+            <Field label={t('mobile')} value={phone} onChangeText={(v) => { setPhone(v); setErr(''); }} keyboardType="phone-pad" autoComplete="tel-national" textContentType="telephoneNumber" placeholder={country === 'ae' ? '50 123 4567' : '98765 43210'} maxLength={14} autoFocus onSubmitEditing={() => sendCode()} />
           </View>
         </View>
         {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}

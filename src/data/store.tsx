@@ -1,3 +1,4 @@
+import { fromAuthPhone } from '@/lib/phone';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -347,7 +348,7 @@ function useStoreValue() {
         if (session?.user?.id) {
           try {
             const snap = await bootstrapAfterOtp(
-              (session.user.phone || '').replace(/\D/g, '').slice(-10),
+              fromAuthPhone(session.user.phone),
               next.session.mode,
               lang,
               next.session.consentVersion || CONSENT_VERSION,
