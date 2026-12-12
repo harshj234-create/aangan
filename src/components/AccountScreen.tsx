@@ -51,7 +51,7 @@ export function AccountScreen() {
           <Avatar name={me?.name || '?'} size={56} />
           <View style={{ flex: 1 }}>
             <Txt v="h2">{me?.name}</Txt>
-            <Txt v="small" color={colors.inkMuted}>+91 {me?.phone}{me?.area ? ' · ' + me.area : ''}</Txt>
+            <Txt v="small" color={colors.inkMuted}>+91 {me?.phone && me.phone.length === 10 ? `${me.phone.slice(0, 5)} ${me.phone.slice(5)}` : me?.phone}{me?.area ? ' · ' + me.area : ''}</Txt>
             {!!me?.email && <Txt v="small" color={colors.inkMuted}>{me.email}</Txt>}
           </View>
         </Row>

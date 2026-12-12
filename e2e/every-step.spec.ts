@@ -166,3 +166,25 @@ test('shopper safety: a pincode with letters or 5 digits never saves', async ({ 
   });
   expect(r).toEqual({ pincode: null, parts: null });
 });
+
+test('buyer polish: request type is guessed, right makers answer, not-found pages help', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/sign-in?next=/request/new');
+  await signUp(page, '9811122208', 'Neha Kapoor');
+  await page.getByRole('textbox').first().fill('Rajma chawal for 20 people on Sunday');
+  await page.getByRole('button', { name: 'Post request' }).click();
+  await page.waitForTimeout(5000);
+  const r = await page.evaluate(() => { const s = (window as any).__aangan.state(); const q = Object.values(s.requests).find((x: any) => x.text.startsWith('Rajma')) as any; return { cat: q.category, quoted: q.quotes.map((x: any) => s.shops[x.shopId].category) }; });
+  expect(r.cat).toBe('meals');
+  expect(r.quoted.length).toBeGreaterThan(0);
+  expect(r.quoted.every((c: string) => ['meals', 'sweets', 'cakes'].includes(c))).toBe(true); // home cooks only, never gifts or stitching
+  expect(r.quoted[0]).not.toBe('cakes');
+
+  await page.goto('/shop/shop_nope');
+  await expect(page.getByText('This isn’t on Aangan any more.')).toBeVisible();
+  await page.getByRole('button', { name: 'Home' }).last().click();
+  await expect(page).toHaveURL(/\/buy/);
+
+  await page.goto('/shop/shop_anita');
+  await expect(page.getByText(/9 am to 8 pm/)).toBeVisible();
+});

@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CAT_LOOK } from '@/data/cats';
 import { Glass } from '@/components/Glass';
 import { Icon, type IconName } from '@/components/Icon';
-import { QtyControl, RatingLine, ShopBadges, ShopCover } from '@/components/shop';
-import { Avatar, Badge, Button, Card, Divider, Empty, Notice, Row, Screen, SectionTitle, Stars, Thumb, Txt } from '@/components/ui';
+import { clockLabel, QtyControl, RatingLine, ShopBadges, ShopCover } from '@/components/shop';
+import { Avatar, Badge, Button, Card, Divider, NotFound, Notice, Row, Screen, SectionTitle, Stars, Thumb, Txt } from '@/components/ui';
 import { canTakeOrders, reviewVisible, sellsFood, threadIdFor, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors, space } from '@/theme';
@@ -15,11 +15,11 @@ export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, actions } = useStore();
   const { me } = useMe();
-  const { t, L, money, ago } = useT();
+  const { t, L, lang, money, ago } = useT();
   const [cart, setCart] = useState<Record<string, number>>({});
   const insets = useSafeAreaInsets();
   const shop = state.shops[id];
-  if (!shop) return <Screen title=""><Empty icon="store" text="—" /></Screen>;
+  if (!shop) return <Screen title=""><NotFound icon="store" /></Screen>;
 
   const mine = shop.ownerId === me?.id;
   const products = Object.values(state.products).filter((p) => p.shopId === shop.id && (p.available || mine)).sort((a, b) => a.createdAt - b.createdAt);
@@ -31,7 +31,7 @@ export default function ShopPage() {
   const sum = products.reduce((a, p) => a + (cart[p.id] || 0) * p.price, 0);
   const dayNames = t('dayNames').split(',');
   const days = shop.days.length === 7 ? t('everyDay') : shop.days.map((d) => dayNames[d]).join(', ');
-  const hour = (h: number) => `${h}:00`;
+  const hour = (h: number) => clockLabel(h, lang === 'hi');
   const look = CAT_LOOK[shop.category];
 
   return (

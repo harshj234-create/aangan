@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { QtyControl } from '@/components/shop';
 import { CAT_LOOK } from '@/data/cats';
-import { Button, Card, Chip, Divider, Empty, Field, Notice, Row, Screen, Thumb, Txt } from '@/components/ui';
+import { Button, Card, Chip, Divider, NotFound, Field, Notice, Row, Screen, Thumb, Txt } from '@/components/ui';
 import { addDays, dayKey, openOn, useMe, useStore } from '@/data/store';
 import type { Order } from '@/data/types';
 import { useT } from '@/i18n';
@@ -30,7 +30,7 @@ export default function NewOrder() {
   const items = Object.entries(cart).filter(([, n]) => n > 0).map(([pid, qty]) => ({ p: state.products[pid], qty })).filter((x) => x.p);
   const notice = slip ? 0 : items.reduce((m, x) => Math.max(m, x.p!.noticeDays), 0);
   const days = useMemo(() => Array.from({ length: 12 }, (_, i) => addDays(i)), []);
-  if (!shop) return <Screen title={t('yourOrder')}><Empty icon="store" text="—" /></Screen>;
+  if (!shop) return <Screen title={t('yourOrder')}><NotFound icon="store" /></Screen>;
 
   const sum = slip ? slip.price : items.reduce((a, x) => a + x.p.price * x.qty, 0);
   const fee = mode === 'delivery' ? shop.deliveryCharge : 0;

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { OrderTimeline } from '@/components/OrderTimeline';
-import { Avatar, Badge, Button, Card, Divider, Empty, Notice, Row, Screen, Txt } from '@/components/ui';
+import { Avatar, Badge, Button, Card, Divider, NotFound, Notice, Row, Screen, Txt } from '@/components/ui';
 import * as Linking from 'expo-linking';
 import { AUTO_DECLINE_HOURS, buyerScore, canRate, canSeeOrder, useMe, useStore } from '@/data/store';
 import { startOrderPayment } from '@/data/payments';
@@ -22,11 +22,11 @@ export default function OrderDetail() {
   const [payNote, setPayNote] = useState('');
   const o = state.orders[id];
   if (!o || !me || !canSeeOrder(state, id, me.id)) {
-    return <Screen title={t('tabOrders')}><Empty icon="bag" text="—" /></Screen>;
+    return <Screen title={t('tabOrders')}><NotFound icon="bag" /></Screen>;
   }
   const shop = state.shops[o.shopId];
   if (!shop) {
-    return <Screen title={t('tabOrders')}><Empty icon="store" text="—" /></Screen>;
+    return <Screen title={t('tabOrders')}><NotFound icon="store" /></Screen>;
   }
   const buyer = state.users[o.buyerId];
   const isMaker = shop.ownerId === me.id;

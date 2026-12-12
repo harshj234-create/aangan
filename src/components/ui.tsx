@@ -317,6 +317,12 @@ export function Stars({ value, size = 16, onChange }: { value: number; size?: nu
   );
 }
 
+/** For a link to something deleted or mistyped: say so and offer a way home. */
+export function NotFound({ icon }: { icon?: IconName }) {
+  const { t } = useT();
+  return <Empty icon={icon} text={t('notFound')} action={<Button label={t('tabHome')} small onPress={() => router.navigate('/buy')} />} />;
+}
+
 export function Empty({ icon, text, action }: { icon?: IconName; text: string; action?: ReactNode }) {
   return (
     <View style={{ alignItems: 'center', gap: 14, paddingVertical: 32, paddingHorizontal: 16 }}>

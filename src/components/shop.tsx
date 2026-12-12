@@ -11,7 +11,7 @@ import { CAT_LOOK } from '@/data/cats';
 
 const FOOD: Shop['category'][] = ['cakes', 'sweets', 'meals'];
 
-function clockLabel(hour: number, hi: boolean) {
+export function clockLabel(hour: number, hi: boolean) {
   const h12 = hour % 12 || 12;
   if (hi) return `${h12} बजे`;
   return `${h12} ${hour < 12 ? 'am' : 'pm'}`;
@@ -86,7 +86,7 @@ export function MakerFeedCard({ shop }: { shop: Shop }) {
           )}
         </View>
         <Txt v="small" color={colors.inkMuted} numberOfLines={1}>
-          {t(`cat_${shop.category}` as Key)} · {t('kmAway', { km: shop.km })}
+          {t(`cat_${shop.category}` as Key)} · {t('kmShort', { km: shop.km })}
           {done > 0 ? ` · ${t(done === 1 ? 'ordersCountOne' : 'ordersCount', { n: done })}` : ''}
         </Txt>
         <Row gap={8}>

@@ -894,8 +894,13 @@ function useStoreValue() {
           const base = r.budget || 1000;
           r.quotes.push({ id: id(d, 'q'), shopId, price: Math.round((base * factor) / 10) * 10, note: { en, hi }, readyBy: r.date, createdAt: Date.now() });
         });
-        sample('shop_pooja', 0.9, 'Hand-packed, with ribbon and a name tag.', 'हाथ से पैक, रिबन और नाम के टैग के साथ।', 2500);
-        sample('shop_anita', 1.0, 'Happy to make this. Photos before delivery.', 'ख़ुशी से बनाऊँगी। देने से पहले फ़ोटो भेजूँगी।', 4500);
+        // Sample prices come from sample makers of the same type, so a meal request never gets cake prices.
+        const snapNow = ref.current;
+        const open = snapNow ? Object.values(snapNow.shops).filter((x) => x.demo && canTakeOrders(x)) : [];
+        const food = FOOD.includes(p.category);
+        // Same type first; for food, other home cooks next (a tiffin maker can quote for rajma chawal).
+        const fits = [...open.filter((x) => x.category === p.category), ...(food ? open.filter((x) => x.category !== p.category && FOOD.includes(x.category) && !(p.category === 'meals' && x.category === 'cakes')) : [])].slice(0, 2);
+        fits.forEach((x, i) => sample(x.id, i ? 1.0 : 0.9, 'Happy to make this. I’ll send photos before it’s ready.', 'ख़ुशी से बनाऊँगी। तैयार होने से पहले फ़ोटो भेजूँगी।', 2500 + i * 2000));
         return rid;
       },
       sendQuote: (requestId: string, q: { price: number; note: string; readyBy: string }) => mutate((d) => {

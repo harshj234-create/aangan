@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { RatingLine, ShopBadges } from '@/components/shop';
-import { Avatar, Badge, Button, Card, Empty, Notice, Row, Screen, SectionTitle, Txt } from '@/components/ui';
+import { Avatar, Badge, Button, Card, NotFound, Notice, Row, Screen, SectionTitle, Txt } from '@/components/ui';
 import { threadIdFor, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
@@ -12,7 +12,7 @@ export default function RequestDetail() {
   const { me } = useMe();
   const { t, L, money, dateLabel, ago } = useT();
   const r = state.requests[id];
-  if (!r) return <Screen title={t('myRequests')}><Empty icon="pen" text="—" /></Screen>;
+  if (!r) return <Screen title={t('myRequests')}><NotFound icon="pen" /></Screen>;
   const quotes = [...r.quotes].sort((a, b) => a.price - b.price);
 
   return (

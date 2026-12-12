@@ -4,7 +4,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { pickPhoto } from '@/components/photo';
-import { Button, Chip, Empty, Field, Notice, Screen, Txt } from '@/components/ui';
+import { Button, Chip, NotFound, Field, Notice, Screen, Txt } from '@/components/ui';
 import { addDays, canSeeThread, dayKey, useMe, useStore } from '@/data/store';
 import { broadcastTyping, subscribeTyping } from '@/lib/typingChannel';
 import { useT, type Key } from '@/i18n';
@@ -52,7 +52,7 @@ export default function Chat() {
   const peerTyping = state.typing[threadId] && state.typing[threadId].fromId !== me?.id && state.typing[threadId].until > Date.now();
 
   if (!allowed) {
-    return <Screen title={t('chat')}><Empty icon="chat" text="—" /></Screen>;
+    return <Screen title={t('chat')}><NotFound icon="chat" /></Screen>;
   }
 
   const send = () => {

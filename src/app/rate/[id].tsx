@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Chip, Empty, Field, Notice, Row, Screen, Stars, Txt } from '@/components/ui';
+import { Button, Chip, NotFound, Field, Notice, Row, Screen, Stars, Txt } from '@/components/ui';
 import { canRate, canSeeOrder, sellsFood, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
@@ -20,7 +20,7 @@ export default function Rate() {
   const shop = o ? state.shops[o.shopId] : undefined;
 
   if (!o || !me || !shop || !canSeeOrder(state, id, me.id) || !canRate(o)) {
-    return <Screen title={t('rateTitle')}><Empty icon="star" text="—" /></Screen>;
+    return <Screen title={t('rateTitle')}><NotFound icon="star" /></Screen>;
   }
 
   const isMaker = shop.ownerId === me.id;

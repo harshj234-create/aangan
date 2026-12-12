@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Button, Chip, Field, Notice, Row, Screen, Txt } from '@/components/ui';
-import { CATS } from '@/data/cats';
+import { CATS, guessCategory } from '@/data/cats';
 import { addDays, dayKey, useStore } from '@/data/store';
 import type { CategoryId } from '@/data/types';
 import { useT, type Key } from '@/i18n';
@@ -14,7 +14,8 @@ export default function NewRequest() {
   const [text, setText] = useState('');
   const [qty, setQty] = useState('');
   const [budget, setBudget] = useState('');
-  const [cat, setCat] = useState<CategoryId>('cakes');
+  const [cat, setCat] = useState<CategoryId>('other');
+  const [picked, setPicked] = useState(false); // once the buyer taps a type, stop guessing
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => dayKey(addDays(i + 1))), []);
   const [date, setDate] = useState(days[2]);
   const [err, setErr] = useState('');
@@ -29,10 +30,10 @@ export default function NewRequest() {
 
   return (
     <Screen title={t('postRequest')} footer={<Button label={t('reqPost')} icon="send" onPress={post} />}>
-      <Field label={t('reqWhat')} value={text} onChangeText={(v) => { setText(v); setErr(''); }} placeholder={t('reqWhatPh')} multiline error={err} hint={t('voiceTip')} />
+      <Field label={t('reqWhat')} value={text} onChangeText={(v) => { setText(v); setErr(''); if (!picked) setCat(guessCategory(v) ?? 'other'); }} placeholder={t('reqWhatPh')} multiline error={err} hint={t('voiceTip')} />
       <View style={{ gap: 10 }}>
         <Txt v="smallBold">{t('reqCategory')}</Txt>
-        <Row gap={8} wrap>{CATS.map((c) => <Chip key={c} label={t(`cat_${c}` as Key)} selected={cat === c} onPress={() => setCat(c)} />)}</Row>
+        <Row gap={8} wrap>{CATS.map((c) => <Chip key={c} label={t(`cat_${c}` as Key)} selected={cat === c} onPress={() => { setCat(c); setPicked(true); }} />)}</Row>
       </View>
       <Row gap={12}>
         <View style={{ flex: 1 }}><Field label={`${t('reqQty')} (${t('optional')})`} value={qty} onChangeText={(v) => setQty(v.replace(/\D/g, ''))} keyboardType="number-pad" /></View>
