@@ -33,6 +33,24 @@ function db() {
   return supabase;
 }
 
+/** The server sends at most 1,000 rows per request, so read whole tables page by page. */
+async function allRows(table: string, columns = '*', filter?: (q: any) => any): Promise<{ data: any[] | null; error: unknown }> {
+  const PAGE = 1000;
+  const out: any[] = [];
+  for (let from = 0; from < 50_000; from += PAGE) {
+    // A stable order so pages don't overlap or skip rows.
+    let q = table === 'follows'
+      ? db().from(table).select(columns).order('shop_id').order('user_id')
+      : db().from(table).select(columns).order('id');
+    if (filter) q = filter(q);
+    const { data, error } = await q.range(from, from + PAGE - 1);
+    if (error) return { data: from ? out : null, error };
+    out.push(...(data || []));
+    if (!data || data.length < PAGE) break;
+  }
+  return { data: out, error: null };
+}
+
 export async function bootstrapAfterOtp(phone10: string, mode: Mode, lang: Lang, consentVersion = CONSENT_VERSION) {
   if (!isOnline || !supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
@@ -98,16 +116,16 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
     { data: meProfile },
   ] = await Promise.all([
     // Others' names only; phone numbers stay private (005).
-    client.from('people').select('*'),
-    client.from('shops').select('*'),
-    client.from('products').select('*'),
+    allRows('people'),
+    allRows('shops'),
+    allRows('products'),
     client.from('orders').select('*').order('created_at', { ascending: false }).limit(200),
     client.from('order_events').select('*').order('at', { ascending: true }),
     client.from('requests').select('*').order('created_at', { ascending: false }).limit(100),
     client.from('quotes').select('*'),
     client.from('messages').select('*').order('at', { ascending: true }).limit(500),
-    client.from('reviews').select('*'),
-    client.from('follows').select('shop_id, user_id'),
+    allRows('reviews'),
+    allRows('follows', 'shop_id, user_id'),
     client.from('subscriptions').select('shop_id, status, current_period_end'),
     client.from('bulk_enquiries').select('*').order('created_at', { ascending: false }).limit(50),
     client.from('societies').select('*'),
@@ -205,10 +223,10 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
 export async function hydratePublic(): Promise<Pick<HydratedSnap, 'shops' | 'products' | 'reviews' | '_societies'> | null> {
   const client = db();
   const [{ data: shops, error }, { data: products }, { data: reviews }, { data: follows }, { data: societies }] = await Promise.all([
-    client.from('shops').select('*'),
-    client.from('products').select('*'),
-    client.from('reviews').select('*').eq('by', 'buyer'),
-    client.from('follows').select('shop_id, user_id'),
+    allRows('shops'),
+    allRows('products'),
+    allRows('reviews', '*', (q) => q.eq('by', 'buyer')),
+    allRows('follows', 'shop_id, user_id'),
     client.from('societies').select('*'),
   ]);
   if (error) return null;
