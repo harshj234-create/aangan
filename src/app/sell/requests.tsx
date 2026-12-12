@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Badge, Button, Card, Empty, Notice, Row, Screen, Txt } from '@/components/ui';
 import { canTakeOrders, orderBlock, useMe, useStore } from '@/data/store';
+import { requestFitsShop } from '@/data/cats';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
 
-// Buyer requests near her. Her own category first, then the rest.
+// Buyer requests in her category (plus ones marked Other).
 
 export default function MakerRequests() {
   const { state } = useStore();
@@ -14,7 +15,7 @@ export default function MakerRequests() {
   if (!myShop || !me) return null;
   const ready = canTakeOrders(myShop);
   const list = Object.values(state.requests)
-    .filter((r) => r.status === 'open' && r.buyerId !== me.id)
+    .filter((r) => r.status === 'open' && r.buyerId !== me.id && requestFitsShop(r.category, myShop.category))
     .sort((a, b) => Number(b.category === myShop.category) - Number(a.category === myShop.category) || b.createdAt - a.createdAt);
 
   return (

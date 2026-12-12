@@ -453,7 +453,7 @@ export const en = {
 
   // maker requests
   nearbyRequests: 'Requests near you',
-  noNearbyRequests: 'No buyer requests near you right now.',
+  noNearbyRequests: 'No buyer requests in your category right now. New ones show here.',
   sendPrice: 'Send your price',
   priceSent: 'Your price: ₹{n}',
   yourPrice: 'Your price (₹)',

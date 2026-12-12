@@ -14,6 +14,11 @@ const WORDS: [CategoryId, RegExp][] = [
   ['art', /paint|art|decor|rangoli|diya|candle|resin|frame|सजावट/i],
 ];
 
+/** A request a shop should see: its own category, or one the buyer marked Other. */
+export function requestFitsShop(reqCat: CategoryId, shopCat: CategoryId) {
+  return reqCat === shopCat || reqCat === 'other';
+}
+
 /** Best guess of the category from what the buyer wrote, or null when nothing matches. */
 export function guessCategory(text: string): CategoryId | null {
   for (const [cat, re] of WORDS) if (re.test(text)) return cat;

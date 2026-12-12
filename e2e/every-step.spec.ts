@@ -211,6 +211,13 @@ test('maker: approved food shop is told to add FSSAI, then takes a real order en
   await page.getByRole('button', { name: 'Save' }).click();
   await page.goto('/sell/requests');
   await expect(page.getByText(/Add your FSSAI number/)).toHaveCount(0);
+  // A meals shop sees no cake or gift requests; a meals request shows up for her to price.
+  await expect(page.getByText('Birthday cake, 2 kg, jungle theme')).toHaveCount(0);
+  await as('9811122211', 'buyer');
+  await page.evaluate(async (d) => { const A = (window as any).__aangan; A.actions.postRequest({ text: 'Dal chawal for 10', date: d, category: 'meals' }); await new Promise((r) => setTimeout(r, 80)); }, await page.evaluate(() => { const t = new Date(Date.now() + 3 * 864e5); return t.toISOString().slice(0, 10); }));
+  await as('9811122209', 'maker');
+  await page.goto('/sell/requests');
+  await expect(page.getByText('Dal chawal for 10')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send your price' }).first()).toBeVisible();
 
   // A buyer orders from the new shop; the maker sees it as theirs to answer and takes it through.
