@@ -378,7 +378,6 @@ export function shopToRow(shop: Partial<Shop> & { ownerId: string; name: LText |
     owner_name: ownerName,
     story: typeof shop.story === 'string' ? shop.story : shop.story?.en || '',
     area,
-    pickup_address: shop.pickupAddress ?? null,
     category: shop.category,
     photo_path: shop.photo ?? null,
     fssai: shop.fssai ?? null,
@@ -391,9 +390,6 @@ export function shopToRow(shop: Partial<Shop> & { ownerId: string; name: LText |
     deliver: !!shop.deliver,
     radius_km: shop.radiusKm ?? 3,
     delivery_charge: shop.deliveryCharge ?? 0,
-    upi_vpa: shop.upiVpa ?? null,
-    selfie_path: shop.selfie ?? null,
-    workspace_path: shop.workspace ?? null,
   };
 }
 

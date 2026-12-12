@@ -55,7 +55,8 @@ Deno.serve(async (req) => {
 
     return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } });
   } catch (e) {
-    return new Response(String(e), { status: 500 });
+    console.error(e);
+    return new Response("error", { status: 500 });
   }
 });
 

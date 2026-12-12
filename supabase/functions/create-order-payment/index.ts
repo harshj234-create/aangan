@@ -65,7 +65,8 @@ Deno.serve(async (req) => {
     const checkoutUrl = `https://api.razorpay.com/v1/checkout/embedded?order_id=${rzOrder.id}&key_id=${keyId}`;
     return json({ orderId: rzOrder.id, amountPaise, keyId, checkoutUrl });
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    console.error(e);
+    return json({ error: "Something went wrong. Please try again." }, 500);
   }
 });
 

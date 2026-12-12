@@ -62,7 +62,8 @@ Deno.serve(async (req) => {
       keyId,
     });
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    console.error(e);
+    return json({ error: "Something went wrong. Please try again." }, 500);
   }
 });
 

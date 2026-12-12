@@ -113,6 +113,14 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
     client.from('societies').select('*'),
     client.from('profiles').select('*').eq('id', userId).maybeSingle(),
   ]);
+  // Private shop details (011): my own shop's, and the pickup address + UPI ID of shops that accepted my orders.
+  const [{ data: mine }, { data: contacts }] = await Promise.all([
+    client.from('shop_private').select('*'),
+    client.rpc('order_shop_contacts'),
+  ]);
+  const privateByShop: Record<string, Partial<ShopRow>> = {};
+  for (const c of (contacts || []) as { shop_id: string; pickup_address: string | null; upi_vpa: string | null }[]) privateByShop[c.shop_id] = { pickup_address: c.pickup_address, upi_vpa: c.upi_vpa };
+  for (const m of (mine || []) as (Partial<ShopRow> & { shop_id: string })[]) privateByShop[m.shop_id] = { ...privateByShop[m.shop_id], ...m };
 
   const followersByShop: Record<string, string[]> = {};
   for (const f of follows || []) {
@@ -131,7 +139,7 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
 
   const shopMap: Record<string, Shop> = {};
   for (const s of (shops || []) as ShopRow[]) {
-    shopMap[s.id] = mapShop(s, followersByShop[s.id] || [], activeSub.has(s.id));
+    shopMap[s.id] = mapShop({ ...s, ...privateByShop[s.id] }, followersByShop[s.id] || [], activeSub.has(s.id));
   }
 
   const productMap: Record<string, Product> = {};
@@ -266,7 +274,8 @@ export async function updateShopOnline(shopId: string, patch: Partial<Shop>) {
   if (patch.ownerName != null) row.owner_name = typeof patch.ownerName === 'string' ? patch.ownerName : patch.ownerName.en;
   if (patch.story != null) row.story = typeof patch.story === 'string' ? patch.story : patch.story.en;
   if (patch.area != null) row.area = typeof patch.area === 'string' ? patch.area : patch.area.en;
-  if (patch.pickupAddress !== undefined) row.pickup_address = patch.pickupAddress ?? null;
+  const priv: Record<string, unknown> = {};
+  if (patch.pickupAddress !== undefined) priv.pickup_address = patch.pickupAddress ?? null;
   if (patch.category != null) row.category = patch.category;
   if (patch.photo !== undefined) row.photo_path = (await uploadPhoto(patch.photo)) ?? null;
   if (patch.fssai !== undefined) row.fssai = patch.fssai ?? null;
@@ -279,7 +288,9 @@ export async function updateShopOnline(shopId: string, patch: Partial<Shop>) {
   if (patch.deliver != null) row.deliver = patch.deliver;
   if (patch.radiusKm != null) row.radius_km = patch.radiusKm;
   if (patch.deliveryCharge != null) row.delivery_charge = patch.deliveryCharge;
-  if (patch.upiVpa !== undefined) row.upi_vpa = patch.upiVpa ?? null;
+  if (patch.upiVpa !== undefined) priv.upi_vpa = patch.upiVpa ?? null;
+  // Home address and UPI ID live in their own table that only the owner can read (011).
+  if (Object.keys(priv).length) await supabase.from('shop_private').upsert({ shop_id: shopId, ...priv }, { onConflict: 'shop_id' });
   // level / idChecked / bankChecked are admin-locked online; makers may only set selfie/workspace.
   // When saving basic verification photos, request pending via a separate path if already basic+.
   if (Object.keys(row).length) await supabase.from('shops').update(row).eq('id', shopId);
@@ -290,7 +301,7 @@ export async function saveBasicOnline(shopId: string, selfie: string, workspace:
   if (!isOnline || !supabase) return;
   const [selfiePath, workspacePath] = await Promise.all([uploadPhoto(selfie, 'verification'), uploadPhoto(workspace, 'verification')]);
   if (!selfiePath || !workspacePath) return;
-  await supabase.from('shops').update({ selfie_path: selfiePath, workspace_path: workspacePath }).eq('id', shopId);
+  await supabase.from('shop_private').upsert({ shop_id: shopId, selfie_path: selfiePath, workspace_path: workspacePath }, { onConflict: 'shop_id' });
   // Attempt level upgrade; trigger reverts if not admin — Edge/admin will set basic later.
   // For makers without admin, we rely on a DB function callable by owner for basic only.
   await supabase.rpc('maker_set_basic', { p_shop: shopId }).then(() => {}, () => {});

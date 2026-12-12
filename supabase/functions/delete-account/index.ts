@@ -25,10 +25,11 @@ Deno.serve(async (req) => {
     // Cascade deletes via FKs for shop/products; messages/orders retained anonymised where required by law — counsel to confirm retention.
     await admin.from('profiles').delete().eq('id', user.id);
     const { error } = await admin.auth.admin.deleteUser(user.id);
-    if (error) return json({ error: error.message }, 500);
+    if (error) { console.error(error); return json({ error: "Could not delete the account. Please try again." }, 500); }
     return json({ ok: true });
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    console.error(e);
+    return json({ error: "Something went wrong. Please try again." }, 500);
   }
 });
 

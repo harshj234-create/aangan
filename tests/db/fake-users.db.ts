@@ -17,7 +17,7 @@ const SUPABASE_STUBS = `
   create table auth.users (id uuid primary key, phone text);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create schema storage;
-  create table storage.buckets (id text primary key, name text, public boolean);
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
   alter table storage.objects enable row level security;
   create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
@@ -300,6 +300,26 @@ async function main() {
     const got = (await one(`select public.phone_from_auth($1) as p`, [raw]))?.p;
     check(`sign-in number ${raw} is stored as ${want}`, got === want, `got ${got}`);
   }
+
+  // 011: home address, UPI ID, bank and ID photos are private to the maker (and staff).
+  await as('anita');
+  const anitaShop = (await one(`select public.my_shop() as id`))?.id;
+  await as('anita');
+  check('maker can save private details', !(await q(`insert into public.shop_private (shop_id, pickup_address, upi_vpa) values ($1, 'B-12, Home Lane', 'anita@okaxis') on conflict (shop_id) do update set pickup_address = excluded.pickup_address, upi_vpa = excluded.upi_vpa`, [anitaShop])).error);
+  await as('anita');
+  check('maker cannot point ID photos at someone else\'s files', !!(await q(`update public.shop_private set selfie_path = '${U.riya}/x.jpg' where shop_id = $1`, [anitaShop])).error);
+  check('shops table no longer holds the address', !!(await q(`select pickup_address from public.shops limit 1`)).error);
+  await as('vikram');
+  check('another user cannot read a shop\'s private details', (await q(`select * from public.shop_private`)).rows.length === 0);
+  check('no contact details without an accepted order', !(await q(`select * from public.order_shop_contacts()`)).rows.some((r: any) => r.shop_id === anitaShop));
+  await refused('another user cannot change a shop\'s UPI ID', 'vikram', `update public.shop_private set upi_vpa = 'thief@okaxis' where shop_id = '${anitaShop}' returning shop_id`, `select 1 from public.shop_private where shop_id = '${anitaShop}' and upi_vpa = 'anita@okaxis'`.replace('select 1', 'select true as ok'));
+  await as('anon');
+  check('signed-out visitors cannot read private details', !!(await q(`select * from public.shop_private`)).error || (await q(`select * from public.shop_private`)).rows.length === 0);
+  await as('riya');
+  const riyaAccepted = (await one(`select count(*)::int as n from public.orders where buyer_id = auth.uid() and shop_id = $1 and status in ('accepted','making','ready','delivered','completed')`, [anitaShop]))?.n > 0;
+  await as('riya');
+  const riyaSees = (await q(`select * from public.order_shop_contacts()`)).rows.find((r: any) => r.shop_id === anitaShop);
+  check('a buyer gets the pickup address and UPI only after the shop accepts', riyaAccepted ? riyaSees?.upi_vpa === 'anita@okaxis' : !riyaSees, `accepted=${riyaAccepted}`);
 
   // ---- anon (not signed in) ----
   await refused('signed-out visitors cannot read requests', 'anon', `select * from public.requests`);
