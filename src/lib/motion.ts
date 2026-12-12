@@ -43,8 +43,8 @@ export const intro = {
   haloDelay: 2250,
   word: 400,
   wordDelay: 2200,
-  fullMs: 3000,
-  shortMs: 900,
+  fullMs: 3150,
+  shortMs: 1000,
   reduceMs: 700,
   ease: easeStandard,
 } as const;

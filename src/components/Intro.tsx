@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef } from 'react';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { intro as beat } from '@/lib/motion';
 import { colors } from '@/theme';
@@ -9,7 +9,13 @@ import { LogoWordmark } from './Logo';
 // "Give and take": maker (saffron) passes a parcel, buyer (ivory) pays, both hop,
 // then they step back and the saffron dot lands to complete the courtyard logo.
 // Last frame = shared LogoMark + LogoWordmark (same as <Logo tone="onEmerald" />).
-// Emerald stage. Plays in full every open (~3 s); still logo if reduce-motion. Tap to skip.
+// Emerald stage. Full version on first open (~3 s); short version on later opens.
+// The first frame is the native splash image at the same size and spot, so the hand-off from the
+// splash screen has no jump, and the overlay fades out at the end instead of cutting. Tap to skip.
+
+const SPLASH = require('../../assets/splash-icon.png');
+const SPLASH_SIZE = 160; // app.json → expo-splash-screen imageWidth
+const OUT = 280;
 
 const K = 2.2;
 const STAGE = 100 * K;
@@ -29,20 +35,24 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
   const halo = useSharedValue(0);
   const word = useSharedValue(0);
 
+  const splash = useSharedValue(1);
+  const out = useSharedValue(0);
+  const done = useRef(false);
+  const leaveNow = useCallback(() => {
+    if (done.current) return;
+    done.current = true;
+    out.set(withTiming(1, { duration: OUT, easing: Easing.out(Easing.quad) }));
+    setTimeout(onDone, OUT);
+  }, [onDone, out]);
+
   useEffect(() => {
-    const finish = () => onDone();
-    if (reduce) {
-      walls.value = 1; dot.value = 1; word.value = 1;
-      const t = setTimeout(finish, beat.reduceMs);
-      return () => clearTimeout(t);
-    }
-    if (!full) {
-      walls.value = withTiming(1, { duration: 200 });
-      dot.value = withDelay(150, withTiming(1, { duration: 300, easing: Easing.back(2) }));
-      word.value = withDelay(250, withTiming(1, { duration: 300 }));
-      const end = setTimeout(finish, beat.shortMs);
+    if (reduce || !full) {
+      // Splash logo stays put; the name fades in under it, then everything fades into the app.
+      word.value = withDelay(100, withTiming(1, { duration: reduce ? 0 : 300 }));
+      const end = setTimeout(leaveNow, (reduce ? beat.reduceMs : beat.shortMs) - OUT);
       return () => clearTimeout(end);
     }
+    splash.value = withTiming(0, { duration: 250 });
     walls.value = withTiming(1, { duration: beat.walls });
     people.value = withDelay(beat.peopleDelay, withTiming(1, { duration: beat.people }));
     parcelIn.value = withDelay(beat.parcelInDelay, withTiming(1, { duration: beat.parcelIn }));
@@ -55,7 +65,7 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
     dot.value = withDelay(beat.dotDelay, withTiming(1, { duration: beat.dot, easing: Easing.back(2.2) }));
     halo.value = withDelay(beat.haloDelay, withTiming(1, { duration: beat.halo, easing: Easing.out(Easing.quad) }));
     word.value = withDelay(beat.wordDelay, withTiming(1, { duration: beat.word }));
-    const end = setTimeout(finish, beat.fullMs);
+    const end = setTimeout(leaveNow, beat.fullMs - OUT);
     return () => clearTimeout(end);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -80,28 +90,36 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
   const dotS = useAnimatedStyle(() => ({ transform: [{ scale: dot.value }] }));
   const haloS = useAnimatedStyle(() => ({ opacity: halo.value > 0 ? 0.7 * (1 - halo.value) : 0, transform: [{ scale: 0.5 + 2.1 * halo.value }] }));
   const wordS = useAnimatedStyle(() => ({ opacity: word.value, transform: [{ translateY: 8 * (1 - word.value) }] }));
+  const splashS = useAnimatedStyle(() => ({ opacity: splash.value }));
+  const outS = useAnimatedStyle(() => ({ opacity: 1 - out.value }));
 
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Aangan" onPress={onDone} style={[StyleSheet.absoluteFill, s.wrap]}>
-      <View style={{ width: STAGE, height: STAGE }}>
-        <Animated.View style={[StyleSheet.absoluteFill, wallsS]}>
-          <LogoMark size={STAGE} wall={colors.ivory} dot={colors.brandDot} showDot={false} />
+    <Animated.View style={[StyleSheet.absoluteFill, s.wrap, outS]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Aangan" onPress={leaveNow} style={[StyleSheet.absoluteFill, s.center]}>
+        <View style={{ width: STAGE, height: STAGE }}>
+          <Animated.View style={[StyleSheet.absoluteFill, wallsS]}>
+            <LogoMark size={STAGE} wall={colors.ivory} dot={colors.brandDot} showDot={false} />
+          </Animated.View>
+          <Figure x={26} color={colors.brandDot} style={makerS} />
+          <Figure x={56} color={colors.ivory} style={buyerS} />
+          <Animated.View style={[s.abs, { left: 38 * K, top: 52 * K, width: 8 * K, height: 8 * K, borderRadius: 1.5 * K, backgroundColor: colors.brandDot, borderWidth: 1.2 * K, borderColor: colors.emerald }, parcelS]} />
+          <Animated.View style={[s.abs, { left: 54.5 * K, top: 54.5 * K, width: 7 * K, height: 7 * K, borderRadius: 3.5 * K, backgroundColor: colors.ivory, borderWidth: 1.2 * K, borderColor: colors.emerald }, coinS]} />
+          <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, haloS]}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: colors.brandDot }} />
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, dotS]}>
+            <LogoMark size={STAGE} wall={colors.ivory} showWall={false} dot={colors.brandDot} />
+          </Animated.View>
+        </View>
+        {/* Same picture as the native splash, same size, dead centre: the first frame matches it exactly. */}
+        <Animated.View pointerEvents="none" style={[s.splash, splashS]}>
+          <Image source={SPLASH} style={{ width: SPLASH_SIZE, height: SPLASH_SIZE }} />
         </Animated.View>
-        <Figure x={26} color={colors.brandDot} style={makerS} />
-        <Figure x={56} color={colors.ivory} style={buyerS} />
-        <Animated.View style={[s.abs, { left: 38 * K, top: 52 * K, width: 8 * K, height: 8 * K, borderRadius: 1.5 * K, backgroundColor: colors.brandDot, borderWidth: 1.2 * K, borderColor: colors.emerald }, parcelS]} />
-        <Animated.View style={[s.abs, { left: 54.5 * K, top: 54.5 * K, width: 7 * K, height: 7 * K, borderRadius: 3.5 * K, backgroundColor: colors.ivory, borderWidth: 1.2 * K, borderColor: colors.emerald }, coinS]} />
-        <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, haloS]}>
-          <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: colors.brandDot }} />
+        <Animated.View pointerEvents="none" style={[s.word, { top: '50%', marginTop: STAGE / 2 - 4 }, wordS]}>
+          <LogoWordmark tone="onEmerald" markSize={62} />
         </Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, dotS]}>
-          <LogoMark size={STAGE} wall={colors.ivory} showWall={false} dot={colors.brandDot} />
-        </Animated.View>
-      </View>
-      <Animated.View style={[{ alignItems: 'center', marginTop: 8 }, wordS]}>
-        <LogoWordmark tone="onEmerald" markSize={62} />
-      </Animated.View>
-    </Pressable>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -115,6 +133,9 @@ function Figure({ x, color, style }: { x: number; color: string; style: object }
 }
 
 const s = StyleSheet.create({
-  wrap: { backgroundColor: colors.emerald, alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+  wrap: { backgroundColor: colors.emerald, zIndex: 10 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  splash: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  word: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   abs: { position: 'absolute' },
 });
