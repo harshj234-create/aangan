@@ -469,6 +469,7 @@ export const en = {
   // my shop
   products: 'Products',
   addProduct: 'Add a product',
+  noNewOrders: 'No new orders right now.',
   addProductSub: 'Photo, name and price — three taps.',
   manageShopSub: 'Products, hours and pickup',
   available: 'Available',
@@ -1082,6 +1083,7 @@ export const hi: Record<Key, string> = {
   updatePrice: 'दाम बदलें',
 
   products: 'चीज़ें',
+  noNewOrders: 'अभी कोई नया ऑर्डर नहीं है।',
   addProduct: 'नई चीज़ जोड़ें',
   addProductSub: 'फ़ोटो, नाम और दाम — तीन टैप।',
   manageShopSub: 'चीज़ें, समय और पिकअप',
