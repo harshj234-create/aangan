@@ -64,11 +64,11 @@ function Shell() {
 
 function App() {
   const { state, actions } = useStore();
-  // The full "Give and take" animation plays on the first open only (and from Account → play again).
-  // Later opens go straight from the splash screen into the app, as Apple's guidelines ask.
-  const [intro, setIntro] = useState(!state.session.introSeen);
+  // The full "Give and take" animation plays on the first open (and from Account → play again).
+  // Every later open shows a short logo reveal (under a second) so the app still opens with Aangan.
+  const [intro, setIntro] = useState<'full' | 'short' | null>(state.session.introSeen ? 'short' : 'full');
   useEffect(() => {
-    if (!state.session.introSeen) setIntro(true);
+    if (!state.session.introSeen) setIntro('full');
   }, [state.session.introSeen]);
   useAccountGuard();
   return (
@@ -79,10 +79,11 @@ function App() {
       </Stack>
       {intro && (
         <Intro
-          full
+          key={intro}
+          full={intro === 'full'}
           onDone={() => {
-            setIntro(false);
-            actions.finishIntro();
+            setIntro(null);
+            if (!state.session.introSeen) actions.finishIntro();
           }}
         />
       )}
