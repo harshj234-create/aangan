@@ -54,7 +54,7 @@ table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:10px 0;borde
 .thanks .link{display:inline-block;margin-top:10px;padding:8px 16px;border-radius:999px;background:#D9963A;color:#14261F;font-weight:800;text-decoration:none}
 .note{margin-top:18px;text-align:center}
 </style></head><body><div class="page">
-<div class="top"><div class="brand">${LOGO(36)}<span>aangan</span></div><div class="billno"><span class="muted">${esc(b.title)} · ${esc(b.noLabel)}</span><b>${esc(b.no)}</b><span class="muted">${esc(b.dateLabel)}: ${esc(b.date)}</span></div></div>
+<div class="top"><div class="brand">${LOGO(36)}<span>aangan</span></div><div class="billno"><span class="muted">${esc(b.noLabel)}</span><b>${esc(b.no)}</b><span class="muted">${esc(b.dateLabel)}: ${esc(b.date)}</span></div></div>
 <div class="parties"><div><span class="muted">${esc(b.fromLabel)}</span><b>${esc(b.shop)}</b><span class="muted">${esc(b.shopSub)}</span></div><div><span class="muted">${esc(b.toLabel)}</span><b>${esc(b.buyer)}</b><span class="muted">${esc(b.buyerSub)}</span></div></div>
 <table>${rows}${delivery}<tr class="total"><td>${esc(b.totalLabel)}</td><td class="r">${esc(b.total)}</td></tr></table>
 <div class="pay">${esc(b.payment)}</div>

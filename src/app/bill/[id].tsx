@@ -90,7 +90,7 @@ export default function Bill() {
             <Txt v="h2" color={colors.emerald} style={{ fontFamily: fonts.logo, letterSpacing: -0.5 }}>aangan</Txt>
           </Row>
           <View style={{ alignItems: 'flex-end' }}>
-            <Txt v="small" color={colors.inkMuted}>{t('billTitle')} · {t('billNo')}</Txt>
+            <Txt v="small" color={colors.inkMuted}>{t('billNo')}</Txt>
             <Txt v="h3">{o.no}</Txt>
             <Txt v="small" color={colors.inkMuted}>{data.date}</Txt>
           </View>
