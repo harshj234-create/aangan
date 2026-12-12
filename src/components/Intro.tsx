@@ -16,6 +16,8 @@ import { LogoWordmark } from './Logo';
 const SPLASH = require('../../assets/splash-icon.png');
 const SPLASH_SIZE = 160; // app.json → expo-splash-screen imageWidth
 const OUT = 280;
+// The courtyard in the splash picture is 0.55 of the stage's size; the stage starts there and grows.
+const SPLASH_SCALE = 0.55;
 
 const K = 2.2;
 const STAGE = 100 * K;
@@ -36,6 +38,7 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
   const word = useSharedValue(0);
 
   const splash = useSharedValue(1);
+  const grow = useSharedValue(0);
   const out = useSharedValue(0);
   const done = useRef(false);
   const leaveNow = useCallback(() => {
@@ -52,8 +55,11 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
       const end = setTimeout(leaveNow, (reduce ? beat.reduceMs : beat.shortMs) - OUT);
       return () => clearTimeout(end);
     }
-    splash.value = withTiming(0, { duration: 250 });
-    walls.value = withTiming(1, { duration: beat.walls });
+    // Take over from the splash picture: same courtyard and dot, same size, then grow to full size
+    // while the dot steps aside for the maker and buyer. It lands back in the centre at the end.
+    splash.value = 0;
+    walls.value = 1;
+    grow.value = withTiming(1, { duration: 450, easing: beat.ease });
     people.value = withDelay(beat.peopleDelay, withTiming(1, { duration: beat.people }));
     parcelIn.value = withDelay(beat.parcelInDelay, withTiming(1, { duration: beat.parcelIn }));
     parcel.value = withDelay(beat.parcelDelay, withTiming(1, { duration: beat.parcel, easing: Easing.bezier(0.4, 0, 0.2, 1) }));
@@ -62,7 +68,11 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
     hopA.value = withDelay(beat.hopADelay, withSequence(withTiming(1, { duration: beat.hop }), withTiming(0, { duration: beat.hop })));
     hopB.value = withDelay(beat.hopBDelay, withSequence(withTiming(1, { duration: beat.hop }), withTiming(0, { duration: beat.hop })));
     leave.value = withDelay(beat.leaveDelay, withTiming(1, { duration: beat.leave, easing: Easing.in(Easing.quad) }));
-    dot.value = withDelay(beat.dotDelay, withTiming(1, { duration: beat.dot, easing: Easing.back(2.2) }));
+    dot.value = 1;
+    dot.value = withSequence(
+      withTiming(0, { duration: 250, easing: Easing.in(Easing.quad) }),
+      withDelay(beat.dotDelay - 250, withTiming(1, { duration: beat.dot, easing: Easing.back(2.2) })),
+    );
     halo.value = withDelay(beat.haloDelay, withTiming(1, { duration: beat.halo, easing: Easing.out(Easing.quad) }));
     word.value = withDelay(beat.wordDelay, withTiming(1, { duration: beat.word }));
     const end = setTimeout(leaveNow, beat.fullMs - OUT);
@@ -91,12 +101,13 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
   const haloS = useAnimatedStyle(() => ({ opacity: halo.value > 0 ? 0.7 * (1 - halo.value) : 0, transform: [{ scale: 0.5 + 2.1 * halo.value }] }));
   const wordS = useAnimatedStyle(() => ({ opacity: word.value, transform: [{ translateY: 8 * (1 - word.value) }] }));
   const splashS = useAnimatedStyle(() => ({ opacity: splash.value }));
+  const stageS = useAnimatedStyle(() => ({ transform: [{ scale: full && !reduce ? SPLASH_SCALE + (1 - SPLASH_SCALE) * grow.value : 1 }] }));
   const outS = useAnimatedStyle(() => ({ opacity: 1 - out.value }));
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, s.wrap, outS]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Aangan" onPress={leaveNow} style={[StyleSheet.absoluteFill, s.center]}>
-        <View style={{ width: STAGE, height: STAGE }}>
+        <Animated.View style={[{ width: STAGE, height: STAGE }, stageS]}>
           <Animated.View style={[StyleSheet.absoluteFill, wallsS]}>
             <LogoMark size={STAGE} wall={colors.ivory} dot={colors.brandDot} showDot={false} />
           </Animated.View>
@@ -110,7 +121,7 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
           <Animated.View style={[StyleSheet.absoluteFill, dotS]}>
             <LogoMark size={STAGE} wall={colors.ivory} showWall={false} dot={colors.brandDot} />
           </Animated.View>
-        </View>
+        </Animated.View>
         {/* Same picture as the native splash, same size, dead centre: the first frame matches it exactly. */}
         <Animated.View pointerEvents="none" style={[s.splash, splashS]}>
           <Image source={SPLASH} style={{ width: SPLASH_SIZE, height: SPLASH_SIZE }} />

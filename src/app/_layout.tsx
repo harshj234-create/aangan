@@ -64,9 +64,8 @@ function Shell() {
 
 function App() {
   const { state, actions } = useStore();
-  // The full "Give and take" animation plays on the first open (and from Account → play again).
-  // Every later open shows a short logo reveal (under a second) so the app still opens with Aangan.
-  const [intro, setIntro] = useState<'full' | 'short' | null>(state.session.introSeen ? 'short' : 'full');
+  // The full "Give and take" courtyard animation (maker and buyer swap a parcel and a coin) plays on every open.
+  const [intro, setIntro] = useState<'full' | null>('full');
   useEffect(() => {
     if (!state.session.introSeen) setIntro('full');
   }, [state.session.introSeen]);
