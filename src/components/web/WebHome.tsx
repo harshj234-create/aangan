@@ -33,7 +33,9 @@ export function WebHome({ shops, q, setQ, cat, setCat, cluster }: Props) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.ivory }} contentContainerStyle={{ flexGrow: 1 }}>
       {/* Header: the question, the search, the neighbourhood */}
-      <View style={{ backgroundColor: colors.emerald }}>
+      <View style={{ backgroundColor: colors.emerald, overflow: 'hidden' }}>
+        {/* Same green and courtyard pattern as the opening screen. */}
+        <CourtyardWatermark variant="pattern" tone="onEmerald" />
         <View style={[PAGE, { flexDirection: 'row', alignItems: 'center', gap: 48, paddingVertical: 56 }]}>
           <View style={{ flex: 1.15, gap: 18 }}>
             <Txt v="display" color={colors.ivory} style={{ fontSize: 52, lineHeight: 58, letterSpacing: -1.2 }}>{t('welcomeTitle')}</Txt>
