@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { intro as beat } from '@/lib/motion';
 import { colors } from '@/theme';
+import { CourtyardWatermark } from './CourtyardWatermark';
 import { LogoMark } from './Icon';
 import { LogoWordmark } from './Logo';
 
@@ -39,6 +40,7 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
 
   const splash = useSharedValue(1);
   const grow = useSharedValue(0);
+  const tiles = useSharedValue(0);
   const out = useSharedValue(0);
   const done = useRef(false);
   const leaveNow = useCallback(() => {
@@ -49,6 +51,8 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
   }, [onDone, out]);
 
   useEffect(() => {
+    // The faint courtyard tiles (same as the emerald bands in the app) fade in behind the logo.
+    tiles.value = withTiming(1, { duration: reduce ? 0 : 500 });
     if (reduce || !full) {
       // Splash logo stays put; the name fades in under it, then everything fades into the app.
       word.value = withDelay(100, withTiming(1, { duration: reduce ? 0 : 300 }));
@@ -102,10 +106,14 @@ export function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
   const wordS = useAnimatedStyle(() => ({ opacity: word.value, transform: [{ translateY: 8 * (1 - word.value) }] }));
   const splashS = useAnimatedStyle(() => ({ opacity: splash.value }));
   const stageS = useAnimatedStyle(() => ({ transform: [{ scale: full && !reduce ? SPLASH_SCALE + (1 - SPLASH_SCALE) * grow.value : 1 }] }));
+  const tilesS = useAnimatedStyle(() => ({ opacity: tiles.value }));
   const outS = useAnimatedStyle(() => ({ opacity: 1 - out.value }));
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, s.wrap, outS]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, tilesS]}>
+        <CourtyardWatermark variant="pattern" tone="onEmerald" />
+      </Animated.View>
       <Pressable accessibilityRole="button" accessibilityLabel="Aangan" onPress={leaveNow} style={[StyleSheet.absoluteFill, s.center]}>
         <Animated.View style={[{ width: STAGE, height: STAGE }, stageS]}>
           <Animated.View style={[StyleSheet.absoluteFill, wallsS]}>
