@@ -5,6 +5,15 @@
 -- ---------- helpers ----------
 
 -- India date, so "today" doesn't flip at 5:30 am.
+-- is_admin() and my_shop() read profiles and shops, whose own rules call them again. On Supabase that
+-- loops until the database gives up, so every signed-in read of profiles failed. Run them as the owner.
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin from public.profiles where id = auth.uid()), false);
+$$;
+create or replace function public.my_shop() returns uuid language sql stable security definer set search_path = public as $$
+  select id from public.shops where owner_id = auth.uid();
+$$;
+
 create or replace function public.today_ist() returns date language sql stable as $$
   select (now() at time zone 'Asia/Kolkata')::date;
 $$;
