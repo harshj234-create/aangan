@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { MakerFeedCard } from '@/components/shop';
@@ -64,7 +64,7 @@ export default function BuyerHome() {
     <View style={{ flex: 1, backgroundColor: colors.ivory }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: 36 }}
+        contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: (Platform.OS === 'android' ? 24 : 110) + insets.bottom }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

@@ -26,7 +26,7 @@ export default function MakerToday() {
   const everCompleted = orders.some((o) => o.status === 'completed');
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.ivory }} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.ivory }} contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
       <Hero style={{ paddingBottom: 24, gap: 12 }}>
         <AppHeader
           onEmerald
