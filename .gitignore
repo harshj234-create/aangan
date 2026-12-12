@@ -16,3 +16,4 @@ _to_delete/
 /test-results/
 /playwright-report/
 /dogfood-output/videos/
+/build-ios

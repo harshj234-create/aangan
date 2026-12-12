@@ -13,7 +13,8 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Aangan uses the camera so you can take photos of your products and your workspace.",
         "NSPhotoLibraryUsageDescription": "Aangan uses your photos so you can add pictures of your products."
-      }
+      },
+      "appleTeamId": "MUKYCJVLN6"
     },
     "android": {
       "package": "com.aanganbazaar.app",
