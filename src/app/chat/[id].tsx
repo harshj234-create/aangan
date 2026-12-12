@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { pickPhoto } from '@/components/photo';
 import { Button, Chip, NotFound, Field, Notice, Screen, Txt } from '@/components/ui';
-import { addDays, canSeeThread, dayKey, useMe, useStore } from '@/data/store';
+import { addDays, canSeeThread, dayKey, useMe, useStore, realId } from '@/data/store';
 import { broadcastTyping, subscribeTyping } from '@/lib/typingChannel';
 import { useT, type Key } from '@/i18n';
 import { colors, fonts, radius } from '@/theme';
@@ -14,7 +14,8 @@ import { colors, fonts, radius } from '@/theme';
 // The thread id is an order id, or "ask:<shopId>:<buyerId>" for questions before ordering.
 
 export default function Chat() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: linkId } = useLocalSearchParams<{ id: string }>();
+  const id = realId(linkId);
   const threadId = decodeURIComponent(id);
   const { state, actions } = useStore();
   const { me } = useMe();

@@ -44,6 +44,18 @@ export { CONSENT_VERSION };
 // Demo mode (no Supabase env): AsyncStorage. Online: hydrate from Mumbai + write-through.
 
 const KEY = 'aangan-state-v1';
+
+/**
+ * Live app: a new order or request is shown at once under a temporary id, then swapped for the
+ * id the server gives it. Screens already open on the temporary id follow it here instead of
+ * showing "This isn't on Aangan any more".
+ */
+const idAlias = new Map<string, string>();
+export function realId(id?: string | string[]) {
+  let x = (Array.isArray(id) ? id[0] : id) || '';
+  for (let i = 0; i < 5 && idAlias.has(x); i++) x = idAlias.get(x)!;
+  return x;
+}
 /** Language is saved on its own so a language tap does not rewrite the whole demo store. */
 const LANG_KEY = 'aangan-lang-v1';
 const DAY = 86400000;
@@ -467,6 +479,7 @@ function useStoreValue() {
         const local = d.orders[localId];
         delete d.orders[localId];
         const newId = !r ? null : typeof r === 'string' ? r : r.id;
+        if (newId && newId !== localId) idAlias.set(localId, newId);
         if (r && local) d.orders[newId!] = typeof r === 'string' ? { ...local, id: r } : r;
         after?.(d, newId);
       }), () => mutate((d) => { delete d.orders[localId]; after?.(d, null); }));
@@ -902,6 +915,7 @@ function useStoreValue() {
             mutate((d) => {
               const local = d.requests[tempId];
               if (local) {
+                idAlias.set(tempId, rid);
                 delete d.requests[tempId];
                 d.requests[rid] = { ...local, id: rid };
               }

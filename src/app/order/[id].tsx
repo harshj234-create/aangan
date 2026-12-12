@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { OrderTimeline } from '@/components/OrderTimeline';
 import { Avatar, Badge, Button, Card, Divider, NotFound, Notice, Row, Screen, Txt } from '@/components/ui';
 import * as Linking from 'expo-linking';
-import { AUTO_DECLINE_HOURS, buyerScore, canRate, canSeeOrder, useMe, useStore } from '@/data/store';
+import { AUTO_DECLINE_HOURS, buyerScore, canRate, canSeeOrder, useMe, useStore, realId } from '@/data/store';
 import { startOrderPayment } from '@/data/payments';
 import type { OrderStatus } from '@/data/types';
 import { useT, type Key } from '@/i18n';
@@ -14,7 +14,8 @@ import { useState } from 'react';
 const ONLINE_PAY = process.env.EXPO_PUBLIC_ONLINE_PAY === '1';
 
 export default function OrderDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: linkId } = useLocalSearchParams<{ id: string }>();
+  const id = realId(linkId);
   const { state, actions } = useStore();
   const { me } = useMe();
   const { t, L, money, dateLabel, ago } = useT();

@@ -414,8 +414,10 @@ function ThumbImpl({ photo, tint, size = 72, icon = 'store', fg = 'rgba(20,38,31
 export function Hero({ children, style, from = colors.emerald, to, ornament = true, rounded = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; from?: string; to?: string; ornament?: boolean; rounded?: boolean }) {
   const end = to ?? from;
   return (
-    <View style={[{ overflow: 'hidden' }, rounded && { borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }, style]}>
-      <Gradient from={from} to={end} angle="down" />
+    // Solid colour on the view itself: an SVG fill sized at 100% kept its first height on iPhone when
+    // the band grew (for example after switching from buyer to maker), leaving the bottom ivory.
+    <View style={[{ overflow: 'hidden', backgroundColor: from }, rounded && { borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }, style]}>
+      {end !== from && <Gradient from={from} to={end} angle="down" />}
       <CourtyardWatermark variant="pattern" tone="onEmerald" />
       {ornament && <CourtyardWatermark variant="single" tone="onEmerald" />}
       {children}

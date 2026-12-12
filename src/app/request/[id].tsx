@@ -2,12 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { RatingLine, ShopBadges } from '@/components/shop';
 import { Avatar, Badge, Button, Card, NotFound, Notice, Row, Screen, SectionTitle, Txt } from '@/components/ui';
-import { threadIdFor, useMe, useStore } from '@/data/store';
+import { threadIdFor, useMe, useStore, realId } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
 
 export default function RequestDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: linkId } = useLocalSearchParams<{ id: string }>();
+  const id = realId(linkId);
   const { state, actions } = useStore();
   const { me } = useMe();
   const { t, L, money, dateLabel, ago } = useT();

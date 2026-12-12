@@ -3,12 +3,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Chip, NotFound, Field, Notice, Row, Screen, Stars, Txt } from '@/components/ui';
-import { canRate, canSeeOrder, sellsFood, useMe, useStore } from '@/data/store';
+import { canRate, canSeeOrder, sellsFood, useMe, useStore, realId } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
 
 export default function Rate() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: linkId } = useLocalSearchParams<{ id: string }>();
+  const id = realId(linkId);
   const { state, actions } = useStore();
   const { me } = useMe();
   const { t, L } = useT();

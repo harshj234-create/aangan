@@ -3,12 +3,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Badge, Button, Card, Chip, Field, Notice, Screen, Txt } from '@/components/ui';
-import { addDays, dayKey, tx, useMe, useStore } from '@/data/store';
+import { addDays, dayKey, tx, useMe, useStore, realId } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
 
 export default function SendQuote() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: linkId } = useLocalSearchParams<{ id: string }>();
+  const id = realId(linkId);
   const { state, actions } = useStore();
   const { myShop } = useMe();
   const { t, L, money, dateLabel, ago, lang } = useT();
