@@ -18,6 +18,8 @@ const paths: Record<string, string[]> = {
   clock: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z', 'M12 7v5l3 2'],
   store: ['M4 9l1.5-5h13L20 9', 'M4 9a2.7 2.7 0 0 0 5.3 0a2.7 2.7 0 0 0 5.4 0a2.7 2.7 0 0 0 5.3 0', 'M5 11v9h14v-9'],
   share: ['M12 15V4', 'M8 8l4-4 4 4', 'M5 13v6h14v-6'],
+  download: ['M12 4v11', 'M8 11l4 4 4-4', 'M5 19h14'],
+  receipt: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6', 'M9 16h3'],
   shield: ['M12 3l7 3v6c0 4-3 7-7 9c-4-2-7-5-7-9V6z', 'M9 12l2 2 4-4'],
   chevron: ['M9 5l7 7-7 7'],
   chevronDown: ['M6 9l6 6 6-6'],

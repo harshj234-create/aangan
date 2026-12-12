@@ -241,3 +241,17 @@ test('maker: approved food shop is told to add FSSAI, then takes a real order en
   await page.getByRole('button', { name: 'Mark ready' }).click();
   await expect(page.getByText(/Ready/).first()).toBeVisible();
 });
+
+test('buyer: every order has a branded bill with a thank-you and tell-a-friend message', async ({ page }) => {
+  await page.goto('/shop/shop_anita');
+  await page.getByRole('button', { name: 'Add Chocolate truffle cake' }).click();
+  await page.getByText(/Review order/).click();
+  await signUp(page, '9811122290', 'Bill Tester');
+  await page.getByText(/Place order/).first().click();
+  await expect(page.getByText('Thank you for ordering on Aangan')).toBeVisible();
+  await page.getByText('View bill').click();
+  await expect(page).toHaveURL(/bill\//);
+  await expect(page.getByText('Thank you for choosing Aangan!')).toBeVisible();
+  await expect(page.getByText('Tell a friend about Aangan').last()).toBeVisible();
+  await expect(page.getByText('Download bill').last()).toBeVisible();
+});

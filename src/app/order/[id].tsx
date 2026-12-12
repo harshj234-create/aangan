@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Platform, View } from 'react-native';
 import { OrderTimeline } from '@/components/OrderTimeline';
+import { ThanksCard } from '@/components/ThanksCard';
 import { Avatar, Badge, Button, Card, Divider, NotFound, Notice, Row, Screen, Txt } from '@/components/ui';
 import * as Linking from 'expo-linking';
 import { AUTO_DECLINE_HOURS, buyerScore, canRate, canSeeOrder, useMe, useStore, realId } from '@/data/store';
@@ -112,8 +113,8 @@ export default function OrderDetail() {
             <Txt v="body">{o.note}</Txt>
           </View>
         )}
+        {!stopped && <Button label={t('viewBill')} kind="secondary" small icon="receipt" onPress={() => router.push(`/bill/${o.id}`)} style={{ alignSelf: 'flex-start', marginTop: 4 }} />}
       </Card>
-
 
       {/* What happens next */}
       {isMaker ? (
@@ -199,6 +200,9 @@ export default function OrderDetail() {
       )}
 
       {!isMaker && o.status === 'placed' && <Button label={t('cancelOrder')} kind="link" onPress={() => actions.setOrderStatus(o.id, 'cancelled')} />}
+      {/* Every checkout ends with a thank-you and a nudge to tell friends. */}
+      {!isMaker && !stopped && <ThanksCard order={o} shop={shop} title={t('checkoutThanks')} body={t('checkoutThanksSub', { name: L(shop.ownerName).split(' ')[0] })} />}
+
       <Row gap={10}>
         <Button label={t('chat')} kind="secondary" icon="chat" onPress={() => router.push(`/chat/${o.id}`)} style={{ flex: 1 }} />
         <Button label={t('report')} kind="ghost" icon="flag" small onPress={() => router.push({ pathname: '/report', params: { type: isMaker ? 'buyer' : 'order', id: o.id } })} style={{ flex: 1 }} />
