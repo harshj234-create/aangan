@@ -10,6 +10,7 @@ import { canTakeOrders, shopRating, tx, useLang, useMe, useStore } from '@/data/
 import { CATS } from '@/data/cats';
 import type { CategoryId } from '@/data/types';
 import { useT, type Key } from '@/i18n';
+import { useWide } from '@/lib/wide';
 import { colors, fonts, radius, space } from '@/theme';
 
 const CAT_IDS = new Set<string>(CATS);
@@ -18,6 +19,7 @@ const CAT_IDS = new Set<string>(CATS);
 export default function BuyerHome() {
   const { state, actions } = useStore();
   const { me } = useMe();
+  const wide = useWide();
   const { lang, setLang } = useLang();
   const { t } = useT();
   const insets = useSafeAreaInsets();
@@ -119,7 +121,7 @@ export default function BuyerHome() {
           </View>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: space.lg, paddingTop: 14 }}>
+        <ScrollView horizontal={!wide} showsHorizontalScrollIndicator={false} contentContainerStyle={[{ gap: 8, paddingHorizontal: space.lg, paddingTop: 14 }, wide && { flexDirection: 'row', flexWrap: 'wrap' }]}>
           <Chip label={t('catAll')} selected={cat === 'all'} onPress={() => setCat('all')} />
           {CATS.map((c) => (
             <Chip key={c} label={t(`cat_${c}` as Key)} selected={cat === c} onPress={() => setCat(cat === c ? 'all' : c)} />
@@ -146,7 +148,12 @@ export default function BuyerHome() {
 
         <View style={{ paddingHorizontal: space.lg, paddingTop: 24, gap: 14 }}>
           <Txt v="h2">{t('makersNearYou')}</Txt>
-          {shops.length ? shops.map((s) => <MakerFeedCard key={s.id} shop={s} />) : <Empty text={q.trim() || cat !== 'all' ? t('noResults') : t('noMakersYet')} />}
+          {shops.length ? (
+            // Laptops: two cards per row.
+            <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 14 } : { gap: 14 }}>
+              {shops.map((s) => <View key={s.id} style={wide ? { width: '48.9%' } : null}><MakerFeedCard shop={s} /></View>)}
+            </View>
+          ) : <Empty text={q.trim() || cat !== 'all' ? t('noResults') : t('noMakersYet')} />}
         </View>
 
         <View style={{ marginHorizontal: space.lg, marginTop: 24, padding: 20, borderRadius: radius.lg, backgroundColor: colors.panel, gap: 8 }}>

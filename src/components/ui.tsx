@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLang } from '@/data/store';
 import { useT } from '@/i18n';
 import { pressScale, pressStyle, useReduceMotion } from '@/lib/motion';
+import { COLUMN, useWide } from '@/lib/wide';
 import { colors, fonts, hiLine, radius, shadowCard, shadowElevated, space } from '@/theme';
 import { CourtyardWatermark } from './CourtyardWatermark';
 import { Gradient } from './decor';
@@ -112,11 +113,14 @@ const KB_DONE = 'kb-done';
 export function Screen({ title, back = true, right, children, footer, scroll = true, pad = true, bg = colors.ivory }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; scroll?: boolean; pad?: boolean; bg?: string }) {
   const insets = useSafeAreaInsets();
   const { t } = useT();
-  const body = <View style={[pad && { padding: space.lg }, scroll ? { gap: space.lg } : { flex: 1 }]}>{children}</View>;
+  const wide = useWide();
+  // Laptops: keep lines readable inside the wide home shell; no room needed for a bottom tab bar.
+  const col = wide ? { width: '100%' as const, maxWidth: COLUMN, alignSelf: 'center' as const } : null;
+  const body = <View style={[pad && { padding: space.lg }, scroll ? { gap: space.lg } : { flex: 1 }, col]}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       {title !== undefined && (back ? (
-        <View style={[st.header, { paddingTop: insets.top + 8 }]}>
+        <View style={[st.header, { paddingTop: insets.top + 8 }, col]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? goBack() : router.replace('/'))} style={({ pressed }) => pressStyle(false, pressed, pressScale.back)} hitSlop={8}>
             <Glass interactive style={st.iconBtn}><Icon name="back" size={22} /></Glass>
           </Pressable>
@@ -124,17 +128,17 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
           {right}
         </View>
       ) : (
-        <View style={[st.bigHeader, { paddingTop: insets.top + 14 }]}>
+        <View style={[st.bigHeader, { paddingTop: insets.top + (wide ? 28 : 14) }, col]}>
           <Txt v="h1" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>
           {right}
         </View>
       ))}
       {scroll ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back ? 32 : Platform.OS === 'android' ? 24 : 110) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>{body}</ScrollView>
+        <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back || wide ? 32 : Platform.OS === 'android' ? 24 : 110) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>{body}</ScrollView>
       ) : (
         body
       )}
-      {footer && <View style={[st.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
+      {footer && <View style={[st.footer, { paddingBottom: insets.bottom + 12 }]}><View style={col}>{footer}</View></View>}
       {Platform.OS === 'ios' && (
         <InputAccessoryView nativeID={KB_DONE}>
           <View style={st.kbBar}><Pressable accessibilityRole="button" onPress={Keyboard.dismiss} hitSlop={12}><Txt v="bodyBold" color={colors.emerald}>{t('done')}</Txt></Pressable></View>

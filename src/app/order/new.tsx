@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, Platform } from 'react-native';
 import { QtyControl } from '@/components/shop';
 import { CAT_LOOK } from '@/data/cats';
 import { Button, Card, Chip, Divider, NotFound, Field, Notice, Row, Screen, Thumb, Txt } from '@/components/ui';
@@ -98,7 +98,7 @@ export default function NewOrder() {
       <View style={{ gap: 10 }}>
         <Txt v="h3">{t('when')}</Txt>
         {notice > 0 && firstOk && <Txt v="small" color={colors.inkMuted}>{t('noticeWarn', { date: dateLabel(dayKey(firstOk)) })}</Txt>}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
           {days.map((d, i) => {
             const key = dayKey(d);
             const works = shop.days.includes(d.getDay());

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, Platform } from 'react-native';
 import { Button, Card, Chip, Field, Notice, Screen, Txt } from '@/components/ui';
 import { addDays, dayKey, useMe, useStore } from '@/data/store';
 import type { BulkEnquiry } from '@/data/types';
@@ -46,7 +46,7 @@ export default function BulkEnquiryScreen() {
           <Field label={t('bulkQty')} value={qty} onChangeText={setQty} />
           <View style={{ gap: 10 }}>
             <Txt v="smallBold">{t('reqBy')}</Txt>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
               {Array.from({ length: 30 }, (_, i) => dayKey(addDays(i + 3))).map((d) => <Chip key={d} label={dateLabel(d)} selected={date === d} onPress={() => setDate(d)} />)}
             </ScrollView>
           </View>

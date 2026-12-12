@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { Platform, View } from 'react-native';
 import { OrderTimeline } from '@/components/OrderTimeline';
 import { Avatar, Badge, Button, Card, Divider, NotFound, Notice, Row, Screen, Txt } from '@/components/ui';
 import * as Linking from 'expo-linking';
@@ -7,6 +8,7 @@ import { AUTO_DECLINE_HOURS, buyerScore, canRate, canSeeOrder, useMe, useStore, 
 import { startOrderPayment } from '@/data/payments';
 import type { OrderStatus } from '@/data/types';
 import { useT, type Key } from '@/i18n';
+import { isPhoneBrowser } from '@/lib/wide';
 import { colors } from '@/theme';
 import { useState } from 'react';
 
@@ -21,6 +23,7 @@ export default function OrderDetail() {
   const { t, L, money, dateLabel, ago } = useT();
   const [payBusy, setPayBusy] = useState(false);
   const [payNote, setPayNote] = useState('');
+  const [upiCopied, setUpiCopied] = useState(false);
   const o = state.orders[id];
   if (!o || !me || !canSeeOrder(state, id, me.id)) {
     return <Screen title={t('tabOrders')}><NotFound icon="bag" /></Screen>;
@@ -133,7 +136,7 @@ export default function OrderDetail() {
                 const amt = o.total;
                 const pa = shop.upiVpa!;
                 actions.sendMessage(o.id, t('payMakerUpi'));
-                void Linking.openURL(`upi://pay?pa=${encodeURIComponent(pa)}&am=${amt}&tn=${encodeURIComponent(o.no)}&cu=INR`);
+                if (Platform.OS !== 'web' || isPhoneBrowser()) void Linking.openURL(`upi://pay?pa=${encodeURIComponent(pa)}&am=${amt}&tn=${encodeURIComponent(o.no)}&cu=INR`);
               }}
             />
           ) : (
@@ -155,7 +158,16 @@ export default function OrderDetail() {
           {['accepted', 'making', 'ready'].includes(o.status) && (
             <>
               <Notice text={t('payDirect')} />
-              {!!shop.upiVpa && (
+              {!!shop.upiVpa && (Platform.OS === 'web' && !isPhoneBrowser() ? (
+                // Computers can't open UPI apps: show the ID to pay from a phone.
+                <View style={{ gap: 8, padding: 14, borderRadius: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line }}>
+                  <Txt v="body">{t('upiOnComputer', { amt: o.total })}</Txt>
+                  <Row gap={10}>
+                    <Txt v="bodyBold" style={{ flex: 1, userSelect: 'text' } as object}>{shop.upiVpa}</Txt>
+                    <Button label={upiCopied ? t('upiCopied') : t('copyUpi')} small kind="secondary" icon={upiCopied ? 'check' : undefined} onPress={() => { void Clipboard.setStringAsync(shop.upiVpa!); setUpiCopied(true); }} />
+                  </Row>
+                </View>
+              ) : (
                 <Button
                   label={t('payMakerUpi')}
                   kind="secondary"
@@ -163,7 +175,7 @@ export default function OrderDetail() {
                     void Linking.openURL(`upi://pay?pa=${encodeURIComponent(shop.upiVpa!)}&am=${o.total}&tn=${encodeURIComponent(o.no)}&cu=INR`);
                   }}
                 />
-              )}
+              ))}
               {ONLINE_PAY && !o.paidAt && (
                 <Button
                   label={t('payOnline')}

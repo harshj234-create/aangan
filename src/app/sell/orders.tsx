@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, Platform } from 'react-native';
 import { OrderCard } from '@/components/shop';
 import { Avatar, Card, Chip, Empty, Row, Screen, Txt } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
@@ -35,7 +35,7 @@ export default function MakerOrders() {
 
   return (
     <Screen title={t('tabOrders')} back={false}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
         <Chip label={`${t('incoming')} · ${groups.new.length}`} selected={seg === 'new'} onPress={() => setSeg('new')} />
         <Chip label={`${t('inProgress')} · ${groups.progress.length}`} selected={seg === 'progress'} onPress={() => setSeg('progress')} />
         <Chip label={t('doneOrders')} selected={seg === 'done'} onPress={() => setSeg('done')} />

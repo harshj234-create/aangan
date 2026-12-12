@@ -1,7 +1,7 @@
 import { goBack } from '@/lib/nav';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, Platform } from 'react-native';
 import { Badge, Button, Card, Chip, Field, Notice, Screen, Txt } from '@/components/ui';
 import { addDays, dayKey, tx, useMe, useStore, realId } from '@/data/store';
 import { useT, type Key } from '@/i18n';
@@ -44,7 +44,7 @@ export default function SendQuote() {
           <Field label={t('yourPrice')} value={price} onChangeText={(v) => { setPrice(v); setErr(''); }} keyboardType="number-pad" error={err} />
           <View style={{ gap: 10 }}>
             <Txt v="smallBold">{t('readyByLabel')}</Txt>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
               {days.map((d) => <Chip key={d} label={dateLabel(d)} selected={ready === d} onPress={() => setReady(d)} />)}
             </ScrollView>
           </View>

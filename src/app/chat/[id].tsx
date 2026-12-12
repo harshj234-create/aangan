@@ -107,7 +107,7 @@ export default function Chat() {
             <Field label={t('slipItem')} value={slipItem} onChangeText={setSlipItem} />
             <Field label={t('slipPrice')} value={slipPrice} onChangeText={setSlipPrice} keyboardType="number-pad" />
             <Txt v="smallBold" color={colors.inkMuted}>{t('slipReadyBy')}</Txt>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
               {Array.from({ length: 10 }, (_, i) => dayKey(addDays(i + 1))).map((k) => <Chip key={k} label={dateLabel(k)} selected={slipReady === k} onPress={() => setSlipReady(k)} />)}
             </ScrollView>
             <Chip label={t('eggless')} selected={slipEggless} onPress={() => setSlipEggless(!slipEggless)} />
