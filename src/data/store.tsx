@@ -437,6 +437,8 @@ function useStoreValue() {
 
   // Applies the change at once, so an action can read its own result (a new order id) straight away.
   // Before, React ran the change later whenever another update was waiting, and the id came back empty.
+  // Swap the whole store at once. The ref moves first, so a tap right after never acts on the old store.
+  const replaceState = useCallback((next: State) => { ref.current = next; setState(next); }, []);
   const mutate = useCallback((fn: (d: State) => void) => {
     const s = ref.current;
     if (!s) return;
@@ -527,7 +529,7 @@ function useStoreValue() {
         try {
           const snap = await bootstrapAfterOtp(phone, mode, langRef.current);
           if (!snap) return false;
-          setState({
+          replaceState({
             version: 1,
             users: snap.users || {},
             shops: snap.shops || {},
@@ -610,7 +612,7 @@ function useStoreValue() {
         await invokeFunction('delete-account');
         await signOutOnline();
         const keep = langRef.current;
-        setState({ ...fresh(), session: { mode: 'buyer', lang: keep, introSeen: true } });
+        replaceState({ ...fresh(), session: { mode: 'buyer', lang: keep, introSeen: true } });
         setLangState(keep);
         return true;
       },
@@ -627,11 +629,16 @@ function useStoreValue() {
       },
       resetDemo: () => {
         const keep = langRef.current;
-        setState({ ...fresh(), session: { mode: 'buyer', lang: keep, introSeen: true } });
+        replaceState({ ...fresh(), session: { mode: 'buyer', lang: keep, introSeen: true } });
       },
 
       // ----- maker shop -----
       createShop: (p: { shopName: string; ownerName: string; area: string; category: CategoryId; story: string }) => {
+        // Same limits as the server: names and story have contact details hidden.
+        p = { ...p, shopName: clean(p.shopName, 80) || '', ownerName: clean(p.ownerName, 60) || '', story: clean(p.story, 500) || '', area: p.area.trim().slice(0, 60) };
+        const me0 = ref.current?.session.userId;
+        if (!me0 || !ref.current?.users[me0] || !p.ownerName) return;
+        if (myShopOf(ref.current, me0)) return; // one shop per maker; settings change it
         if (isOnline && ref.current?.online) {
           void createShopOnline(p).then((shop) => {
             if (!shop) return;
@@ -646,8 +653,9 @@ function useStoreValue() {
           return;
         }
         mutate((d) => {
-          const me = d.session.userId!;
-          const u = d.users[me];
+          const me = d.session.userId;
+          const u = me ? d.users[me] : undefined;
+          if (!me || !u || myShopOf(d, me)) return;
           u.isMaker = true;
           if (!u.name) u.name = p.ownerName;
           if (!u.area) u.area = p.area;
@@ -677,6 +685,22 @@ function useStoreValue() {
         if (!shop) return;
         const safe: Partial<Shop> = {};
         for (const k of SHOP_EDITABLE) if (k in patch) (safe as any)[k] = patch[k];
+        // Same ranges as the server (005): anything outside is left as it was.
+        const whole = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
+        if ('capacity' in safe && !whole(safe.capacity, 1, 50)) delete safe.capacity;
+        if ('deliveryCharge' in safe && !whole(safe.deliveryCharge, 0, 500)) delete safe.deliveryCharge;
+        if ('radiusKm' in safe && !whole(safe.radiusKm, 1, 20)) delete safe.radiusKm;
+        if ('fromHour' in safe && !whole(safe.fromHour, 0, 23)) delete safe.fromHour;
+        if ('toHour' in safe && !whole(safe.toHour, 1, 24)) delete safe.toHour;
+        if ('days' in safe) {
+          const days = Array.isArray(safe.days) ? [...new Set(safe.days.filter((x) => whole(x, 0, 6)))].sort() : [];
+          if (days.length) safe.days = days; else delete safe.days;
+        }
+        if ('name' in safe) { const nm = clean(safe.name as string, 80); if (nm) safe.name = nm; else delete safe.name; }
+        if ('story' in safe) safe.story = clean(safe.story as string, 500) || '';
+        if ('pickupAddress' in safe) safe.pickupAddress = (safe.pickupAddress as string | undefined)?.trim().slice(0, 300) || undefined;
+        if ('fssai' in safe && safe.fssai && !/^\d{14}$/.test(safe.fssai)) delete safe.fssai;
+        if ('upiVpa' in safe && safe.upiVpa && !/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(safe.upiVpa)) delete safe.upiVpa;
         Object.assign(shop, safe);
         if (d.online) void updateShopOnline(shop.id, safe);
       }),
@@ -710,6 +734,10 @@ function useStoreValue() {
         titleEn?: string; titleHi?: string; descriptionEn?: string; descriptionHi?: string; isEggless?: boolean; leadTimeHours?: number;
       }) => {
         if (!(p.titleEn ?? p.name).trim() || !okPrice(p.price)) return;
+        if (!Number.isInteger(p.noticeDays) || p.noticeDays < 0 || p.noticeDays > 30) return;
+        if (p.leadTimeHours != null && (!Number.isInteger(p.leadTimeHours) || p.leadTimeHours < 0 || p.leadTimeHours > 720)) return;
+        p = { ...p, name: clean(p.name, 120) || '', titleEn: p.titleEn === undefined ? undefined : clean(p.titleEn, 120), titleHi: p.titleHi === undefined ? undefined : clean(p.titleHi, 120) };
+        if (!(p.titleEn ?? p.name).trim()) return;
         const applyLocal = (d: State, shopId: string, pid: string) => {
           const titleEn = (p.titleEn ?? p.name).trim();
           const titleHi = (p.titleHi ?? '').trim();
@@ -833,7 +861,12 @@ function useStoreValue() {
         mutate((d) => {
           const me = d.session.userId;
           const shop = myShopOf(d, me);
-          if (!me || !shop || !p.guestName.trim() || !p.items.length) return;
+          const guest = clean(p.guestName, 60) || '';
+          // Same checks as the server (005): 1–20 items, whole-rupee prices, 1–99 each, a date from yesterday on.
+          const okItems = p.items.length >= 1 && p.items.length <= 20 && p.items.every((i) => okPrice(i.price) && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= MAX_QTY);
+          const when = parseDayKey(p.date);
+          if (!me || !shop || !guest || !okItems || !when || dayKey(when) < dayKey(addDays(-1))) return;
+          p = { ...p, guestName: guest, note: clean(p.note, MAX_NOTE), items: p.items.map((i) => ({ name: typeof i.name === 'string' ? clean(i.name, 120) || 'Item' : i.name, price: i.price, qty: i.qty })) };
           const guestId = id(d, 'u');
           d.users[guestId] = { id: guestId, phone: '', name: p.guestName.trim(), area: tx(shop.area, 'en'), isMaker: false, createdAt: Date.now() };
           newId = insertCheckedOrder(d, {
@@ -1044,7 +1077,7 @@ function useStoreValue() {
           if (!d.session.userId || !canSeeThread(d, threadId, d.session.userId)) return;
           d.messages.push({
             id: id(d, 'm'), threadId, fromId: d.session.userId,
-            text: slip.item, hidden: false, at: Date.now(), slip: { ...slip, item: clean(slip.item, 200)! },
+            text: clean(slip.item, 200)!, hidden: false, at: Date.now(), slip: { ...slip, item: clean(slip.item, 200)! },
           });
           delete d.typing[threadId];
         });
@@ -1159,7 +1192,7 @@ function useStoreValue() {
         if (d.online) void staffResolveReport(reportId);
       }),
     };
-  }, [mutate, later, setLang]);
+  }, [mutate, later, setLang, replaceState]);
 
   const langValue = useMemo(() => ({ lang, setLang }), [lang, setLang]);
 

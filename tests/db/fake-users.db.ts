@@ -286,6 +286,15 @@ async function main() {
   await as('vikram');
   check('others cannot see the email', !Object.keys((await one(`select * from public.people limit 1`)) ?? {}).includes('email'));
 
+  // 009: shop names, owner names and walk-in names hide phone numbers.
+  await as('anita');
+  await q(`update public.shops set name = 'Anita call 98111 22334', owner_name = 'Anita 9876543210' where owner_id = auth.uid()`);
+  const sh = await one(`select name, owner_name from public.shops where owner_id = auth.uid()`);
+  check('a phone number in a shop name is hidden', !/98111/.test(sh?.name || '') && !/9876543210/.test(sh?.owner_name || ''), JSON.stringify(sh));
+  const mk = await q(`select public.create_manual_order('Mrs K 9811122233', '[{"name":"Cake","price":500,"qty":1}]'::jsonb, public.today_ist() + 2, 'evening', 'pickup', '') as id`);
+  const g = mk.rows[0] ? await one(`select guest_name from public.orders where id = $1`, [mk.rows[0].id]) : null;
+  check('a phone number in a walk-in customer name is hidden', !!g && !/9811122233/.test(g.guest_name), mk.error || JSON.stringify(g));
+
   // 009: Indian numbers keep their 10 digits; UAE test numbers keep the 971 code.
   for (const [raw, want] of [['+919876543210', '9876543210'], ['919876543210', '9876543210'], ['+971501234567', '971501234567']]) {
     const got = (await one(`select public.phone_from_auth($1) as p`, [raw]))?.p;
