@@ -19,7 +19,7 @@ import { router, Stack, useGlobalSearchParams, usePathname, useSegments } from '
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Intro } from '@/components/Intro';
 import { StoreProvider, useMe, useStore, useStoreReady } from '@/data/store';
@@ -62,10 +62,23 @@ function Shell() {
   return <App />;
 }
 
+const HOME_PATHS = new Set(['/', '/buy', '/sell', '/welcome']);
+
 function App() {
   const { state, actions } = useStore();
-  // The full "Give and take" courtyard animation (maker and buyer swap a parcel and a coin) plays on every open.
-  const [intro, setIntro] = useState<'full' | null>('full');
+  // The full "Give and take" courtyard animation plays when the app opens to its home screens.
+  // Opened from a link (a shared shop, an order) it plays the short logo reveal, so the page comes quickly.
+  // On the web it plays once per browser tab, not on every reload.
+  const path = usePathname();
+  const [intro, setIntro] = useState<'full' | 'short' | null>(() => {
+    if (Platform.OS === 'web') {
+      try {
+        if (window.sessionStorage.getItem('aangan-intro')) return null;
+        window.sessionStorage.setItem('aangan-intro', '1');
+      } catch {}
+    }
+    return HOME_PATHS.has(path) ? 'full' : 'short';
+  });
   useEffect(() => {
     if (!state.session.introSeen) setIntro('full');
   }, [state.session.introSeen]);

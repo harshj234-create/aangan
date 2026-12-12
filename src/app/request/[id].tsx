@@ -67,7 +67,7 @@ export default function RequestDetail() {
             <Txt v="small" color={colors.inkMuted}>{t('readyBy', { date: dateLabel(q.readyBy) })}</Txt>
             <Row gap={10}>
               <Button
-                label={t('askQuestion')}
+                label={t('askShort')}
                 kind="secondary"
                 small
                 icon="chat"

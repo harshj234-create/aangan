@@ -85,7 +85,7 @@ export function MakerFeedCard({ shop }: { shop: Shop }) {
             <Badge label={shop.trusted ? t('trustedMaker') : t('verifiedMaker')} tone="teal" icon="check" />
           )}
         </View>
-        <Txt v="small" color={colors.inkMuted} numberOfLines={1}>
+        <Txt v="small" color={colors.inkMuted} numberOfLines={2}>
           {t(`cat_${shop.category}` as Key)} · {t('kmShort', { km: shop.km })}
           {done > 0 ? ` · ${t(done === 1 ? 'ordersCountOne' : 'ordersCount', { n: done })}` : ''}
         </Txt>
@@ -247,7 +247,7 @@ export function OrderCard({ order, as }: { order: Order; as: 'buyer' | 'maker' }
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={6}>
           <Icon name="clock" size={16} color={colors.inkMuted} />
-          <Txt v="small" color={colors.inkMuted}>{dateLabel(order.date)} · {t(order.mode === 'pickup' ? 'pickup' : 'delivery')}</Txt>
+          <Txt v="small" color={colors.inkMuted}>{dateLabel(order.date)} · {t(order.mode === 'pickup' ? (as === 'maker' ? 'modePickup' : 'pickup') : (as === 'maker' ? 'modeDelivery' : 'delivery'))}</Txt>
         </Row>
         <Txt v="bodyBold">{money(order.total)}</Txt>
       </Row>

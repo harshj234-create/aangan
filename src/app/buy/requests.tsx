@@ -23,7 +23,7 @@ function BuyerRequests() {
         <Card key={r.id} onPress={() => router.push(`/request/${r.id}`)}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Badge label={t(`reqStatus_${r.status}` as Key)} tone={r.status === 'open' ? 'amber' : r.status === 'accepted' ? 'green' : 'grey'} />
-            <Txt v="smallBold" color={colors.saffronInk}>{t('nPrices', { n: r.quotes.length })}</Txt>
+            <Txt v="smallBold" color={colors.saffronInk}>{t(r.quotes.length === 1 ? 'onePrice' : 'nPrices', { n: r.quotes.length })}</Txt>
           </Row>
           <Txt v="h3" numberOfLines={2}>{L(r.text)}</Txt>
           <Txt v="small" color={colors.inkMuted}>{t('reqBy')}: {dateLabel(r.date)}</Txt>

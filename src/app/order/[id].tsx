@@ -53,7 +53,7 @@ export default function OrderDetail() {
     <Screen title={t('orderNo', { no: o.no })}>
       <View style={{ gap: 4 }}>
         <Txt v="h1">{isMaker ? (o.status === 'placed' ? t('makerNewOrder') : t(`st_${o.status}` as Key)) : t(`hero_${o.status}` as Key, { name: L(shop.ownerName).split(' ')[0] })}</Txt>
-        <Txt v="body" color={colors.inkMuted}>{t('orderFor', { date: dateLabel(o.date), slot: t(o.slot) })} · {t(o.mode === 'pickup' ? 'pickup' : 'delivery')}</Txt>
+        <Txt v="body" color={colors.inkMuted}>{t('orderFor', { date: dateLabel(o.date), slot: t(o.slot) })} · {t(o.mode === 'pickup' ? (isMaker ? 'modePickup' : 'pickup') : (isMaker ? 'modeDelivery' : 'delivery'))}</Txt>
       </View>
 
       <Card>
@@ -95,7 +95,7 @@ export default function OrderDetail() {
         {o.mode === 'delivery' ? (
           <View style={{ gap: 2 }}>
             <Txt v="smallBold" color={colors.inkMuted}>{t('buyerAddress')}</Txt>
-            <Txt v="body">{addressHidden ? t('pickupAfterAccept') : o.address}</Txt>
+            <Txt v="body">{addressHidden && isMaker ? t('addressAfterAccept') : o.address}</Txt>
           </View>
         ) : isMaker ? <Txt v="body" color={colors.inkMuted}>{t('buyerPicksUp')}</Txt> : (
           <View style={{ gap: 2 }}>

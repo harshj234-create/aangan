@@ -13,12 +13,11 @@ export default function Customers() {
   const [item, setItem] = useState('');
   const [price, setPrice] = useState('');
   const [err, setErr] = useState('');
-  if (!myShop) return null;
-
+  const shopId = myShop?.id;
   const buyers = useMemo(() => {
     const map = new Map<string, { name: string; n: number; spend: number }>();
     for (const o of Object.values(state.orders)) {
-      if (o.shopId !== myShop.id) continue;
+      if (o.shopId !== shopId) continue;
       const u = state.users[o.buyerId];
       const name = o.guestName || u?.name || '—';
       const cur = map.get(o.buyerId) || { name, n: 0, spend: 0 };
@@ -27,7 +26,8 @@ export default function Customers() {
       map.set(o.buyerId, cur);
     }
     return [...map.values()].sort((a, b) => b.n - a.n);
-  }, [state.orders, state.users, myShop.id]);
+  }, [state.orders, state.users, shopId]);
+  if (!myShop) return null;
 
   const addManual = () => {
     const p = parseInt(price.replace(/\D/g, ''), 10);

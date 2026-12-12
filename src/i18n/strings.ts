@@ -340,6 +340,11 @@ export const en = {
   reqStatus_accepted: 'Accepted',
   reqStatus_closed: 'Closed',
   nPrices: '{n} prices',
+  onePrice: '1 price',
+  modePickup: 'Pickup',
+  modeDelivery: 'Delivery',
+  addressAfterAccept: 'You see the address once you accept.',
+  askShort: 'Ask',
 
   // chat
   chatPh: 'Type a message',
@@ -424,7 +429,7 @@ export const en = {
   holidayOn: 'Holiday mode is on. Your shop is paused.',
   verifyNow: 'Finish verification to take orders',
   fssaiBlocks: 'Add your FSSAI number in shop settings to take orders and send prices. Until then, buyers can see your shop but can’t order.',
-  makerNewOrder: 'New order. Accept or decline it',
+  makerNewOrder: 'New order. Accept or decline it.',
   pendingNote: 'Your checks are done. Aangan will approve your shop within a day.',
   reliableBuyer: 'Reliable buyer {avg}',
   newBuyer: 'New buyer',
@@ -951,6 +956,11 @@ export const hi: Record<Key, string> = {
   reqStatus_accepted: 'स्वीकार',
   reqStatus_closed: 'बंद',
   nPrices: '{n} दाम',
+  onePrice: '1 दाम',
+  modePickup: 'पिकअप',
+  modeDelivery: 'डिलीवरी',
+  addressAfterAccept: 'स्वीकार करने पर पता दिखेगा।',
+  askShort: 'पूछें',
 
   chatPh: 'संदेश लिखें',
   chatHidden: 'फ़ोन नंबर और UPI ID छिपा दिए जाते हैं। आँगन के बाहर के ऑर्डर सुरक्षित नहीं होते।',
