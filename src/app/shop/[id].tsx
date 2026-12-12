@@ -10,6 +10,8 @@ import { clockLabel, QtyControl, RatingLine, ShopBadges, ShopCover } from '@/com
 import { Avatar, Badge, Button, Card, Divider, NotFound, Notice, Row, Screen, SectionTitle, Stars, Thumb, Txt } from '@/components/ui';
 import { canTakeOrders, reviewVisible, sellsFood, threadIdFor, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
+import { WebShop } from '@/components/web/WebShop';
+import { useWide } from '@/lib/wide';
 import { colors, space } from '@/theme';
 
 export default function ShopPage() {
@@ -19,8 +21,10 @@ export default function ShopPage() {
   const { t, L, lang, money, ago } = useT();
   const [cart, setCart] = useState<Record<string, number>>({});
   const insets = useSafeAreaInsets();
+  const wide = useWide();
   const shop = state.shops[id];
   if (!shop) return <Screen title=""><NotFound icon="store" /></Screen>;
+  if (wide) return <WebShop shop={shop} />;
 
   const mine = shop.ownerId === me?.id;
   const products = Object.values(state.products).filter((p) => p.shopId === shop.id && (p.available || mine)).sort((a, b) => a.createdAt - b.createdAt);

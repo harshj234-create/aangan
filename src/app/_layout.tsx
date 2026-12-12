@@ -25,7 +25,8 @@ import { Intro } from '@/components/Intro';
 import { StoreProvider, useMe, useStore, useStoreReady } from '@/data/store';
 import { MAKER, PRIVATE } from '@/lib/nav';
 import { enableAppSwitcherPrivacy } from '@/security/screenGuard';
-import { COLUMN, SHELL, useWide } from '@/lib/wide';
+import { TopBar } from '@/components/web/TopBar';
+import { useWide } from '@/lib/wide';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -86,15 +87,18 @@ function App() {
   useAccountGuard();
   // On laptops a single screen sits in a reading column; the buyer and maker homes get room for the side menu.
   const wide = useWide();
-  const column = wide ? { width: '100%' as const, maxWidth: COLUMN, alignSelf: 'center' as const, borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.line } : null;
-  const shell = wide ? { width: '100%' as const, maxWidth: SHELL, alignSelf: 'center' as const } : null;
+  // Laptops: every screen spans the page; Screen and the web pages line their content up with the top bar.
+  const column = null;
+  const shell = null;
   return (
-    <View style={{ flex: 1, backgroundColor: wide ? colors.ivory2 : colors.ivory }}>
+    <View style={{ flex: 1, backgroundColor: colors.ivory }}>
       <StatusBar style={intro ? 'light' : 'dark'} />
+      {wide && <TopBar />}
       <Stack screenOptions={{ headerShown: false, contentStyle: [{ backgroundColor: colors.ivory }, column], animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="sign-in" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="buy" options={{ contentStyle: [{ backgroundColor: colors.ivory }, shell] }} />
         <Stack.Screen name="sell" options={{ contentStyle: [{ backgroundColor: colors.ivory }, shell] }} />
+        <Stack.Screen name="shop/[id]" options={{ contentStyle: [{ backgroundColor: colors.ivory }, shell] }} />
       </Stack>
       {intro && (
         <Intro

@@ -114,31 +114,44 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
   const insets = useSafeAreaInsets();
   const { t } = useT();
   const wide = useWide();
-  // Laptops: keep lines readable inside the wide home shell; no room needed for a bottom tab bar.
-  const col = wide ? { width: '100%' as const, maxWidth: COLUMN, alignSelf: 'center' as const } : null;
-  const body = <View style={[pad && { padding: space.lg }, scroll ? { gap: space.lg } : { flex: 1 }, col]}>{children}</View>;
+  // Laptops: line up with the top bar (1200 px page, 32 px sides) and keep lines readable (760 px).
+  const col = wide ? { width: '100%' as const, maxWidth: 1200, alignSelf: 'center' as const, paddingHorizontal: 16 } : null;
+  const inner = wide ? { width: '100%' as const, maxWidth: COLUMN } : null;
+  const body = (
+    <View style={[col, !scroll && { flex: 1 }]}>
+      <View style={[pad && { padding: space.lg }, scroll ? { gap: space.lg } : { flex: 1 }, inner]}>
+        {children}
+        {/* Laptops: the main action follows the form, as on a website, instead of a bar pinned to the bottom. */}
+        {wide && footer && <View style={{ marginTop: 8, maxWidth: 420 }}>{footer}</View>}
+      </View>
+    </View>
+  );
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       {title !== undefined && (back ? (
-        <View style={[st.header, { paddingTop: insets.top + 8 }, col]}>
+        <View style={[st.header, { paddingTop: insets.top + 8 }, col && { ...col, paddingHorizontal: 32 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? goBack() : router.replace('/'))} style={({ pressed }) => pressStyle(false, pressed, pressScale.back)} hitSlop={8}>
-            <Glass interactive style={st.iconBtn}><Icon name="back" size={22} /></Glass>
+            {wide ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingRight: 8 }}><Icon name="back" size={18} color={colors.inkMuted} /><Txt v="small" color={colors.inkMuted}>{t('back')}</Txt></View>
+            ) : (
+              <Glass interactive style={st.iconBtn}><Icon name="back" size={22} /></Glass>
+            )}
           </Pressable>
           <Txt v="h3" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>
           {right}
         </View>
       ) : (
-        <View style={[st.bigHeader, { paddingTop: insets.top + (wide ? 28 : 14) }, col]}>
+        <View style={[st.bigHeader, { paddingTop: insets.top + (wide ? 28 : 14) }, col && { ...col, paddingHorizontal: 32 }]}>
           <Txt v="h1" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>
           {right}
         </View>
       ))}
       {scroll ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: (footer ? 16 : back || wide ? 32 : Platform.OS === 'android' ? 24 : 110) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>{body}</ScrollView>
+        <ScrollView contentContainerStyle={{ paddingBottom: (footer && !wide ? 16 : back || wide ? 32 : Platform.OS === 'android' ? 24 : 110) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>{body}</ScrollView>
       ) : (
         body
       )}
-      {footer && <View style={[st.footer, { paddingBottom: insets.bottom + 12 }]}><View style={col}>{footer}</View></View>}
+      {footer && !wide && <View style={[st.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
       {Platform.OS === 'ios' && (
         <InputAccessoryView nativeID={KB_DONE}>
           <View style={st.kbBar}><Pressable accessibilityRole="button" onPress={Keyboard.dismiss} hitSlop={12}><Txt v="bodyBold" color={colors.emerald}>{t('done')}</Txt></Pressable></View>

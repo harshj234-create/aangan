@@ -64,7 +64,7 @@ function TabBar({ props, tabs }: { props: BarProps; tabs: Tab[] }) {
   const insets = useSafeAreaInsets();
   const wide = useWide();
   const { state, emitter, navigateToTab } = props;
-  if (wide) return <SideMenu props={props} tabs={tabs} />;
+  if (wide) return null; // laptops use the top bar (web/TopBar)
   return (
     <View style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) }}>
     <Glass style={{ borderRadius: 30, paddingVertical: 4, paddingHorizontal: 6, flexDirection: 'row' }}>
@@ -127,7 +127,7 @@ export function AppTabs({ tabs }: { tabs: Tab[] }) {
   const { t } = useT();
   const wide = useWide();
   return (
-    <Tabs screenOptions={{ headerShown: false, freezeOnBlur: true, tabBarPosition: wide ? 'left' : 'bottom' }} tabBar={(props) => <TabBar props={props} tabs={tabs} />}>
+    <Tabs screenOptions={{ headerShown: false, freezeOnBlur: true, tabBarPosition: 'bottom' }} tabBar={(props) => <TabBar props={props} tabs={tabs} />}>
       {tabs.map((tab) => (
         <Tabs.Screen key={tab.name} name={tab.name} options={{ title: t(tab.label), href: tab.hidden ? null : undefined }} />
       ))}

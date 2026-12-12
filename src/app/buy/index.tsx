@@ -10,6 +10,7 @@ import { canTakeOrders, shopRating, tx, useLang, useMe, useStore } from '@/data/
 import { CATS } from '@/data/cats';
 import type { CategoryId } from '@/data/types';
 import { useT, type Key } from '@/i18n';
+import { WebHome } from '@/components/web/WebHome';
 import { useWide } from '@/lib/wide';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -61,6 +62,8 @@ export default function BuyerHome() {
   const showCheckin = myCompleted >= 3 && !state.session.checkinDone;
   const [picking, setPicking] = useState(false);
   const areaLabel = (en: string) => (lang === 'hi' ? LAUNCH_AREAS.find((a) => a.en === en)?.hi ?? en : en);
+
+  if (wide) return <WebHome shops={shops} q={q} setQ={setQ} cat={cat} setCat={setCat} cluster={cluster} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ivory }}>
