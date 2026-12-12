@@ -63,7 +63,7 @@ export default function MakerToday() {
       {myShop.level === 'pending' && <Notice icon="clock" text={t('pendingNote')} />}
       {myShop.level === 'verified' && sellsFood(myShop) && !myShop.fssai && (
         <View style={{ gap: 8 }}>
-          <Notice tone="amber" text={t('fssaiNote')} />
+          <Notice tone="amber" icon="shield" text={t('fssaiBlocks')} />
           <Button label={t('shopSettings')} small kind="secondary" onPress={() => router.push('/maker/settings')} style={{ alignSelf: 'flex-start' }} />
         </View>
       )}

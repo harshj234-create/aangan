@@ -1,3 +1,4 @@
+import { goBack } from '@/lib/nav';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -36,7 +37,7 @@ export default function ProductForm() {
       titleEn: titleEn.trim(), titleHi: titleHi.trim() || undefined, descriptionEn: descEn.trim() || undefined, descriptionHi: descHi.trim() || undefined,
       isEggless: eggless, leadTimeHours: Number.isFinite(lead) ? lead : notice * 24,
     });
-    router.back();
+    goBack();
   };
 
   return (
@@ -64,7 +65,7 @@ export default function ProductForm() {
         </Row>
       </View>
       <Field label={t('leadHours')} value={hours} onChangeText={setHours} keyboardType="number-pad" />
-      {existing && <Button label={t('deleteProduct')} kind="danger" small onPress={() => { actions.deleteProduct(existing.id); router.back(); }} />}
+      {existing && <Button label={t('deleteProduct')} kind="danger" small onPress={() => { actions.deleteProduct(existing.id); goBack(); }} />}
     </Screen>
   );
 }

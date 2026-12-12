@@ -1,3 +1,4 @@
+import { goBack } from '@/lib/nav';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -45,7 +46,7 @@ export default function Subscribe() {
       {!!myShop?.subscriptionActive && <Notice tone="green" icon="check" text={t('subscribeActive')} />}
       {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
       {!!note && <Notice tone="green" text={note} />}
-      <Button label={t('back')} kind="ghost" small onPress={() => router.back()} />
+      <Button label={t('back')} kind="ghost" small onPress={() => goBack()} />
     </Screen>
   );
 }

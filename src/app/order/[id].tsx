@@ -51,7 +51,7 @@ export default function OrderDetail() {
   return (
     <Screen title={t('orderNo', { no: o.no })}>
       <View style={{ gap: 4 }}>
-        <Txt v="h1">{isMaker ? t(`st_${o.status}` as Key) : t(`hero_${o.status}` as Key, { name: L(shop.ownerName).split(' ')[0] })}</Txt>
+        <Txt v="h1">{isMaker ? (o.status === 'placed' ? t('makerNewOrder') : t(`st_${o.status}` as Key)) : t(`hero_${o.status}` as Key, { name: L(shop.ownerName).split(' ')[0] })}</Txt>
         <Txt v="body" color={colors.inkMuted}>{t('orderFor', { date: dateLabel(o.date), slot: t(o.slot) })} · {t(o.mode === 'pickup' ? 'pickup' : 'delivery')}</Txt>
       </View>
 

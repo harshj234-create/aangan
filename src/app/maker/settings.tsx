@@ -1,3 +1,4 @@
+import { goBack } from '@/lib/nav';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -39,7 +40,7 @@ function ShopSettingsForm({ shop: s }: { shop: Shop }) {
       name: name.trim() || s.name, story: story.trim(), photo, days: days.length ? days : s.days, fromHour: from, toHour: Math.max(to, from + 1), capacity: cap,
       holiday, pickup: pickup || !deliver, pickupAddress: pickupAddress.trim() || undefined, deliver, radiusKm, deliveryCharge: parseInt(charge, 10) || 0, fssai: fssai.trim() || undefined, upiVpa: upiVpa.trim() || undefined,
     });
-    router.back();
+    goBack();
   };
 
   return (

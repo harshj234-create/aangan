@@ -188,3 +188,49 @@ test('buyer polish: request type is guessed, right makers answer, not-found page
   await page.goto('/shop/shop_anita');
   await expect(page.getByText(/9 am to 8 pm/)).toBeVisible();
 });
+
+test('maker: approved food shop is told to add FSSAI, then takes a real order end to end', async ({ page }) => {
+  test.setTimeout(120_000);
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const as = (phone: string, mode: string) => page.evaluate(async ([ph, m]) => { (window as any).__aangan.actions.signIn(ph, m); await new Promise((r) => setTimeout(r, 80)); }, [phone, mode]);
+  await page.goto('/sign-in?mode=maker');
+  await signUp(page, '9811122209', 'Kavita Joshi');
+  await page.getByLabel('Shop name (optional)').fill('Kavita’s Tiffins');
+  await page.getByRole('button', { name: 'Home meals' }).click();
+  for (const c of await page.getByRole('checkbox').all()) await c.click();
+  await page.getByRole('button', { name: 'Open my shop' }).click();
+  await expect(page.getByText(/Verified makers get a badge/)).toBeVisible();
+  const shopId = await page.evaluate(async (img) => { const A = (window as any).__aangan; A.actions.saveBasic(img, img); await new Promise((r) => setTimeout(r, 80)); const s = A.state(); return (Object.values(s.shops).find((x: any) => x.ownerId === s.session.userId) as any).id; }, PNG);
+  await as('9999999999', 'buyer');
+  await page.evaluate(async (id) => { (window as any).__aangan.actions.approveShop(id); await new Promise((r) => setTimeout(r, 80)); }, shopId);
+  await as('9811122209', 'maker');
+  await page.goto('/sell/requests');
+  await expect(page.getByText(/Add your FSSAI number in shop settings/)).toBeVisible();
+  await page.getByRole('button', { name: 'Shop settings' }).click();
+  await page.getByLabel(/FSSAI/).first().fill('22719000007777');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto('/sell/requests');
+  await expect(page.getByText(/Add your FSSAI number/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send your price' }).first()).toBeVisible();
+
+  // A buyer orders from the new shop; the maker sees it as theirs to answer and takes it through.
+  await page.goto('/maker/product');
+  await page.getByLabel('Name (English)').fill('Veg thali'); await page.getByLabel(/^Price/).first().fill('120');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await as('9811122210', 'buyer');
+  const oid = await page.evaluate((id) => {
+    const A = (window as any).__aangan; const s = A.state(); const prod = (Object.values(s.products).find((x: any) => x.shopId === id) as any).id;
+    const d = new Date(); d.setDate(d.getDate() + 1); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return A.actions.placeOrder({ shopId: id, items: [{ productId: prod, qty: 3 }], date: k, slot: 'afternoon', mode: 'pickup' });
+  }, shopId);
+  expect(oid).toBeTruthy();
+  await as('9811122209', 'maker');
+  await page.goto('/sell/orders');
+  await expect(page.getByText('Needs your answer').first()).toBeVisible();
+  await page.goto('/order/' + oid);
+  await expect(page.getByText('New order. Accept or decline it')).toBeVisible();
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await page.getByRole('button', { name: 'Start making' }).click();
+  await page.getByRole('button', { name: 'Mark ready' }).click();
+  await expect(page.getByText(/Ready/).first()).toBeVisible();
+});

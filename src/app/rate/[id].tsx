@@ -1,3 +1,4 @@
+import { goBack } from '@/lib/nav';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -31,7 +32,7 @@ export default function Rate() {
     if (!stars) return setErr(t('errStars'));
     setBusy(true);
     actions.submitReview(o.id, { stars, tags, comment: comment.trim() || undefined });
-    router.back();
+    goBack();
   };
 
   return (

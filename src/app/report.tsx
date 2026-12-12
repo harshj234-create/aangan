@@ -1,3 +1,4 @@
+import { goBack } from '@/lib/nav';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Button, Chip, Field, Notice, Row, Screen, Txt } from '@/components/ui';
@@ -18,7 +19,7 @@ export default function Report() {
   return (
     <Screen
       title={t('reportTitle')}
-      footer={sent ? <Button label={t('done')} onPress={() => router.back()} /> : <Button label={t('send')} disabled={!reason} onPress={() => { actions.report({ type, targetId: id, reason, note: note.trim() || undefined }); setSent(true); }} />}
+      footer={sent ? <Button label={t('done')} onPress={() => goBack()} /> : <Button label={t('send')} disabled={!reason} onPress={() => { actions.report({ type, targetId: id, reason, note: note.trim() || undefined }); setSent(true); }} />}
     >
       {sent ? <Notice tone="green" icon="check" text={t('reportSent')} /> : (
         <>

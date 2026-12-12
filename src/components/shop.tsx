@@ -220,9 +220,10 @@ const tone: Record<OrderStatus, 'teal' | 'coral' | 'green' | 'amber' | 'grey' | 
   placed: 'amber', accepted: 'teal', making: 'teal', ready: 'coral', delivered: 'green', completed: 'green', declined: 'red', cancelled: 'grey', expired: 'grey',
 };
 
-export function StatusBadge({ status }: { status: OrderStatus }) {
+export function StatusBadge({ status, maker }: { status: OrderStatus; maker?: boolean }) {
   const { t } = useT();
-  return <Badge label={t(`st_${status}` as Key)} tone={tone[status]} />;
+  // The maker is the one being waited for, so a new order reads as theirs to answer.
+  return <Badge label={maker && status === 'placed' ? t('needsAnswer') : t(`st_${status}` as Key)} tone={tone[status]} />;
 }
 
 export function OrderCard({ order, as }: { order: Order; as: 'buyer' | 'maker' }) {
@@ -237,7 +238,7 @@ export function OrderCard({ order, as }: { order: Order; as: 'buyer' | 'maker' }
     <Card onPress={() => router.push(`/order/${order.id}`)} accessibilityLabel={`${title}, ${items}`}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt v="small" color={colors.inkMuted}>{t('orderNo', { no: order.no })}</Txt>
-        <StatusBadge status={order.status} />
+        <StatusBadge status={order.status} maker={as === 'maker'} />
       </Row>
       <View style={{ gap: 2 }}>
         <Txt v="h3" numberOfLines={1}>{title}</Txt>

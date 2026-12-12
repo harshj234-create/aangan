@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import { View } from 'react-native';
 import { Badge, Button, Card, Empty, Notice, Row, Screen, Txt } from '@/components/ui';
-import { canTakeOrders, useMe, useStore } from '@/data/store';
+import { canTakeOrders, orderBlock, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
 
@@ -18,12 +19,24 @@ export default function MakerRequests() {
 
   return (
     <Screen title={t('nearbyRequests')} back={false}>
-      {!ready && <Notice tone="coral" icon="shield" text={t('verifyNow')} />}
+      {!ready && orderBlock(myShop) === 'fssai' && (
+        <View style={{ gap: 8 }}>
+          <Notice tone="amber" icon="shield" text={t('fssaiBlocks')} />
+          <Button label={t('shopSettings')} small kind="secondary" onPress={() => router.push('/maker/settings')} style={{ alignSelf: 'flex-start' }} />
+        </View>
+      )}
+      {!ready && orderBlock(myShop) === 'verify' && (
+        <View style={{ gap: 8 }}>
+          <Notice tone="coral" icon="shield" text={t('verifyNow')} />
+          <Button label={t('verification')} small onPress={() => router.push('/maker/verify')} style={{ alignSelf: 'flex-start' }} />
+        </View>
+      )}
+      {!ready && orderBlock(myShop) === 'holiday' && <Notice tone="amber" icon="pause" text={t('holidayOn')} />}
       {!list.length && <Empty icon="bell" text={t('noNearbyRequests')} />}
       {list.map((r) => {
         const mine = r.quotes.find((q) => q.shopId === myShop.id);
         return (
-          <Card key={r.id} onPress={ready ? () => router.push(`/quote/${r.id}`) : undefined}>
+          <Card key={r.id}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Badge label={t(`cat_${r.category}` as Key)} tone={r.category === myShop.category ? 'teal' : 'grey'} />
               <Txt v="small" color={colors.inkMuted}>{ago(r.createdAt)}</Txt>

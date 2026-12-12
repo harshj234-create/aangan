@@ -156,6 +156,16 @@ export function canTakeOrders(shop: Shop) {
   return false;
 }
 
+/** Why a maker's shop can't take orders right now, so the app names the one thing to fix. */
+export function orderBlock(shop: Shop): 'suspended' | 'holiday' | 'verify' | 'fssai' | 'subscribe' | null {
+  if (shop.suspended) return 'suspended';
+  if (shop.holiday) return 'holiday';
+  if (shop.level !== 'verified') return 'verify';
+  if (sellsFood(shop) && !shop.fssai) return 'fssai';
+  if (!canTakeOrders(shop)) return 'subscribe';
+  return null;
+}
+
 export function ordersOn(s: State, shopId: string, date: string) {
   return Object.values(s.orders).filter((o) => o.shopId === shopId && o.date === date && ['placed', 'accepted', 'making', 'ready'].includes(o.status)).length;
 }
@@ -616,7 +626,7 @@ function useStoreValue() {
             id: shopId, ownerId: me, name: p.shopName || p.ownerName, ownerName: p.ownerName, story: p.story, area: p.area,
             km: 0, category: p.category, tint: tints[d.counter % tints.length], level: 'none', trusted: false, idChecked: false, bankChecked: false,
             days: [0, 1, 2, 3, 4, 5, 6], fromHour: 9, toHour: 20, capacity: 5, holiday: false, pickup: true, deliver: false,
-            radiusKm: 3, deliveryCharge: 40, followers: ['u_meera', 'u_ritu'], createdAt: Date.now(),
+            radiusKm: 3, deliveryCharge: 40, followers: [], createdAt: Date.now(),
           };
           const today = new Date();
           const r1 = uid('rq'), r2 = uid('rq');

@@ -1,3 +1,4 @@
+import { goBack } from '@/lib/nav';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -44,7 +45,7 @@ export default function ShopPage() {
           <ShopCover shop={shop} height={210 + insets.top} />
         </View>
         <Row style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, justifyContent: 'space-between' }}>
-          <RoundBtn icon="back" label={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+          <RoundBtn icon="back" label={t('back')} onPress={() => (router.canGoBack() ? goBack() : router.replace('/'))} />
           {!mine && <RoundBtn icon="flag" label={t('report')} onPress={() => router.push({ pathname: '/report', params: { type: 'shop', id: shop.id } })} />}
         </Row>
         <View style={{ position: 'absolute', left: space.lg + 4, bottom: -40, borderRadius: 48, borderWidth: 4, borderColor: colors.ivory }}>

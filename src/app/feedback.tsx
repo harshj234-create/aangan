@@ -1,3 +1,4 @@
+import { goBack } from '@/lib/nav';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Button, Field, Notice, Screen } from '@/components/ui';
@@ -12,7 +13,7 @@ export default function FeedbackScreen() {
   return (
     <Screen
       title={t('feedbackTitle')}
-      footer={sent ? <Button label={t('done')} onPress={() => router.back()} /> : <Button label={t('send')} disabled={!text.trim()} onPress={() => { actions.sendFeedback({ kind: 'app', text: text.trim() }); setSent(true); }} />}
+      footer={sent ? <Button label={t('done')} onPress={() => goBack()} /> : <Button label={t('send')} disabled={!text.trim()} onPress={() => { actions.sendFeedback({ kind: 'app', text: text.trim() }); setSent(true); }} />}
     >
       {sent ? <Notice tone="green" icon="check" text={t('feedbackThanks')} /> : <Field label={t('feedbackPh')} value={text} onChangeText={setText} multiline autoFocus hint={t('voiceTip')} />}
     </Screen>

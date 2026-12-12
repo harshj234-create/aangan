@@ -1,3 +1,4 @@
+import { goBack } from '@/lib/nav';
 import { router } from 'expo-router';
 import { memo, useState, type ReactNode } from 'react';
 import {
@@ -116,7 +117,7 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
     <View style={{ flex: 1, backgroundColor: bg }}>
       {title !== undefined && (back ? (
         <View style={[st.header, { paddingTop: insets.top + 8 }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={({ pressed }) => pressStyle(false, pressed, pressScale.back)} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? goBack() : router.replace('/'))} style={({ pressed }) => pressStyle(false, pressed, pressScale.back)} hitSlop={8}>
             <Glass interactive style={st.iconBtn}><Icon name="back" size={22} /></Glass>
           </Pressable>
           <Txt v="h3" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>

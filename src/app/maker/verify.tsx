@@ -41,7 +41,7 @@ export default function Verify() {
         <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('level1')}</Txt>{status(basicDone)}</Row>
         <Txt v="small" color={colors.inkMuted}>{t('level1Sub')}</Txt>
         <Row gap={8}><Icon name="check" size={18} color={colors.success} /><Txt v="small">{t('phoneChecked')}</Txt></Row>
-        <Row gap={12}>
+        <Row gap={12} style={{ alignItems: 'flex-start' }}>
           <PhotoBox label={t('selfie')} uri={selfie} onPick={async () => { const u = await pickPhoto(true); if (u) { setSelfie(u); setErr(''); } }} />
           <PhotoBox label={t('workspace')} uri={work} onPick={async () => { const u = await pickPhoto(false); if (u) { setWork(u); setErr(''); } }} />
         </Row>

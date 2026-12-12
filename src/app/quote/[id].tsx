@@ -1,3 +1,4 @@
+import { goBack } from '@/lib/nav';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -24,7 +25,7 @@ export default function SendQuote() {
     const p = parseInt(price.replace(/\D/g, ''), 10);
     if (!p || p > 100000) return setErr(t('errPrice'));
     actions.sendQuote(r.id, { price: p, note: note.trim(), readyBy: ready });
-    router.back();
+    goBack();
   };
 
   return (

@@ -5,7 +5,7 @@ import { Icon } from '@/components/Icon';
 import { Button, Chip, Field, Row, Screen, Txt } from '@/components/ui';
 import { isEmail, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
-import { safeNext } from '@/lib/nav';
+import { safeNext, goBack } from '@/lib/nav';
 import { isPincode, lookupPincode, type PinInfo } from '@/lib/pincode';
 import { colors } from '@/theme';
 
@@ -75,7 +75,7 @@ export default function AboutYou() {
       addressParts: { house, building, street, area, city: city.trim(), state: state.trim(), pincode },
     });
     if (isNew) router.replace(safeNext(next) as never);
-    else router.back();
+    else goBack();
   };
 
   return (
