@@ -146,7 +146,7 @@ export default function BuyerHome() {
 
         <View style={{ paddingHorizontal: space.lg, paddingTop: 24, gap: 14 }}>
           <Txt v="h2">{t('makersNearYou')}</Txt>
-          {shops.length ? shops.map((s) => <MakerFeedCard key={s.id} shop={s} />) : <Empty text={t('noResults')} />}
+          {shops.length ? shops.map((s) => <MakerFeedCard key={s.id} shop={s} />) : <Empty text={q.trim() || cat !== 'all' ? t('noResults') : t('noMakersYet')} />}
         </View>
 
         <View style={{ marginHorizontal: space.lg, marginTop: 24, padding: 20, borderRadius: radius.lg, backgroundColor: colors.panel, gap: 8 }}>

@@ -170,6 +170,15 @@ async function main() {
   await allowed('Anita replies to the review', 'anita', `update public.reviews set reply = 'Sorry, call 9811100002', stars = 5 where order_id = '${o2?.id}' returning id`);
   const rv = await one(`select stars, reply from public.reviews where order_id = $1`, [o2?.id]);
   check('maker reply cannot change stars, number hidden', rv?.stars === 2 && !rv?.reply?.includes('98111'), JSON.stringify(rv));
+  // 008: others see a buyer review only once published (maker rated too, or 7 days passed).
+  await as('riya');
+  check('a fresh review is not public yet', (await q(`select id from public.reviews where order_id = '${o2?.id}' and by = 'buyer'`)).rows.length === 0);
+  await one(`update public.reviews set at = now() - interval '8 days' where order_id = $1`, [o2?.id]);
+  await as('riya');
+  check('after 7 days other buyers can read it', (await q(`select stars from public.reviews where order_id = '${o2?.id}' and by = 'buyer'`)).rows.length === 1);
+  await q(`reset role`); await q(`set role anon`);
+  check('signed-out visitors can read published reviews', (await q(`select stars from public.reviews where order_id = '${o2?.id}' and by = 'buyer'`)).rows.length === 1);
+  check('signed-out visitors cannot read maker reviews of buyers', (await q(`select id from public.reviews where by = 'maker'`)).rows.length === 0);
   await refused('message flood stopped', 'vikram',
     `do $$ begin for i in 1..40 loop insert into public.messages (thread, from_id, text) values ('ask:${S.anita}:' || auth.uid(), auth.uid(), 'spam ' || i); end loop; end $$`,
     `select count(*) <= 30 as ok from public.messages where from_id = '${U.vikram}'`);

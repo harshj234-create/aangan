@@ -16,6 +16,7 @@ import {
   staffResolveReport,
   staffUpdateShop,
   bootstrapAfterOtp,
+  hydratePublic,
   createShopOnline,
   fetchMyBulk,
   placeOrderOnline,
@@ -367,9 +368,17 @@ function useStoreValue() {
             // Fall through to a signed-out start below.
           }
         }
-        // Live app, not signed in: never show the demo makers or a saved demo user.
+        // Live app, not signed in: never show the demo makers or a saved demo user,
+        // but do show the real shops so visitors can browse before signing up.
         const empty = { users: {}, shops: {}, products: {}, orders: {}, requests: {}, messages: [], reviews: [], reports: [], feedback: [] };
         setState({ ...next, ...empty, bulkEnquiries: [], societies: [], session: { ...next.session, userId: undefined }, online: true });
+        void hydratePublic().then((pub) => {
+          if (!pub) return;
+          mutate((d) => {
+            if (d.session.userId) return; // signed in meanwhile; the full load wins
+            d.shops = pub.shops; d.products = pub.products; d.reviews = pub.reviews; d.societies = pub._societies;
+          });
+        }).catch(() => {});
         return;
       }
 
@@ -593,7 +602,14 @@ function useStoreValue() {
       },
       signOut: () => {
         void signOutOnline();
-        mutate((d) => { d.session.userId = undefined; });
+        mutate((d) => {
+          d.session.userId = undefined;
+          if (!d.online) return;
+          // Live app: drop the last person's private data from this phone. Shops and public reviews stay.
+          d.users = {}; d.orders = {}; d.requests = {}; d.messages = []; d.bulkEnquiries = []; d.reports = []; d.feedback = [];
+          d.reviews = d.reviews.filter((r) => r.by === 'buyer');
+          d.session.mode = 'buyer';
+        });
       },
       resetDemo: () => {
         const keep = langRef.current;

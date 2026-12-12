@@ -193,6 +193,34 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
   };
 }
 
+/** What a signed-out visitor may see: shops, products, published reviews and societies. Nothing personal. */
+export async function hydratePublic(): Promise<Pick<HydratedSnap, 'shops' | 'products' | 'reviews' | '_societies'> | null> {
+  const client = db();
+  const [{ data: shops, error }, { data: products }, { data: reviews }, { data: follows }, { data: societies }] = await Promise.all([
+    client.from('shops').select('*'),
+    client.from('products').select('*'),
+    client.from('reviews').select('*').eq('by', 'buyer'),
+    client.from('follows').select('shop_id, user_id'),
+    client.from('societies').select('*'),
+  ]);
+  if (error) return null;
+  const followersByShop: Record<string, string[]> = {};
+  for (const f of follows || []) (followersByShop[f.shop_id] ||= []).push(f.user_id);
+  const shopMap: Record<string, Shop> = {};
+  for (const s of (shops || []) as ShopRow[]) shopMap[s.id] = mapShop(s, followersByShop[s.id] || [], false);
+  const productMap: Record<string, Product> = {};
+  for (const p of (products || []) as ProductRow[]) productMap[p.id] = mapProduct(p);
+  return {
+    shops: shopMap,
+    products: productMap,
+    reviews: ((reviews || []) as ReviewRow[]).map(mapReview),
+    _societies: ((societies || []) as SocietyRow[]).map((s) => ({
+      id: s.id, name: s.name, cluster: s.cluster, towers: s.towers || '', members: s.members || 0,
+      ambassador: s.ambassador || undefined, featuredShopIds: s.featured_shop_ids || [],
+    })),
+  };
+}
+
 export async function upsertProfile(patch: {
   name?: string; area?: string; address?: string; email?: string; pincode?: string; addressParts?: unknown; cluster?: string; lang?: Lang; isMaker?: boolean;
 }) {
