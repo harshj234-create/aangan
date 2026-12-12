@@ -49,7 +49,7 @@ export default function AboutYou() {
       if (latest.current !== p) return;
       setLooking(false);
       setPin(info);
-      if (!info || (!info.city && !info.places.length)) return setErr((e) => ({ ...e, pincode: t('errPincodeUnknown') }));
+      if (!info || (!info.city && !info.state && !info.places.length)) return setErr((e) => ({ ...e, pincode: t('errPincodeUnknown') }));
       if (info.area) setArea((cur) => cur || info.area!);
       if (info.city) setCity(info.city);
       if (info.state) setStateName(info.state);
