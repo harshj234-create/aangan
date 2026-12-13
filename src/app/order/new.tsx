@@ -7,6 +7,7 @@ import { Button, Card, Chip, Divider, NotFound, Field, Notice, Row, Screen, Thum
 import { addDays, dayKey, openOn, useMe, useStore } from '@/data/store';
 import type { Order } from '@/data/types';
 import { useT } from '@/i18n';
+import { buzz } from '@/lib/haptics';
 import { colors } from '@/theme';
 
 export default function NewOrder() {
@@ -23,6 +24,7 @@ export default function NewOrder() {
   const [slot, setSlot] = useState<Order['slot']>('evening');
   const [mode, setMode] = useState<Order['mode']>(state.shops[params.shopId]?.pickup === false ? 'delivery' : 'pickup');
   const [busy, setBusy] = useState(false);
+  const [placed, setPlaced] = useState(false);
   const [address, setAddress] = useState(me?.address ?? '');
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
@@ -55,7 +57,10 @@ export default function NewOrder() {
       });
     if (!id) return setErr(t('notSellingYet'));
     setBusy(true);
-    router.replace(`/order/${id}`);
+    // Show the tick for a beat so people see it went through, then open the order.
+    setPlaced(true);
+    buzz('success');
+    setTimeout(() => router.replace(`/order/${id}`), 700);
   };
 
   return (
@@ -64,7 +69,7 @@ export default function NewOrder() {
       footer={
         <>
           {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
-          <Button label={`${t('placeOrder')} · ${money(sum + fee)}`} onPress={place} disabled={busy} />
+          <Button label={placed ? t('orderPlaced') : `${t('placeOrder')} · ${money(sum + fee)}`} onPress={place} busy={busy} done={placed} />
         </>
       }
     >

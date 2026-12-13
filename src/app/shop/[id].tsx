@@ -1,4 +1,5 @@
 import { goBack } from '@/lib/nav';
+import { buzz } from '@/lib/haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -74,7 +75,7 @@ export default function ShopPage() {
         {!!L(shop.story) && <Txt v="body" style={{ marginTop: 4 }}>{L(shop.story)}</Txt>}
         {!mine && (
           <Row gap={10} style={{ marginTop: 6 }}>
-            <Button label={following ? t('following') : t('follow')} kind={following ? 'secondary' : 'primary'} small icon={following ? 'check' : 'heart'} onPress={() => (me ? actions.toggleFollow(shop.id) : signIn())} style={{ flex: 1 }} />
+            <Button label={following ? t('following') : t('follow')} kind={following ? 'secondary' : 'primary'} small icon={following ? 'check' : 'heart'} pop={following} onPress={() => { if (!me) return signIn(); if (!following) buzz('tap'); actions.toggleFollow(shop.id); }} style={{ flex: 1 }} />
             <Button label={t('askQuestion')} kind="secondary" small icon="chat" onPress={() => (me ? router.push(`/chat/${encodeURIComponent(threadIdFor(shop.id, me.id))}`) : signIn())} style={{ flex: 1 }} />
           </Row>
         )}

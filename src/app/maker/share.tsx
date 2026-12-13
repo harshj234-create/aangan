@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { buzz } from '@/lib/haptics';
 import { useState } from 'react';
 import { Linking, Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -28,7 +29,7 @@ export default function ShareShop() {
       </Card>
       <Notice text={t('qrNote')} icon="qr" />
       <Button label={t('shareWhatsApp')} icon="share" onPress={() => Linking.openURL('https://wa.me/?text=' + encodeURIComponent(msg)).catch(() => Share.share({ message: msg }))} />
-      <Button label={copied ? t('copied') : t('copyLink')} kind="secondary" icon={copied ? 'check' : 'share'} onPress={async () => { await Clipboard.setStringAsync(link); setCopied(true); }} />
+      <Button label={copied ? t('copied') : t('copyLink')} kind="secondary" icon={copied ? 'check' : 'share'} onPress={async () => { await Clipboard.setStringAsync(link); setCopied(true); buzz('tap'); setTimeout(() => setCopied(false), 2000); }} />
     </Screen>
   );
 }

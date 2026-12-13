@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Icon } from '@/components/Icon';
-import { Button, Field, Notice, Screen, Txt } from '@/components/ui';
+import { Button, Field, Notice, Screen, Shake, Txt } from '@/components/ui';
+import { buzz } from '@/lib/haptics';
 import { allowDemoAuth } from '@/config/launch';
 import { CONSENT_VERSION, useStore } from '@/data/store';
 import { sendOtp, verifyOtp } from '@/data/supabase';
@@ -26,6 +27,7 @@ export default function SignIn() {
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [misses, setMisses] = useState(0);
   const [wait, setWait] = useState(0);
   const [consent, setConsent] = useState(state.session.consentVersion === CONSENT_VERSION);
 
@@ -69,6 +71,8 @@ export default function SignIn() {
     setBusy(false);
     if (!ok) {
       setCode('');
+      setMisses((m) => m + 1);
+      buzz('error');
       return setErr(t('errCode'));
     }
     router.replace(safeNext(next) as never);
@@ -82,9 +86,12 @@ export default function SignIn() {
   };
 
   if (step === 'code') {
+    const left = 6 - code.length;
     const codeFields = (
       <>
-        <Field label={t('code')} value={code} onChangeText={onCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} error={err} autoFocus style={[{ fontSize: 24, letterSpacing: 8 }, box]} />
+        <Shake on={misses}>
+          <Field label={t('code')} value={code} onChangeText={onCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} error={err} hint={left > 0 && code.length > 0 ? (left === 1 ? t('codeLeftOne') : t('codeLeft', { n: left })) : undefined} autoFocus style={[{ fontSize: 24, letterSpacing: 8 }, box]} />
+        </Shake>
         {!!info && <Notice text={info} />}
         {allowDemoAuth && <Notice text={t('demoCode')} tone="amber" />}
       </>
@@ -135,6 +142,7 @@ export default function SignIn() {
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: consent }}
+        aria-checked={consent}
         onPress={() => { setConsent((c) => !c); setErr(''); }}
         hitSlop={8}
         style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', minHeight: 44 }}
@@ -142,7 +150,6 @@ export default function SignIn() {
         <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: consent ? colors.emerald : colors.fieldLine, backgroundColor: consent ? colors.emerald : colors.ivory, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
           {consent && <Icon name="check" size={16} color={colors.ivory} strokeWidth={2.5} />}
         </View>
-        aria-checked={consent}
         <Text allowFontScaling style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: fonts.body, color: colors.inkMuted }}>
           {t('consentPrefix')}{' '}
           <Text style={{ fontFamily: fonts.bodyBold, color: colors.emerald }} onPress={() => router.push('/legal/privacy')}>{t('privacyPolicy')}</Text>

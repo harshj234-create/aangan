@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { buzz } from '@/lib/haptics';
 import * as Clipboard from 'expo-clipboard';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { OrderTimeline } from '@/components/OrderTimeline';
@@ -185,7 +186,7 @@ export default function OrderDetail() {
                   <Txt v="body">{t('upiOnComputer', { amt: o.total })}</Txt>
                   <Row gap={10}>
                     <Txt v="bodyBold" style={{ flex: 1, userSelect: 'text' } as object}>{shop.upiVpa}</Txt>
-                    <Button label={upiCopied ? t('upiCopied') : t('copyUpi')} small kind="secondary" icon={upiCopied ? 'check' : undefined} onPress={() => { void Clipboard.setStringAsync(shop.upiVpa!); setUpiCopied(true); }} />
+                    <Button label={upiCopied ? t('upiCopied') : t('copyUpi')} small kind="secondary" icon={upiCopied ? 'check' : undefined} onPress={() => { void Clipboard.setStringAsync(shop.upiVpa!); setUpiCopied(true); buzz('tap'); setTimeout(() => setUpiCopied(false), 2000); }} />
                   </Row>
                 </View>
               ) : (

@@ -1,6 +1,6 @@
 import { goBack } from '@/lib/nav';
 import { router } from 'expo-router';
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Platform,
   ActivityIndicator,
@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLang } from '@/data/store';
 import { useT } from '@/i18n';
 import { pressScale, pressStyle, useReduceMotion } from '@/lib/motion';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { COLUMN, useWide } from '@/lib/wide';
 import { colors, fonts, hiLine, radius, shadowCard, shadowElevated, space } from '@/theme';
 import { CourtyardWatermark } from './CourtyardWatermark';
@@ -163,7 +164,41 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
   );
 }
 
-export function Button({ label, onPress, kind = 'primary', icon, disabled, small, busy, style }: { label: string; onPress?: () => void; kind?: 'primary' | 'coral' | 'secondary' | 'ghost' | 'danger' | 'link'; icon?: IconName; disabled?: boolean; small?: boolean; busy?: boolean; style?: StyleProp<ViewStyle> }) {
+/** Runs `play` each time `on` changes after the first render (not on mount). */
+function useOnChange(on: unknown, play: () => void) {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    play();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
+}
+
+/** Small spring "pop" whenever `on` changes: hearts, ticks. Still under Reduce Motion. */
+export function Pop({ on, children }: { on: unknown; children: ReactNode }) {
+  const reduce = useReduceMotion();
+  const s = useSharedValue(1);
+  useOnChange(on, () => {
+    if (!reduce) s.value = withSequence(withTiming(1.35, { duration: 110 }), withSpring(1, { damping: 8, stiffness: 260 }));
+  });
+  const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  return <Animated.View style={a}>{children}</Animated.View>;
+}
+
+/** Side-to-side shake whenever `on` changes (wrong code, bad input). Still under Reduce Motion. */
+export function Shake({ on, children, style }: { on: unknown; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const reduce = useReduceMotion();
+  const x = useSharedValue(0);
+  useOnChange(on, () => {
+    if (!on || reduce) return;
+    const d = { duration: 50 };
+    x.value = withSequence(withTiming(-10, d), withTiming(10, d), withTiming(-8, d), withTiming(8, d), withTiming(-4, d), withTiming(0, d));
+  });
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  return <Animated.View style={[a, style]}>{children}</Animated.View>;
+}
+
+export function Button({ label, onPress, kind = 'primary', icon, disabled, small, busy, done, pop, style }: { label: string; onPress?: () => void; kind?: 'primary' | 'coral' | 'secondary' | 'ghost' | 'danger' | 'link'; icon?: IconName; disabled?: boolean; small?: boolean; busy?: boolean; /** Finished: shows a tick that pops in. */ done?: boolean; /** Pops the icon when this value changes. */ pop?: unknown; style?: StyleProp<ViewStyle> }) {
   const reduce = useReduceMotion();
   if (kind === 'link') {
     return <TextLink label={label} onPress={disabled || busy ? undefined : onPress} style={style} />;
@@ -174,8 +209,8 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, small
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-      onPress={disabled || busy ? undefined : onPress}
+      accessibilityState={{ disabled: !!disabled, busy: !!busy }}
+      onPress={disabled || busy || done ? undefined : onPress}
       style={({ pressed }) => [
         {
           minHeight: small ? 44 : 52,
@@ -192,13 +227,13 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, small
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          opacity: disabled ? 0.4 : 1,
+          opacity: disabled && !done ? 0.4 : 1,
           ...pressStyle(reduce, pressed, pressScale.button),
         },
         style,
       ]}
     >
-      {busy ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={20} color={fg} /> : null}
+      {busy && !done ? <ActivityIndicator color={fg} /> : done || icon ? <Pop on={`${done}${String(pop)}`}><Icon name={done ? 'check' : icon!} size={20} color={fg} /></Pop> : null}
       <Txt v={small ? 'smallBold' : 'bodyBold'} color={fg} style={!small ? { fontSize: 16, lineHeight: 22 } : undefined}>{label}</Txt>
     </Pressable>
   );
