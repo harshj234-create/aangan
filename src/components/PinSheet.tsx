@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Chip, Field, Row, Sheet, Txt } from '@/components/ui';
 import { useLang, useStore } from '@/data/store';
@@ -27,12 +27,20 @@ export function pinLabel(pin: string | undefined, lang: 'en' | 'hi', fallback: s
 
 /** Buyer types a PIN code; makers near it (same state, closest first) load. Replaces the four fixed areas. */
 export function PinSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  return (
+    <Sheet visible={visible} onClose={onClose} title={useT().t('pinTitle')}>
+      {visible ? <PinForm onClose={onClose} /> : null}
+    </Sheet>
+  );
+}
+
+/** Mounted fresh each time the sheet opens, so it starts from the saved PIN code. */
+function PinForm({ onClose }: { onClose: () => void }) {
   const { state, actions } = useStore();
   const { lang } = useLang();
   const { t } = useT();
   const [pin, setPin] = useState(state.session.pincode || '');
   const [err, setErr] = useState('');
-  useEffect(() => { if (visible) { setPin(state.session.pincode || ''); setErr(''); } }, [visible, state.session.pincode]);
 
   const ready = isPincode(pin);
   const place = ready ? placeOf(pin) : undefined;
@@ -44,7 +52,6 @@ export function PinSheet({ visible, onClose }: { visible: boolean; onClose: () =
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('pinTitle')}>
       <View style={{ gap: 14 }}>
         <Txt v="body" color={colors.inkMuted}>{t('pinSub')}</Txt>
         <Field
@@ -74,6 +81,5 @@ export function PinSheet({ visible, onClose }: { visible: boolean; onClose: () =
           ))}
         </Row>
       </View>
-    </Sheet>
   );
 }
