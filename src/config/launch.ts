@@ -20,10 +20,10 @@ export const allowDemoAuth = __DEV__ && !isOnline;
 export const plansEnabled = false;
 
 /**
- * Require an active maker subscription before taking orders.
- * While plans are disabled, this stays off so online makers are not soft-locked.
+ * Listing is free with no commission, ever (Dec 2026 decision). Pro is optional, so a maker
+ * never needs a plan to take orders.
  */
-export const requireMakerSubscription = plansEnabled && (isProdBuild || isOnline);
+export const requireMakerSubscription = false;
 
 /** GST: unregistered makers stay in UP. No Gurugram. */
 export const LAUNCH_AREAS = [
