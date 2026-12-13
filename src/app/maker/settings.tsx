@@ -8,6 +8,7 @@ import { sellsFood, tx, useMe, useStore } from '@/data/store';
 import type { Shop } from '@/data/types';
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
+import { isPincode } from '@/lib/pincode';
 
 export default function ShopSettings() {
   const { myShop } = useMe();
@@ -33,12 +34,14 @@ function ShopSettingsForm({ shop: s }: { shop: Shop }) {
   const [charge, setCharge] = useState(String(s.deliveryCharge));
   const [fssai, setFssai] = useState(s.fssai ?? '');
   const [upiVpa, setUpiVpa] = useState(s.upiVpa ?? '');
+  const [pin, setPin] = useState(s.pincode ?? '');
   const dayNames = t('dayNames').split(',');
 
   const save = () => {
     actions.updateShop({
       name: name.trim() || s.name, story: story.trim(), photo, days: days.length ? days : s.days, fromHour: from, toHour: Math.max(to, from + 1), capacity: cap,
       holiday, pickup: pickup || !deliver, pickupAddress: pickupAddress.trim() || undefined, deliver, radiusKm, deliveryCharge: parseInt(charge, 10) || 0, fssai: fssai.trim() || undefined, upiVpa: upiVpa.trim() || undefined,
+      ...(isPincode(pin) ? { pincode: pin } : {}),
     });
     goBack();
   };
@@ -52,6 +55,7 @@ function ShopSettingsForm({ shop: s }: { shop: Shop }) {
         </Row>
         <Field label={t('shopName')} value={name} onChangeText={setName} />
         <Field label={t('story')} value={story} onChangeText={setStory} placeholder={t('storyPh')} />
+        <Field label={t('shopPin')} value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, '').slice(0, 6))} placeholder={t('pinPh')} keyboardType="number-pad" inputMode="numeric" maxLength={6} autoComplete="postal-code" hint={t('shopPinHint')} error={pin && !isPincode(pin) ? t('pinBad') : undefined} />
       </Card>
 
       <Card>

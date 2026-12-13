@@ -7,6 +7,7 @@ import { CATS } from '@/data/cats';
 import { FOOD, useMe, useStore } from '@/data/store';
 import type { CategoryId } from '@/data/types';
 import { useT, type Key } from '@/i18n';
+import { isPincode, placeOf } from '@/lib/pincode';
 import { colors } from '@/theme';
 
 export default function MakerSetup() {
@@ -16,6 +17,7 @@ export default function MakerSetup() {
   const [shopName, setShopName] = useState('');
   const [ownerName, setOwnerName] = useState(me?.name ?? '');
   const [area, setArea] = useState(me?.area ?? '');
+  const [pin, setPin] = useState(me?.pincode ?? '');
   const [cat, setCat] = useState<CategoryId>('cakes');
   const [story, setStory] = useState('');
   const [rules, setRules] = useState([false, false, false]);
@@ -27,10 +29,11 @@ export default function MakerSetup() {
     const e: Record<string, string> = {};
     if (!ownerName.trim()) e.owner = t('errName');
     if (!area.trim()) e.area = t('errArea');
+    if (!isPincode(pin)) e.pin = t('pinBad');
     if (!rules.every(Boolean)) e.rule = t('errRule');
     setErr(e);
     if (Object.keys(e).length) return;
-    actions.createShop({ shopName: shopName.trim(), ownerName: ownerName.trim(), area: area.trim(), category: cat, story: story.trim() });
+    actions.createShop({ shopName: shopName.trim(), ownerName: ownerName.trim(), area: area.trim(), category: cat, story: story.trim(), pincode: pin, city: placeOf(pin) });
     actions.setMode('maker');
     router.replace('/maker/verify?first=1');
   };
@@ -41,6 +44,7 @@ export default function MakerSetup() {
       <Field label={t('ownerName')} value={ownerName} onChangeText={setOwnerName} error={err.owner} autoComplete="name" />
       <Field label={`${t('shopName')} (${t('optional')})`} value={shopName} onChangeText={setShopName} placeholder={t('shopNamePh')} />
       <Field label={t('yourArea')} value={area} onChangeText={setArea} placeholder={t('areaPh')} error={err.area} />
+      <Field label={t('shopPin')} value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, '').slice(0, 6))} placeholder={t('pinPh')} keyboardType="number-pad" inputMode="numeric" maxLength={6} autoComplete="postal-code" textContentType="postalCode" hint={t('shopPinHint')} error={err.pin} />
       <View style={{ gap: 10 }}>
         <Txt v="smallBold">{t('whatMake')}</Txt>
         <Row gap={8} wrap>{CATS.map((c) => <Chip key={c} label={t(`cat_${c}` as Key)} selected={cat === c} onPress={() => setCat(c)} />)}</Row>

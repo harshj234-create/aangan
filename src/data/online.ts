@@ -33,6 +33,46 @@ function db() {
   return supabase;
 }
 
+/**
+ * Shops a person needs (012): the ones near their PIN code (same state, closest first), plus any shop they
+ * own, ordered from or follow. Products only for those shops. Without a PIN code: the newest shops.
+ * Keeps each load small, instead of reading every shop in the country.
+ */
+async function shopsFor(pin: string | undefined | null, alsoIds: string[] = [], ownerId?: string) {
+  const client = db();
+  const near = pin && /^[1-9]\d{5}$/.test(pin)
+    ? await client.rpc('shops_near', { p_pin: pin, p_limit: 120 })
+    : await client.from('shops').select('*').eq('suspended', false).order('created_at', { ascending: false }).limit(60);
+  const rows = ((near.data || []) as ShopRow[]).slice();
+  const have = new Set(rows.map((r) => r.id));
+  const [{ data: own }, extra] = await Promise.all([
+    ownerId ? client.from('shops').select('*').eq('owner_id', ownerId) : Promise.resolve({ data: [] as ShopRow[] }),
+    (async () => {
+      const missing = [...new Set(alsoIds)].filter((id) => id && !have.has(id)).slice(0, 200);
+      return missing.length ? (await client.from('shops').select('*').in('id', missing)).data || [] : [];
+    })(),
+  ]);
+  for (const r of [...((own || []) as ShopRow[]), ...(extra as ShopRow[])]) if (!have.has(r.id)) { have.add(r.id); rows.push(r); }
+  const ids = [...have];
+  const products = ids.length ? await allRows('products', '*', (q) => q.in('shop_id', ids)) : { data: [], error: null };
+  return { shops: rows, products: (products.data || []) as ProductRow[], error: near.error };
+}
+
+/** Shops near a new PIN code, for when a buyer changes where they are. */
+export async function loadShopsNear(pin: string) {
+  if (!isOnline || !supabase) return null;
+  const { data: follows } = await supabase.from('follows').select('shop_id, user_id');
+  const r = await shopsFor(pin);
+  if (r.error) return null;
+  const followersByShop: Record<string, string[]> = {};
+  for (const f of follows || []) (followersByShop[f.shop_id] ||= []).push(f.user_id);
+  const shops: Record<string, Shop> = {};
+  for (const s of r.shops) shops[s.id] = mapShop(s, followersByShop[s.id] || [], false);
+  const products: Record<string, Product> = {};
+  for (const p of r.products) products[p.id] = mapProduct(p);
+  return { shops, products };
+}
+
 /** The server sends at most 1,000 rows per request, so read whole tables page by page. */
 async function allRows(table: string, columns = '*', filter?: (q: any) => any): Promise<{ data: any[] | null; error: unknown }> {
   const PAGE = 1000;
@@ -101,8 +141,6 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
   const client = db();
   const [
     { data: profiles },
-    { data: shops },
-    { data: products },
     { data: orders },
     { data: events },
     { data: requests },
@@ -117,8 +155,6 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
   ] = await Promise.all([
     // Others' names only; phone numbers stay private (005).
     allRows('people'),
-    allRows('shops'),
-    allRows('products'),
     client.from('orders').select('*').order('created_at', { ascending: false }).limit(200),
     client.from('order_events').select('*').order('at', { ascending: true }),
     client.from('requests').select('*').order('created_at', { ascending: false }).limit(100),
@@ -131,6 +167,12 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
     client.from('societies').select('*'),
     client.from('profiles').select('*').eq('id', userId).maybeSingle(),
   ]);
+  // Shops near me, plus the ones I own, ordered from or follow (012).
+  const myPin = (meProfile as ProfileRow | null)?.pincode;
+  const { shops, products } = await shopsFor(myPin, [
+    ...((orders || []) as OrderRow[]).map((o) => o.shop_id),
+    ...(follows || []).filter((f) => f.user_id === userId).map((f) => f.shop_id),
+  ], userId);
   // Private shop details (011): my own shop's, and the pickup address + UPI ID of shops that accepted my orders.
   const [{ data: mine }, { data: contacts }] = await Promise.all([
     client.from('shop_private').select('*'),
@@ -204,6 +246,7 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
       lang: asLang(me?.lang) || lang,
       introSeen: true,
       cluster,
+      pincode: myPin || undefined,
       consentVersion: me?.consent_version || CONSENT_VERSION,
       consentAt: me?.consent_at ? Date.parse(me.consent_at) : Date.now(),
     },
@@ -220,11 +263,10 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
 }
 
 /** What a signed-out visitor may see: shops, products, published reviews and societies. Nothing personal. */
-export async function hydratePublic(): Promise<Pick<HydratedSnap, 'shops' | 'products' | 'reviews' | '_societies'> | null> {
+export async function hydratePublic(pin?: string): Promise<Pick<HydratedSnap, 'shops' | 'products' | 'reviews' | '_societies'> | null> {
   const client = db();
-  const [{ data: shops, error }, { data: products }, { data: reviews }, { data: follows }, { data: societies }] = await Promise.all([
-    allRows('shops'),
-    allRows('products'),
+  const [{ shops, products, error }, { data: reviews }, { data: follows }, { data: societies }] = await Promise.all([
+    shopsFor(pin),
     allRows('reviews', '*', (q) => q.eq('by', 'buyer')),
     allRows('follows', 'shop_id, user_id'),
     client.from('societies').select('*'),
@@ -267,7 +309,7 @@ export async function upsertProfile(patch: {
 }
 
 export async function createShopOnline(p: {
-  shopName: string; ownerName: string; area: string; category: CategoryId; story: string;
+  shopName: string; ownerName: string; area: string; category: CategoryId; story: string; pincode?: string; city?: string;
 }): Promise<Shop | null> {
   if (!isOnline || !supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
@@ -280,6 +322,8 @@ export async function createShopOnline(p: {
     area: p.area,
     category: p.category,
     story: p.story,
+    pincode: p.pincode,
+    city: p.city,
   })).select('*').single();
   if (error || !data) return null;
   return mapShop(data as ShopRow);
@@ -292,6 +336,8 @@ export async function updateShopOnline(shopId: string, patch: Partial<Shop>) {
   if (patch.ownerName != null) row.owner_name = typeof patch.ownerName === 'string' ? patch.ownerName : patch.ownerName.en;
   if (patch.story != null) row.story = typeof patch.story === 'string' ? patch.story : patch.story.en;
   if (patch.area != null) row.area = typeof patch.area === 'string' ? patch.area : patch.area.en;
+  if (patch.pincode != null) row.pincode = patch.pincode;
+  if (patch.city != null) row.city = patch.city;
   const priv: Record<string, unknown> = {};
   if (patch.pickupAddress !== undefined) priv.pickup_address = patch.pickupAddress ?? null;
   if (patch.category != null) row.category = patch.category;

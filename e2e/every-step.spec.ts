@@ -92,15 +92,17 @@ test('buyer: ask for something special, get prices, accept one', async ({ page }
   await expect(page.getByText(/accepted your order/)).toBeVisible(); // a price you accept is already agreed
 });
 
-test('profile: pincode outside launch areas, wrong pincode, editing later', async ({ page }) => {
+test('profile: pincode outside Delhi NCR and UP, wrong pincode, editing later', async ({ page }) => {
   await page.goto('/sign-in');
   await page.getByPlaceholder('98765 43210').fill('9811122204');
   await page.getByRole('checkbox').click();
   await page.getByText('Send code').click();
   await page.getByRole('textbox').last().fill('123456');
   await page.getByLabel('Pincode').fill('110001');
-  await expect(page.getByText('Aangan isn’t live here yet. You can still look around.')).toBeVisible();
+  await expect(page.getByText('Aangan is live in your area.')).toBeVisible(); // Delhi NCR and UP are live
   await expect(page.getByLabel('City')).toHaveValue(/Delhi/);
+  await page.getByLabel('Pincode').fill('400001');
+  await expect(page.getByText('Aangan isn’t live here yet. You can still look around.')).toBeVisible();
   await page.getByLabel('Pincode').fill('20101');
   await page.getByLabel('Full name').fill('Rohan Gupta');
   await page.getByLabel('Flat or house number').fill('12');
@@ -254,4 +256,23 @@ test('buyer: every order has a branded bill with a thank-you and tell-a-friend m
   await expect(page.getByText('Thank you for choosing Aangan!')).toBeVisible();
   await expect(page.getByText('Tell a friend about Aangan').last()).toBeVisible();
   await expect(page.getByText('Download bill').last()).toBeVisible();
+});
+
+test('buyer: find makers by PIN code, nearest first, same state only', async ({ page }) => {
+  await page.goto('/buy');
+  await page.getByRole('button', { name: /Your neighbourhood/ }).first().click();
+  await page.getByPlaceholder('6-digit PIN code, e.g. 201014').fill('2010');
+  await page.getByPlaceholder('6-digit PIN code, e.g. 201014').press('Enter');
+  await expect(page.getByText('A PIN code has 6 digits.')).toBeVisible();
+  await page.getByPlaceholder('6-digit PIN code, e.g. 201014').fill('201010');
+  await expect(page.getByText('Aangan is live in Ghaziabad.')).toBeVisible();
+  await page.getByRole('button', { name: 'Show makers near me' }).click();
+  const order = await page.evaluate(() => (window as any).__aangan.state().session.pincode);
+  expect(order).toBe('201010');
+  await expect(page.getByText('Ghaziabad · 201010').first()).toBeVisible();
+  // A Delhi PIN code: UP makers are not shown (unregistered makers sell within their own state).
+  await page.getByRole('button', { name: /Your neighbourhood/ }).first().click();
+  await page.getByPlaceholder('6-digit PIN code, e.g. 201014').fill('110092');
+  await page.getByRole('button', { name: 'Show makers near me' }).click();
+  await expect(page.getByText('No makers near 110092 yet.', { exact: false })).toBeVisible();
 });

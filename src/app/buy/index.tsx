@@ -5,13 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { MakerFeedCard } from '@/components/shop';
 import { Button, Chip, Empty, Field, Row, Sheet, Txt } from '@/components/ui';
-import { LAUNCH_AREAS } from '@/config/launch';
+import { PinSheet, pinLabel } from '@/components/PinSheet';
 import { canTakeOrders, shopRating, tx, useLang, useMe, useStore } from '@/data/store';
 import { CATS } from '@/data/cats';
 import type { CategoryId } from '@/data/types';
 import { useT, type Key } from '@/i18n';
 import { WebHome } from '@/components/web/WebHome';
 import { useWide } from '@/lib/wide';
+import { nearRank } from '@/lib/pincode';
 import { colors, fonts, radius, space } from '@/theme';
 
 const CAT_IDS = new Set<string>(CATS);
@@ -25,7 +26,7 @@ export default function BuyerHome() {
   const { t } = useT();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ cat?: string }>();
-  const cluster = state.session.cluster || me?.area || 'Indirapuram';
+  const pin = state.session.pincode;
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<CategoryId | 'all'>('all');
   const [checkin, setCheckin] = useState('');
@@ -40,7 +41,7 @@ export default function BuyerHome() {
     const term = q.trim().toLowerCase();
     return Object.values(state.shops)
       .filter((s) => s.ownerId !== me?.id && !s.suspended && s.level !== 'none')
-      .filter((s) => !state.session.cluster || tx(s.area, 'en') === state.session.cluster)
+      .filter((s) => !pin || nearRank(pin, s.pincode) < 9)
       .filter((s) => cat === 'all' || s.category === cat)
       .filter((s) => {
         if (!term) return true;
@@ -50,7 +51,8 @@ export default function BuyerHome() {
       })
       .map((s) => {
         const r = shopRating(state, s.id);
-        const score = (canTakeOrders(s) ? 10 : 0) + (r.count >= 5 ? r.avg : 4) - s.km * 0.3;
+        // Nearest first (same PIN, then sorting area, district, state); within that, open and well rated.
+        const score = (pin ? (3 - nearRank(pin, s.pincode)) * 100 : 0) + (canTakeOrders(s) ? 10 : 0) + (r.count >= 5 ? r.avg : 4) - s.km * 0.3;
         return { s, score };
       })
       .sort((a, b) => b.score - a.score)
@@ -61,9 +63,9 @@ export default function BuyerHome() {
   const myCompleted = Object.values(state.orders).filter((o) => o.buyerId === me?.id && o.status === 'completed').length;
   const showCheckin = myCompleted >= 3 && !state.session.checkinDone;
   const [picking, setPicking] = useState(false);
-  const areaLabel = (en: string) => (lang === 'hi' ? LAUNCH_AREAS.find((a) => a.en === en)?.hi ?? en : en);
+  const where = pinLabel(pin, lang, t('pinSet'));
 
-  if (wide) return <WebHome shops={shops} q={q} setQ={setQ} cat={cat} setCat={setCat} cluster={cluster} />;
+  if (wide) return <WebHome shops={shops} q={q} setQ={setQ} cat={cat} setCat={setCat} pin={pin} where={where} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ivory }}>
@@ -76,13 +78,13 @@ export default function BuyerHome() {
         <View style={{ paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${t('yourNeighbourhood')}: ${areaLabel(cluster)}`}
+            accessibilityLabel={`${t('yourNeighbourhood')}: ${where}`}
             onPress={() => setPicking(true)}
             hitSlop={8}
             style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1, flexShrink: 1 })}
           >
             <Icon name="pin" size={18} color={colors.emerald} />
-            <Txt v="bodyBold" color={colors.emerald} numberOfLines={1}>{areaLabel(cluster)}</Txt>
+            <Txt v="bodyBold" color={colors.emerald} numberOfLines={1}>{where}</Txt>
             <View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="chevron" size={16} color={colors.emerald} /></View>
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -156,7 +158,7 @@ export default function BuyerHome() {
             <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 14 } : { gap: 14 }}>
               {shops.map((s) => <View key={s.id} style={wide ? { width: '48.9%' } : null}><MakerFeedCard shop={s} /></View>)}
             </View>
-          ) : <Empty text={q.trim() || cat !== 'all' ? t('noResults') : t('noMakersYet')} />}
+          ) : <Empty text={q.trim() || cat !== 'all' ? t('noResults') : pin ? t('noneNearPin', { pin }) : t('noMakersYet')} />}
         </View>
 
         <View style={{ marginHorizontal: space.lg, marginTop: 24, padding: 20, borderRadius: radius.lg, backgroundColor: colors.panel, gap: 8 }}>
@@ -178,13 +180,7 @@ export default function BuyerHome() {
         </View>
       </ScrollView>
 
-      <Sheet visible={picking} onClose={() => setPicking(false)} title={t('yourNeighbourhood')}>
-        <Row gap={8} wrap>
-          {LAUNCH_AREAS.map((a) => (
-            <Chip key={a.en} label={lang === 'hi' ? a.hi : a.en} selected={cluster === a.en} onPress={() => { actions.setCluster(a.en); setPicking(false); }} />
-          ))}
-        </Row>
-      </Sheet>
+      <PinSheet visible={picking} onClose={() => setPicking(false)} />
     </View>
   );
 }

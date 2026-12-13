@@ -4,30 +4,30 @@ import { Image, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDim
 import { CAT_LOOK, CATS } from '@/data/cats';
 import { completedCount, shopRating, useLang, useStore } from '@/data/store';
 import type { CategoryId, Shop } from '@/data/types';
-import { LAUNCH_AREAS } from '@/config/launch';
+import { PinSheet } from '../PinSheet';
 import { useT, type Key } from '@/i18n';
 import { colors, fonts } from '@/theme';
 import { Icon, LogoMark } from '../Icon';
 import { CourtyardWatermark } from '../CourtyardWatermark';
-import { Chip, Row, Sheet, Txt } from '../ui';
+import { Chip, Row, Txt } from '../ui';
 import { Footer, PAGE } from './Footer';
 
 type Props = {
   shops: Shop[];
   q: string; setQ: (v: string) => void;
   cat: CategoryId | 'all'; setCat: (c: CategoryId | 'all') => void;
-  cluster: string;
+  pin?: string;
+  where: string;
 };
 
 /** Laptop home: a search-first header, categories, and a photo grid of makers. Same data as the phone home. */
-export function WebHome({ shops, q, setQ, cat, setCat, cluster }: Props) {
-  const { state, actions } = useStore();
+export function WebHome({ shops, q, setQ, cat, setCat, pin, where }: Props) {
+  const { state } = useStore();
   const { lang } = useLang();
   const { t } = useT();
   const { width } = useWindowDimensions();
   const [picking, setPicking] = useState(false);
   const cols = width >= 1180 ? 4 : 3;
-  const areaLabel = (en: string) => (lang === 'hi' ? LAUNCH_AREAS.find((a) => a.en === en)?.hi ?? en : en);
   const photos = Object.values(state.products).filter((p) => p.photo && state.shops[p.shopId]?.level !== 'none').slice(0, 3).map((p) => p.photo!);
 
   return (
@@ -43,12 +43,12 @@ export function WebHome({ shops, q, setQ, cat, setCat, cluster }: Props) {
             <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.panel, borderRadius: 16, padding: 6, marginTop: 10, maxWidth: 620, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${t('yourNeighbourhood')}: ${areaLabel(cluster)}`}
+                accessibilityLabel={`${t('yourNeighbourhood')}: ${where}`}
                 onPress={() => setPicking(true)}
                 style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: hovered ? colors.ivory2 : 'transparent' })}
               >
                 <Icon name="pin" size={18} color={colors.emerald} />
-                <Txt v="bodyBold" color={colors.emerald} numberOfLines={1}>{areaLabel(cluster)}</Txt>
+                <Txt v="bodyBold" color={colors.emerald} numberOfLines={1}>{where}</Txt>
                 <View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="chevron" size={14} color={colors.emerald} /></View>
               </Pressable>
               <View style={{ width: 1, height: 28, backgroundColor: colors.line, marginHorizontal: 6 }} />
@@ -92,7 +92,7 @@ export function WebHome({ shops, q, setQ, cat, setCat, cluster }: Props) {
       <View style={[PAGE, { paddingTop: 36, gap: 20 }]}>
         <Row style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Txt v="h1">{t('makersNearYou')}</Txt>
-          <Txt v="small" color={colors.inkMuted}>{areaLabel(cluster)} · {shops.length}</Txt>
+          <Txt v="small" color={colors.inkMuted}>{where} · {shops.length}</Txt>
         </Row>
         {shops.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -12 }}>
@@ -105,7 +105,7 @@ export function WebHome({ shops, q, setQ, cat, setCat, cluster }: Props) {
         ) : (
           <View style={{ paddingVertical: 64, alignItems: 'center', gap: 8 }}>
             <Icon name="search" size={28} color={colors.inkMuted} />
-            <Txt v="body" color={colors.inkMuted}>{q.trim() || cat !== 'all' ? t('noResults') : t('noMakersYet')}</Txt>
+            <Txt v="body" color={colors.inkMuted}>{q.trim() || cat !== 'all' ? t('noResults') : pin ? t('noneNearPin', { pin }) : t('noMakersYet')}</Txt>
           </View>
         )}
       </View>
@@ -133,13 +133,7 @@ export function WebHome({ shops, q, setQ, cat, setCat, cluster }: Props) {
 
       <Footer />
 
-      <Sheet visible={picking} onClose={() => setPicking(false)} title={t('yourNeighbourhood')}>
-        <Row gap={8} wrap>
-          {LAUNCH_AREAS.map((a) => (
-            <Chip key={a.en} label={lang === 'hi' ? a.hi : a.en} selected={cluster === a.en} onPress={() => { actions.setCluster(a.en); setPicking(false); }} />
-          ))}
-        </Row>
-      </Sheet>
+      <PinSheet visible={picking} onClose={() => setPicking(false)} />
     </ScrollView>
   );
 }

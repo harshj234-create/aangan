@@ -5,7 +5,8 @@ import { Button, Empty, Hero, Notice, Row, SectionTitle, Txt } from '@/component
 import { dayKey, sellsFood, tx, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
 import { plansEnabled } from '@/config/launch';
-import { AppHeader, nextLaunchArea } from '@/components/header';
+import { AppHeader } from '@/components/header';
+import { pinLabel } from '@/components/PinSheet';
 import { Footer, PAGE } from '@/components/web/Footer';
 import { useWide } from '@/lib/wide';
 import { colors, space } from '@/theme';
@@ -15,7 +16,7 @@ import { colors, space } from '@/theme';
 export default function MakerToday() {
   const { state, actions } = useStore();
   const { me, myShop } = useMe();
-  const { t, L, money } = useT();
+  const { t, L, money, lang } = useT();
   const wide = useWide();
   if (!myShop || !me) return null;
 
@@ -88,8 +89,8 @@ export default function MakerToday() {
       <Hero style={{ paddingBottom: 24, gap: 12 }}>
         <AppHeader
           onEmerald
-          cluster={state.session.cluster || tx(myShop.area, 'en')}
-          onClusterPress={() => actions.setCluster(nextLaunchArea(state.session.cluster || tx(myShop.area, 'en')).en)}
+          cluster={myShop.pincode ? pinLabel(myShop.pincode, lang, tx(myShop.area, 'en')) : tx(myShop.area, 'en')}
+          onClusterPress={() => router.push('/maker/settings')}
         />
         <View style={{ paddingHorizontal: space.lg, gap: 20 }}>
         <View style={{ gap: 8 }}>

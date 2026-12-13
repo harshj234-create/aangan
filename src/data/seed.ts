@@ -1,3 +1,4 @@
+import { AREA_PIN, placeOf } from '@/lib/pincode';
 import type { CategoryId, Order, Product, Review, Shop, State, User } from './types';
 
 // Sample makers, products and reviews so the app can be tried before real makers join.
@@ -123,6 +124,7 @@ export function buildSeed(now = Date.now()): Omit<State, 'session'> {
     shops[s.id] = {
       id: s.id, ownerId, name: { en: s.name[0], hi: s.name[1] }, ownerName: { en: s.owner[0], hi: s.owner[1] },
       story: { en: s.story[0], hi: s.story[1] }, area: { en: s.area[0], hi: s.area[1] }, km: s.km, category: s.category,
+      pincode: AREA_PIN[s.area[0]], city: placeOf(AREA_PIN[s.area[0]]), state: 'Uttar Pradesh',
       tint: s.tint, fssai: s.fssai, level: 'verified', trusted: !!s.trusted, idChecked: true, bankChecked: true,
       days: allDays, fromHour: 9, toHour: 20, capacity: 6, holiday: false, pickup: true, deliver: !!s.deliver,
       radiusKm: 4, deliveryCharge: 40, followers: [], createdAt: now - 200 * DAY, demo: true,

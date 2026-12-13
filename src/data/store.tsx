@@ -18,6 +18,7 @@ import {
   staffUpdateShop,
   bootstrapAfterOtp,
   hydratePublic,
+  loadShopsNear,
   createShopOnline,
   fetchMyBulk,
   placeOrderOnline,
@@ -106,14 +107,14 @@ export function addDays(n: number, from = new Date()) {
 
 export { maskContact } from '@/lib/mask';
 import { maskContact } from '@/lib/mask';
-import { formatAddress, isPincode, launchArea } from '@/lib/pincode';
+import { formatAddress, isPincode, launchArea, pinState, placeOf } from '@/lib/pincode';
 
 export const isEmail = (v?: string) => !!v && v.trim().length <= 120 && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim());
 
 // Fail-safe limits. Every action checks these, not only the screens. The server must repeat them (Stage 3).
 const MAX_TEXT = 2000, MAX_NOTE = 500, MAX_QTY = 99, MAX_PRICE = 100000;
 /** Shop fields a maker may change. Level, checks, owner, followers and flags are set by staff or the system. */
-const SHOP_EDITABLE = ['name', 'story', 'photo', 'days', 'fromHour', 'toHour', 'capacity', 'holiday', 'pickup', 'pickupAddress', 'deliver', 'radiusKm', 'deliveryCharge', 'fssai', 'upiVpa'] as const;
+const SHOP_EDITABLE = ['name', 'story', 'photo', 'days', 'fromHour', 'toHour', 'capacity', 'holiday', 'pickup', 'pickupAddress', 'deliver', 'radiusKm', 'deliveryCharge', 'fssai', 'upiVpa', 'pincode'] as const;
 const okPrice = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) <= MAX_PRICE;
 const clean = (t: string | undefined, max: number) => (t ? maskContact(t.trim().slice(0, max)).text : t);
 const notPast = (key: string) => { const d = parseDayKey(key); return !!d && dayKey(d) >= dayKey(new Date()); };
@@ -374,6 +375,11 @@ function useStoreValue() {
               };
               langRef.current = onlineState.session.lang;
               setLangState(onlineState.session.lang);
+              const savedPin = next.session.pincode;
+              if (savedPin && savedPin !== onlineState.session.pincode) {
+                onlineState.session.pincode = savedPin;
+                void loadShopsNear(savedPin).then((r) => r && mutate((d) => { Object.assign(d.shops, r.shops); Object.assign(d.products, r.products); }));
+              }
               setState(onlineState);
               return;
             }
@@ -385,7 +391,7 @@ function useStoreValue() {
         // but do show the real shops so visitors can browse before signing up.
         const empty = { users: {}, shops: {}, products: {}, orders: {}, requests: {}, messages: [], reviews: [], reports: [], feedback: [] };
         setState({ ...next, ...empty, bulkEnquiries: [], societies: [], session: { ...next.session, userId: undefined }, online: true });
-        void hydratePublic().then((pub) => {
+        void hydratePublic(next.session.pincode).then((pub) => {
           if (!pub) return;
           mutate((d) => {
             if (d.session.userId) return; // signed in meanwhile; the full load wins
@@ -498,6 +504,18 @@ function useStoreValue() {
         mutate((d) => { d.session.cluster = cluster; });
         if (isOnline) void upsertProfile({ cluster, area: cluster });
       },
+      /** Where the buyer browses from. Online, fetch the makers near it (same state, closest first). */
+      setPincode: (pin: string) => {
+        if (!isPincode(pin)) return;
+        mutate((d) => { d.session.pincode = pin; });
+        const s0 = ref.current;
+        const me = s0?.session.userId ? s0.users[s0.session.userId] : undefined;
+        if (isOnline && s0?.online) {
+          // Saved to the profile only when there's no delivery address yet, so the address stays as typed.
+          if (me && !me.addressParts) void upsertProfile({ pincode: pin });
+          void loadShopsNear(pin).then((r) => r && mutate((d) => { Object.assign(d.shops, r.shops); Object.assign(d.products, r.products); }));
+        }
+      },
       finishIntro: () => mutate((d) => { d.session.introSeen = true; }),
       startBrowsing: () => mutate((d) => { d.session.browsing = true; }),
       /** Testing helper: show the full launch animation again. */
@@ -573,6 +591,7 @@ function useStoreValue() {
             u.address = formatAddress(u.addressParts);
             const cluster = launchArea(a.pincode);
             if (cluster) { d.session.cluster = cluster; if (isOnline) void upsertProfile({ cluster }); }
+            if (!d.session.pincode) d.session.pincode = a.pincode;
           }
         });
         if (isOnline) {
@@ -633,7 +652,7 @@ function useStoreValue() {
       },
 
       // ----- maker shop -----
-      createShop: (p: { shopName: string; ownerName: string; area: string; category: CategoryId; story: string }) => {
+      createShop: (p: { shopName: string; ownerName: string; area: string; category: CategoryId; story: string; pincode?: string; city?: string }) => {
         // Same limits as the server: names and story have contact details hidden.
         p = { ...p, shopName: clean(p.shopName, 80) || '', ownerName: clean(p.ownerName, 60) || '', story: clean(p.story, 500) || '', area: p.area.trim().slice(0, 60) };
         const me0 = ref.current?.session.userId;
@@ -662,6 +681,7 @@ function useStoreValue() {
           const shopId = 'shop_' + me;
           d.shops[shopId] = {
             id: shopId, ownerId: me, name: p.shopName || p.ownerName, ownerName: p.ownerName, story: p.story, area: p.area,
+            pincode: p.pincode, city: p.city, state: pinState(p.pincode),
             km: 0, category: p.category, tint: tints[d.counter % tints.length], level: 'none', trusted: false, idChecked: false, bankChecked: false,
             days: [0, 1, 2, 3, 4, 5, 6], fromHour: 9, toHour: 20, capacity: 5, holiday: false, pickup: true, deliver: false,
             radiusKm: 3, deliveryCharge: 40, followers: [], createdAt: Date.now(),
@@ -701,6 +721,9 @@ function useStoreValue() {
         if ('pickupAddress' in safe) safe.pickupAddress = (safe.pickupAddress as string | undefined)?.trim().slice(0, 300) || undefined;
         if ('fssai' in safe && safe.fssai && !/^\d{14}$/.test(safe.fssai)) delete safe.fssai;
         if ('upiVpa' in safe && safe.upiVpa && !/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(safe.upiVpa)) delete safe.upiVpa;
+        if ('pincode' in safe) {
+          if (safe.pincode && isPincode(safe.pincode)) { safe.city = placeOf(safe.pincode); safe.state = pinState(safe.pincode); } else delete safe.pincode;
+        }
         Object.assign(shop, safe);
         if (d.online) void updateShopOnline(shop.id, safe);
       }),

@@ -1,17 +1,21 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ShopRow } from '@/components/shop';
-import { Button, Chip, Empty, Row, Screen, SectionLabel, Txt } from '@/components/ui';
-import { LAUNCH_AREAS } from '@/config/launch';
-import { tx, useMe, useStore } from '@/data/store';
+import { PinSheet, pinLabel } from '@/components/PinSheet';
+import { Button, Empty, Screen, SectionLabel, Txt } from '@/components/ui';
+import { useMe, useStore } from '@/data/store';
+import { launchArea, nearRank } from '@/lib/pincode';
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
 export default function SocietyPage() {
-  const { state, actions } = useStore();
+  const { state } = useStore();
   const { me } = useMe();
   const { t, lang } = useT();
-  const cluster = state.session.cluster || 'Indirapuram';
+  const pin = state.session.pincode;
+  const cluster = (pin && launchArea(pin)) || state.session.cluster || '';
+  const [picking, setPicking] = useState(false);
+  const where = pinLabel(pin, lang, t('pinSet'));
 
   const featuredIds = useMemo(() => {
     const match = (state.societies || []).filter((s) => s.cluster === cluster);
@@ -22,8 +26,8 @@ export default function SocietyPage() {
 
   const shops = Object.values(state.shops).filter((s) => {
     if (s.ownerId === me?.id || s.suspended || s.level === 'none') return false;
-    return tx(s.area, 'en') === cluster;
-  });
+    return !pin || nearRank(pin, s.pincode) <= 2;
+  }).sort((a, b) => (pin ? nearRank(pin, a.pincode) - nearRank(pin, b.pincode) : 0));
 
   const featured = shops.filter((s) => featuredIds.has(s.id));
   const rest = shops.filter((s) => !featuredIds.has(s.id));
@@ -31,17 +35,14 @@ export default function SocietyPage() {
 
   return (
     <Screen title={t('societyTitle')}>
-      <Row gap={8} wrap>
-        {LAUNCH_AREAS.map((a) => (
-          <Chip key={a.en} label={lang === 'hi' ? a.hi : a.en} selected={cluster === a.en} onPress={() => actions.setCluster(a.en)} />
-        ))}
-      </Row>
-      <Txt v="body" color={colors.inkMuted}>{t('societySub', { area: cluster })}</Txt>
+      <Button label={where} icon="pin" kind="secondary" small onPress={() => setPicking(true)} />
+      <Txt v="body" color={colors.inkMuted}>{t('societySub', { area: where })}</Txt>
       {featured.length > 0 && <SectionLabel label={t('societyFeatured')} />}
       {ordered.length ? ordered.map((s) => <ShopRow key={s.id} shop={s} />) : (
         <Empty icon="pin" text={t('noResults')} action={<Button label={t('postRequest')} small onPress={() => router.push('/request/new')} />} />
       )}
       <Button label={t('bulkShort')} kind="secondary" onPress={() => router.push('/bulk')} />
+      <PinSheet visible={picking} onClose={() => setPicking(false)} />
     </Screen>
   );
 }

@@ -33,6 +33,10 @@ export interface Shop {
   ownerName: LText;
   story: LText;
   area: LText;
+  /** Shop's PIN code, city and state (012). The state always comes from the PIN code. */
+  pincode?: string;
+  city?: string;
+  state?: string;
   pickupAddress?: string;
   km: number;
   category: CategoryId;
@@ -203,8 +207,10 @@ export interface Session {
   introSeen: boolean;
   /** Saw the welcome and chose to look around without signing in. */
   browsing?: boolean;
-  /** Launch cluster: Indirapuram | Vaishali | Noida | Greater Noida West */
+  /** Old launch area (Indirapuram | Vaishali | Noida | Greater Noida West); still used by societies. */
   cluster?: string;
+  /** PIN code the buyer browses from: makers near it, in the same state, closest first. */
+  pincode?: string;
   checkinDone?: boolean;
   /** DPDP: user accepted Privacy Policy + Terms (version string). */
   consentVersion?: string;

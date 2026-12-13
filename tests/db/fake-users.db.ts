@@ -321,6 +321,30 @@ async function main() {
   const riyaSees = (await q(`select * from public.order_shop_contacts()`)).rows.find((r: any) => r.shop_id === anitaShop);
   check('a buyer gets the pickup address and UPI only after the shop accepts', riyaAccepted ? riyaSees?.upi_vpa === 'anita@okaxis' : !riyaSees, `accepted=${riyaAccepted}`);
 
+  // 012: makers near a PIN code, same state only, closest first.
+  await as('staff');
+  await q(`update public.shops set pincode = '201014' where id = '${S.anita}'`);
+  await q(`update public.shops set pincode = '201010' where id = '${S.rekha}'`);
+  await q(`insert into auth.users (id, phone) values ('${id(9)}', '+919800000009')`);
+  await q(`insert into public.profiles (id, phone, is_maker) values ('${id(9)}', '9800000009', true) on conflict (id) do nothing`);
+  const dq = await q(`insert into public.shops (id, owner_id, name, owner_name, area, category, level, pincode) values ('${id(109)}', '${id(9)}', 'Delhi Bakes', 'Seema', 'Laxmi Nagar', 'cakes', 'verified', '110092') returning id`);
+  if (dq.error) console.log('delhi shop', dq.error);
+  await q(`update public.shops set pincode = '201306' where id = '${S.pinky}'`);
+  const st = await one(`select state from public.shops where id = '${id(109)}'`);
+  check('state comes from the PIN code', st?.state === 'Delhi', JSON.stringify(st));
+  await as('anita');
+  check('a maker cannot claim another state', !!(await q(`update public.shops set state = 'Delhi' where id = '${S.anita}' returning state`)).rows.every((r: any) => r.state === 'Uttar Pradesh'));
+  await refused('a bad PIN code is refused', 'anita', `update public.shops set pincode = '12345' where id = '${S.anita}' returning id`, `select true as ok from public.shops where id = '${S.anita}' and pincode = '201014'`);
+  await as('anon');
+  const near = (await q(`select id, pincode from public.shops_near('201014', 60)`)).rows;
+  check('closest shop comes first', near[0]?.id === S.anita, JSON.stringify(near));
+  check('same-state shops are listed', near.some((r: any) => r.id === S.rekha) && near.some((r: any) => r.id === S.pinky));
+  check('a Delhi shop is not shown to a UP buyer', !near.some((r: any) => r.id === id(109)));
+  const delhi = (await q(`select id from public.shops_near('110091', 60)`)).rows;
+  check('a Delhi buyer sees the Delhi shop only', delhi.length === 1 && delhi[0].id === id(109), JSON.stringify(delhi));
+  check('a bad PIN code finds nothing', (await q(`select id from public.shops_near('abc', 60)`)).rows.length === 0);
+  check('at most 200 shops at a time', (await q(`select id from public.shops_near('201014', 100000)`)).rows.length <= 200);
+
   // ---- anon (not signed in) ----
   await refused('signed-out visitors cannot read requests', 'anon', `select * from public.requests`);
   await refused('signed-out visitors cannot write', 'anon', `insert into public.requests (buyer_id, text, needed_by, category, area) values ('${U.riya}', 'cake please', ${day(3)}, 'cakes', 'x') returning id`);

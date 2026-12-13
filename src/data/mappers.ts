@@ -47,6 +47,9 @@ export type ShopRow = {
   owner_name: string;
   story: string;
   area: string;
+  pincode?: string | null;
+  city?: string | null;
+  state?: string | null;
   pickup_address?: string | null;
   lat?: number | null;
   lng?: number | null;
@@ -212,6 +215,9 @@ export function mapShop(r: ShopRow, followers: string[] = [], subscriptionActive
     ownerName: r.owner_name,
     story: r.story || '',
     area: r.area,
+    pincode: r.pincode || undefined,
+    city: r.city || undefined,
+    state: r.state || undefined,
     pickupAddress: r.pickup_address || undefined,
     km,
     category: r.category,
@@ -378,6 +384,8 @@ export function shopToRow(shop: Partial<Shop> & { ownerId: string; name: LText |
     owner_name: ownerName,
     story: typeof shop.story === 'string' ? shop.story : shop.story?.en || '',
     area,
+    pincode: shop.pincode ?? null,
+    city: shop.city ?? null,
     category: shop.category,
     photo_path: shop.photo ?? null,
     fssai: shop.fssai ?? null,
