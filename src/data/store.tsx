@@ -1167,6 +1167,7 @@ function useStoreValue() {
         if (!s || !me) return;
         const following = !s.followers.includes(me);
         s.followers = following ? [...s.followers, me] : s.followers.filter((x) => x !== me);
+        s.followerCount = Math.max(0, (s.followerCount ?? s.followers.length - (following ? 1 : -1)) + (following ? 1 : -1));
         if (d.online) void toggleFollowOnline(shopId, me, following);
       }),
 

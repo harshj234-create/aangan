@@ -65,7 +65,7 @@ export default function ShopPage() {
         </View>
         <Row gap={10} wrap>
           <RatingLine shopId={shop.id} />
-          {shop.followers.length >= 5 && <Txt v="small" color={colors.inkMuted}>· {t('followers', { n: shop.followers.length })}</Txt>}
+          {(shop.followerCount ?? shop.followers.length) >= 5 && <Txt v="small" color={colors.inkMuted}>· {t('followers', { n: shop.followerCount ?? shop.followers.length })}</Txt>}
         </Row>
         <Row gap={6} wrap>
           <Badge label={t('makesItHerself')} tone="coral" icon="home" />

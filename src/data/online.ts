@@ -58,16 +58,28 @@ async function shopsFor(pin: string | undefined | null, alsoIds: string[] = [], 
   return { shops: rows, products: (products.data || []) as ProductRow[], error: near.error };
 }
 
+/** Follower numbers per shop. Who follows whom stays private (013); only counts are public. */
+async function followCounts(): Promise<Record<string, number>> {
+  const { data } = await db().from('shop_follow_counts').select('shop_id, n').limit(50_000);
+  const out: Record<string, number> = {};
+  for (const r of (data || []) as { shop_id: string; n: number }[]) out[r.shop_id] = r.n;
+  return out;
+}
+
 /** Shops near a new PIN code, for when a buyer changes where they are. */
 export async function loadShopsNear(pin: string) {
   if (!isOnline || !supabase) return null;
-  const { data: follows } = await supabase.from('follows').select('shop_id, user_id');
-  const r = await shopsFor(pin);
+  const { data: { user } } = await supabase.auth.getUser();
+  const [{ data: follows }, counts, r] = await Promise.all([
+    supabase.from('follows').select('shop_id, user_id'),
+    followCounts(),
+    shopsFor(pin),
+  ]);
   if (r.error) return null;
   const followersByShop: Record<string, string[]> = {};
-  for (const f of follows || []) (followersByShop[f.shop_id] ||= []).push(f.user_id);
+  for (const f of follows || []) if (f.user_id === user?.id) (followersByShop[f.shop_id] ||= []).push(f.user_id);
   const shops: Record<string, Shop> = {};
-  for (const s of r.shops) shops[s.id] = mapShop(s, followersByShop[s.id] || [], false);
+  for (const s of r.shops) shops[s.id] = mapShop(s, followersByShop[s.id] || [], false, counts[s.id] || 0);
   const products: Record<string, Product> = {};
   for (const p of r.products) products[p.id] = mapProduct(p);
   return { shops, products };
@@ -152,6 +164,8 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
     { data: bulk },
     { data: societies },
     { data: meProfile },
+    counts,
+    { data: feed },
   ] = await Promise.all([
     // Others' names only; phone numbers stay private (005).
     allRows('people'),
@@ -159,13 +173,17 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
     client.from('order_events').select('*').order('at', { ascending: true }),
     client.from('requests').select('*').order('created_at', { ascending: false }).limit(100),
     client.from('quotes').select('*'),
-    client.from('messages').select('*').order('at', { ascending: true }).limit(500),
+    // Newest 500, so a busy maker still sees today's chats (oldest-first cut them off).
+    client.from('messages').select('*').order('at', { ascending: false }).limit(500),
     allRows('reviews'),
     allRows('follows', 'shop_id, user_id'),
     client.from('subscriptions').select('shop_id, status, current_period_end'),
     client.from('bulk_enquiries').select('*').order('created_at', { ascending: false }).limit(50),
     client.from('societies').select('*'),
     client.from('profiles').select('*').eq('id', userId).maybeSingle(),
+    followCounts(),
+    // Others' open requests, without who asked (013). Makers also read the full rows above.
+    client.from('open_requests_feed').select('*'),
   ]);
   // Shops near me, plus the ones I own, ordered from or follow (012).
   const myPin = (meProfile as ProfileRow | null)?.pincode;
@@ -184,7 +202,7 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
 
   const followersByShop: Record<string, string[]> = {};
   for (const f of follows || []) {
-    (followersByShop[f.shop_id] ||= []).push(f.user_id);
+    if (f.user_id === userId) (followersByShop[f.shop_id] ||= []).push(f.user_id);
   }
   const activeSub = new Set(
     (subs || [])
@@ -199,7 +217,7 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
 
   const shopMap: Record<string, Shop> = {};
   for (const s of (shops || []) as ShopRow[]) {
-    shopMap[s.id] = mapShop({ ...s, ...privateByShop[s.id] }, followersByShop[s.id] || [], activeSub.has(s.id));
+    shopMap[s.id] = mapShop({ ...s, ...privateByShop[s.id] }, followersByShop[s.id] || [], activeSub.has(s.id), counts[s.id] || 0);
   }
 
   const productMap: Record<string, Product> = {};
@@ -222,8 +240,11 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
   for (const r of (requests || []) as RequestRow[]) {
     requestMap[r.id] = mapRequest(r, quotesByReq[r.id] || []);
   }
+  for (const f of (feed || []) as (Omit<RequestRow, 'buyer_id' | 'needed_by' | 'status'> & { n_quotes: number })[]) {
+    if (!requestMap[f.id]) requestMap[f.id] = { ...mapRequest({ ...f, buyer_id: '', needed_by: '', status: 'open' }), quoteCount: f.n_quotes };
+  }
 
-  const msgs = ((messages || []) as MessageRow[]).map(mapMessage);
+  const msgs = ((messages || []) as MessageRow[]).slice().reverse().map(mapMessage);
   const revs = ((reviews || []) as ReviewRow[]).map(mapReview);
   const bulkEnquiries = ((bulk || []) as BulkRow[]).map(mapBulk);
 
@@ -265,17 +286,15 @@ export async function hydrateMarketplace(userId: string, mode: Mode, lang: Lang)
 /** What a signed-out visitor may see: shops, products, published reviews and societies. Nothing personal. */
 export async function hydratePublic(pin?: string): Promise<Pick<HydratedSnap, 'shops' | 'products' | 'reviews' | '_societies'> | null> {
   const client = db();
-  const [{ shops, products, error }, { data: reviews }, { data: follows }, { data: societies }] = await Promise.all([
+  const [{ shops, products, error }, { data: reviews }, counts, { data: societies }] = await Promise.all([
     shopsFor(pin),
     allRows('reviews', '*', (q) => q.eq('by', 'buyer')),
-    allRows('follows', 'shop_id, user_id'),
+    followCounts(),
     client.from('societies').select('*'),
   ]);
   if (error) return null;
-  const followersByShop: Record<string, string[]> = {};
-  for (const f of follows || []) (followersByShop[f.shop_id] ||= []).push(f.user_id);
   const shopMap: Record<string, Shop> = {};
-  for (const s of (shops || []) as ShopRow[]) shopMap[s.id] = mapShop(s, followersByShop[s.id] || [], false);
+  for (const s of (shops || []) as ShopRow[]) shopMap[s.id] = mapShop(s, [], false, counts[s.id] || 0);
   const productMap: Record<string, Product> = {};
   for (const p of (products || []) as ProductRow[]) productMap[p.id] = mapProduct(p);
   return {

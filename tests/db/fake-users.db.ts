@@ -224,6 +224,7 @@ async function main() {
   check('accepting creates the order and closes the request', accOrder?.total === 900 && accOrder?.status === 'accepted' && accOrder?.rs === 'accepted', JSON.stringify(accOrder));
   await refused('cannot accept twice', 'riya', `select public.accept_quote('${req.id}', '${qRohit?.id}')`);
   const ask = `ask:${S.anita}:${U.riya}`;
+  await allowed('Riya asks Anita a question first', 'riya', `insert into public.messages (thread, from_id, text) values ('${ask}', auth.uid(), 'Can you make a unicorn cake?') returning id`);
   const slip = await allowed('Anita sends Riya a price slip', 'anita', `insert into public.messages (thread, from_id, text, slip) values ('${ask}', auth.uid(), 'Cake', jsonb_build_object('item', 'Unicorn cake', 'price', 1500, 'readyBy', (${day(5)})::text)) returning id`);
   await refused('slip with price 0 refused', 'anita', `insert into public.messages (thread, from_id, text, slip) values ('${ask}', auth.uid(), 'Cake', '{"item":"x","price":0,"readyBy":"2099-01-01"}') returning id`);
   await refused('Vikram cannot order from Riya’s slip', 'vikram', `select public.place_from_slip('${slip?.id}', 'evening', 'pickup', null, null)`);
@@ -344,6 +345,30 @@ async function main() {
   check('a Delhi buyer sees the Delhi shop only', delhi.length === 1 && delhi[0].id === id(109), JSON.stringify(delhi));
   check('a bad PIN code finds nothing', (await q(`select id from public.shops_near('abc', 60)`)).rows.length === 0);
   check('at most 200 shops at a time', (await q(`select id from public.shops_near('201014', 100000)`)).rows.length <= 200);
+
+  // ---- 013: privacy and anti-abuse ----
+  await as('kabir');
+  const seen = (await q(`select id from public.people`)).rows.map((r: any) => r.id);
+  check('a buyer does not see other buyers in the people list', !seen.includes(U.riya), JSON.stringify(seen));
+  check('a buyer still sees makers and himself', seen.includes(U.anita) && seen.includes(U.kabir), JSON.stringify(seen));
+  await as('anita');
+  const anitaSees = (await q(`select id from public.people`)).rows.map((r: any) => r.id);
+  check('a maker sees the buyer who asked her something', anitaSees.includes(U.riya), JSON.stringify(anitaSees));
+  await as('kabir');
+  check('a buyer cannot read other buyers\' open requests', (await q(`select id from public.requests where buyer_id <> auth.uid()`)).rows.length === 0);
+  await allowed('Kabir posts a request', 'kabir', `insert into public.requests (buyer_id, text, needed_by, category, area) values (auth.uid(), 'Kaju katli 1 kg', ${day(4)}, 'sweets', 'x') returning id`);
+  await as('rekha');
+  check('a maker can read open requests to price them', (await q(`select id from public.requests where status = 'open'`)).rows.length > 0);
+  await as('kabir');
+  const feed = (await q(`select * from public.open_requests_feed`)).rows;
+  check('buyers see recent open requests without who asked', feed.length > 0 && !('buyer_id' in feed[0]), JSON.stringify(feed[0]));
+  await as('anon');
+  check('signed-out visitors cannot see who follows whom', (await q(`select * from public.follows`)).rows.length === 0);
+  await allowed('signed-out visitors can see follower counts', 'anon', `select * from public.shop_follow_counts`);
+  await refused('a maker cannot cold-message a buyer', 'rekha', `insert into public.messages (thread, from_id, text) values ('ask:${S.rekha}:${U.kabir}', auth.uid(), 'Visit my shop!') returning id`);
+  await as('kabir');
+  const opened = (await q(`do $$ declare s record; begin for s in select gen_random_uuid() as id from generate_series(1, 12) loop insert into public.messages (thread, from_id, text) values ('ask:' || s.id || ':' || auth.uid(), auth.uid(), 'hello'); end loop; end $$`));
+  check('opening chats with every shop at once is capped', !!opened.error, 'no error');
 
   // ---- anon (not signed in) ----
   await refused('signed-out visitors cannot read requests', 'anon', `select * from public.requests`);

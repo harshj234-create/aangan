@@ -70,11 +70,13 @@ if (process.argv[2] === 'run') {
   const { sellers, buyers } = JSON.parse(readFileSync(STATE, 'utf8'));
   const shops = sellers.filter((s) => s.products?.length);
   const home = (p) => Promise.all([
-    'people?select=*', 'shops?select=*', 'products?select=*', 'orders?select=*&order=created_at.desc&limit=200',
+    // Same reads as the app after 013: people you deal with, newest chats, follow counts, the request feed.
+    'people?select=*', 'shops?select=*&suspended=eq.false&order=created_at.desc&limit=60', 'products?select=*&limit=1000', 'orders?select=*&order=created_at.desc&limit=200',
     'order_events?select=*&order=at.asc', 'requests?select=*&order=created_at.desc&limit=100', 'quotes?select=*',
-    'messages?select=*&order=at.asc&limit=500', 'reviews?select=*', 'follows?select=shop_id,user_id',
+    'messages?select=*&order=at.desc&limit=500', 'reviews?select=*', 'follows?select=shop_id,user_id', 'shop_follow_counts?select=shop_id,n',
+    'open_requests_feed?select=*', 'shop_private?select=*',
     'subscriptions?select=shop_id,status,current_period_end', 'societies?select=*', `profiles?select=*&id=eq.${p.id}`,
-  ].map((q) => call('open app (13 reads)', `/rest/v1/${q}`, { token: p.token })));
+  ].map((q) => call('open app (16 reads)', `/rest/v1/${q}`, { token: p.token })));
   async function buyer(p) {
     await home(p);
     const s = pick(shops);

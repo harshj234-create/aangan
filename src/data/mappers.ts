@@ -206,7 +206,7 @@ export function mapProfile(r: ProfileRow): User {
   };
 }
 
-export function mapShop(r: ShopRow, followers: string[] = [], subscriptionActive = false): Shop {
+export function mapShop(r: ShopRow, followers: string[] = [], subscriptionActive = false, followerCount = followers.length): Shop {
   const km = r.lat != null && r.lng != null ? 0.5 : 1.2;
   return {
     id: r.id,
@@ -240,6 +240,7 @@ export function mapShop(r: ShopRow, followers: string[] = [], subscriptionActive
     radiusKm: r.radius_km ?? 3,
     deliveryCharge: r.delivery_charge ?? 0,
     followers,
+    followerCount,
     suspended: !!r.suspended,
     upiVpa: r.upi_vpa || undefined,
     subscriptionActive,

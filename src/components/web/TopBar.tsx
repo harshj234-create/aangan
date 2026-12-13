@@ -1,6 +1,6 @@
 import { router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { useLang, useMe, useStore } from '@/data/store';
 import { CATS } from '@/data/cats';
 import type { CategoryId } from '@/data/types';
@@ -88,12 +88,15 @@ function BuyerBar({ path }: { path: string }) {
 
       <View style={{ borderTopWidth: 1, borderColor: W.line }}>
         <View style={[PAGE, { height: 44, flexDirection: 'row', alignItems: 'stretch', gap: 24 }]}>
-          <CatLink label={t('catAll')} on={path === '/buy' && cat === 'all'} onPress={() => router.push('/buy')} />
-          {CATS.filter((c) => c !== 'other').map((c: CategoryId) => (
-            <CatLink key={c} label={t(`cat_${c}` as Key)} on={cat === c} onPress={() => router.push({ pathname: '/buy', params: { cat: c } })} />
-          ))}
-          <CatLink label={w('bulkNav')} on={path === '/bulk'} onPress={() => router.push('/bulk')} />
-          <View style={{ flex: 1 }} />
+          {/* On narrower laptops (about 1024px) the categories scroll sideways inside their row, so the
+              language switch and the maker link always stay on screen and the page never scrolls sideways. */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 24, alignItems: 'stretch' }}>
+            <CatLink label={t('catAll')} on={path === '/buy' && cat === 'all'} onPress={() => router.push('/buy')} />
+            {CATS.filter((c) => c !== 'other').map((c: CategoryId) => (
+              <CatLink key={c} label={t(`cat_${c}` as Key)} on={cat === c} onPress={() => router.push({ pathname: '/buy', params: { cat: c } })} />
+            ))}
+            <CatLink label={w('bulkNav')} on={path === '/bulk'} onPress={() => router.push('/bulk')} />
+          </ScrollView>
           <Pressable accessibilityRole="button" accessibilityLabel={lang === 'hi' ? 'Switch to English' : 'हिंदी में बदलें'} onPress={() => setLang(lang === 'hi' ? 'en' : 'hi')} style={{ justifyContent: 'center' }}>
             <Txt v="smallBold" color={W.muted}>{lang === 'hi' ? 'English' : 'हिंदी'}</Txt>
           </Pressable>

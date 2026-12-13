@@ -28,7 +28,7 @@ export default function MyShop() {
             <RatingLine shopId={myShop.id} />
           </View>
         </Row>
-        <Txt v="small" color={colors.inkMuted}>{t('followers', { n: myShop.followers.length })}</Txt>
+        <Txt v="small" color={colors.inkMuted}>{t('followers', { n: myShop.followerCount ?? myShop.followers.length })}</Txt>
         <Button label={t('viewAsBuyer')} kind="secondary" small icon="search" onPress={() => router.push(`/shop/${myShop.id}`)} />
       </Card>
 

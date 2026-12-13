@@ -153,7 +153,7 @@ function Front({ shops, pin, where }: Props) {
                 <Txt v="small" color={W.muted} style={{ fontSize: 13.5 }}>{t(`cat_${r.category}` as Key)}</Txt>
               </View>
               <View style={{ width: 200, flexDirection: 'row', gap: 6, alignItems: 'center' }}><Icon name="pin" size={15} color={W.muted} /><Txt v="small" color={W.muted} numberOfLines={1}>{L(r.area) || '—'}</Txt></View>
-              <Txt v="small" style={{ width: 150 }}>{r.quotes.length ? w('nPrices', { n: r.quotes.length }) : w('noPricesYet')}</Txt>
+              <Txt v="small" style={{ width: 150 }}>{(r.quoteCount ?? r.quotes.length) ? w('nPrices', { n: r.quoteCount ?? r.quotes.length }) : w('noPricesYet')}</Txt>
             </View>
           ))}
         </Section>

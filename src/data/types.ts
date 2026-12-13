@@ -58,7 +58,10 @@ export interface Shop {
   deliver: boolean;
   radiusKm: number;
   deliveryCharge: number;
+  /** Followers this device may see: only yourself (013). Use followerCount for the number. */
   followers: string[];
+  /** How many people follow the shop (from shop_follow_counts). */
+  followerCount?: number;
   suspended?: boolean;
   /** Maker's own UPI VPA for “ask for payment”. Never shown as Aangan's account. */
   upiVpa?: string;
@@ -144,6 +147,8 @@ export interface BuyerRequest {
   createdAt: number;
   status: 'open' | 'accepted' | 'closed';
   quotes: Quote[];
+  /** For requests shown in the anonymous feed (013): the number of prices, without the prices. */
+  quoteCount?: number;
   acceptedQuoteId?: string;
   orderId?: string;
 }
