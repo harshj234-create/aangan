@@ -114,6 +114,8 @@ export function Screen({ title, back = true, right, children, footer, scroll = t
   const insets = useSafeAreaInsets();
   const { t } = useT();
   const wide = useWide();
+  // Laptops: plain white pages, as approved for the desktop web app (13 Dec 2026).
+  if (wide && bg === colors.ivory) bg = '#FFFFFF';
   // Laptops: line up with the top bar (1200 px page, 32 px sides) and keep lines readable (760 px).
   const col = wide ? { width: '100%' as const, maxWidth: 1200, alignSelf: 'center' as const, paddingHorizontal: 16 } : null;
   const inner = wide ? { width: '100%' as const, maxWidth: COLUMN } : null;

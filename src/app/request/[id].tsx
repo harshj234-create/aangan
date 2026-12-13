@@ -5,6 +5,8 @@ import { Avatar, Badge, Button, Card, NotFound, Notice, Row, Screen, SectionTitl
 import { threadIdFor, useMe, useStore, realId } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
+import { WebRequest } from '@/components/web/WebRequest';
+import { useWide } from '@/lib/wide';
 
 export default function RequestDetail() {
   const { id: linkId } = useLocalSearchParams<{ id: string }>();
@@ -13,6 +15,8 @@ export default function RequestDetail() {
   const { me } = useMe();
   const { t, L, money, dateLabel, ago } = useT();
   const r = state.requests[id];
+  const wide = useWide();
+  if (r && wide) return <WebRequest r={r} />;
   if (!r) return <Screen title={t('myRequests')}><NotFound icon="pen" /></Screen>;
   const quotes = [...r.quotes].sort((a, b) => a.price - b.price);
 

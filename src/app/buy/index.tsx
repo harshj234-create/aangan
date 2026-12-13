@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { MakerFeedCard } from '@/components/shop';
 import { Button, Chip, Empty, Field, Row, Sheet, Txt } from '@/components/ui';
-import { PinSheet, pinLabel } from '@/components/PinSheet';
+import { areaName, PinSheet, pinLabel } from '@/components/PinSheet';
 import { canTakeOrders, shopRating, tx, useLang, useMe, useStore } from '@/data/store';
 import { CATS } from '@/data/cats';
 import type { CategoryId } from '@/data/types';
@@ -25,17 +25,20 @@ export default function BuyerHome() {
   const { lang, setLang } = useLang();
   const { t } = useT();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ cat?: string }>();
+  const params = useLocalSearchParams<{ cat?: string; q?: string }>();
   const pin = state.session.pincode;
-  const [q, setQ] = useState('');
+  const [typed, setQ] = useState('');
+  // Laptops: the search box lives in the top bar and arrives here as ?q=.
+  const q = wide ? (typeof params.q === 'string' ? params.q : '') : typed;
   const [cat, setCat] = useState<CategoryId | 'all'>('all');
   const [checkin, setCheckin] = useState('');
   const [thanks, setThanks] = useState(false);
 
   useEffect(() => {
     const c = typeof params.cat === 'string' ? params.cat : Array.isArray(params.cat) ? params.cat[0] : undefined;
-    if (c && CAT_IDS.has(c as CategoryId)) setCat(c as CategoryId);
+    setCat(c && CAT_IDS.has(c as CategoryId) ? (c as CategoryId) : 'all');
   }, [params.cat]);
+
 
   const shops = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -65,7 +68,7 @@ export default function BuyerHome() {
   const [picking, setPicking] = useState(false);
   const where = pinLabel(pin, lang, t('pinSet'));
 
-  if (wide) return <WebHome shops={shops} q={q} setQ={setQ} cat={cat} setCat={setCat} pin={pin} where={where} />;
+  if (wide) return <WebHome shops={shops} q={q} setQ={setQ} cat={cat} setCat={setCat} pin={pin} where={areaName(pin, lang, t('pinSet'))} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ivory }}>

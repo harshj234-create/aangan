@@ -101,10 +101,10 @@ function App() {
   const column = null;
   const shell = null;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ivory }}>
+    <View style={{ flex: 1, backgroundColor: wide ? '#FFFFFF' : colors.ivory }}>
       <StatusBar style={intro ? 'light' : 'dark'} />
       {wide && <TopBar />}
-      <Stack screenOptions={{ headerShown: false, contentStyle: [{ backgroundColor: colors.ivory }, column], animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: [{ backgroundColor: wide ? '#FFFFFF' : colors.ivory }, column], animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="sign-in" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="buy" options={{ contentStyle: [{ backgroundColor: colors.ivory }, shell] }} />
         <Stack.Screen name="sell" options={{ contentStyle: [{ backgroundColor: colors.ivory }, shell] }} />

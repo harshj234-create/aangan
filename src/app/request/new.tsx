@@ -7,6 +7,8 @@ import { addDays, dayKey, useStore } from '@/data/store';
 import type { CategoryId } from '@/data/types';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
+import { WebRequestNew } from '@/components/web/WebRequestNew';
+import { useWide } from '@/lib/wide';
 
 export default function NewRequest() {
   const { actions } = useStore();
@@ -19,6 +21,8 @@ export default function NewRequest() {
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => dayKey(addDays(i + 1))), []);
   const [date, setDate] = useState(days[2]);
   const [err, setErr] = useState('');
+  const wide = useWide();
+  if (wide) return <WebRequestNew />;
 
   const post = () => {
     if (text.trim().length < 4) return setErr(t('errReq'));

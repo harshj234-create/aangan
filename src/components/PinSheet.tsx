@@ -25,6 +25,14 @@ export function pinLabel(pin: string | undefined, lang: 'en' | 'hi', fallback: s
   return place ? `${place} · ${pin}` : pin;
 }
 
+/** Just the place name for a PIN code (quick-pick name, else district or city), so pages say "Makers near Indirapuram", not a number. */
+export function areaName(pin: string | undefined, lang: 'en' | 'hi', fallback: string) {
+  if (!pin) return fallback;
+  const q = QUICK.find((x) => x.pin === pin);
+  if (q) return lang === 'hi' ? q.hi : q.en;
+  return placeOf(pin) || pin;
+}
+
 /** Buyer types a PIN code; makers near it (same state, closest first) load. Replaces the four fixed areas. */
 export function PinSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (

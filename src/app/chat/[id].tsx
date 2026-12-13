@@ -9,6 +9,8 @@ import { addDays, canSeeThread, dayKey, useMe, useStore, realId } from '@/data/s
 import { broadcastTyping, subscribeTyping } from '@/lib/typingChannel';
 import { useT, type Key } from '@/i18n';
 import { colors, fonts, radius } from '@/theme';
+import { WebChats } from '@/components/web/WebChats';
+import { useWide } from '@/lib/wide';
 
 // Chat stays inside Aangan. Phone numbers and UPI IDs are hidden as they are sent.
 // The thread id is an order id, or "ask:<shopId>:<buyerId>" for questions before ordering.
@@ -49,6 +51,10 @@ export default function Chat() {
     if (!me) return;
     return subscribeTyping(threadId, me.id, (fromId, on) => actions.setRemoteTyping(threadId, fromId, on));
   }, [threadId, me?.id, actions]);
+
+  // Laptops: the three-pane chats page, opened on this conversation.
+  const wide = useWide();
+  if (wide && me) return <WebChats threadId={threadId} />;
 
   const peerTyping = state.typing[threadId] && state.typing[threadId].fromId !== me?.id && state.typing[threadId].until > Date.now();
 
