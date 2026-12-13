@@ -288,7 +288,8 @@ export async function hydratePublic(pin?: string): Promise<Pick<HydratedSnap, 's
   const client = db();
   const [{ shops, products, error }, { data: reviews }, counts, { data: societies }] = await Promise.all([
     shopsFor(pin),
-    allRows('reviews', '*', (q) => q.eq('by', 'buyer')),
+    // Signed-out visitors may read only these columns (migration 015): no order or buyer ids.
+    allRows('reviews', 'id,to_id,by,stars,tags,comment,reply,at', (q) => q.eq('by', 'buyer')),
     followCounts(),
     client.from('societies').select('*'),
   ]);

@@ -176,8 +176,10 @@ async function main() {
   await one(`update public.reviews set at = now() - interval '8 days' where order_id = $1`, [o2?.id]);
   await as('riya');
   check('after 7 days other buyers can read it', (await q(`select stars from public.reviews where order_id = '${o2?.id}' and by = 'buyer'`)).rows.length === 1);
+  const rid = (await one(`select id from public.reviews where order_id = $1 and by = 'buyer'`, [o2?.id]))?.id;
   await q(`reset role`); await q(`set role anon`);
-  check('signed-out visitors can read published reviews', (await q(`select stars from public.reviews where order_id = '${o2?.id}' and by = 'buyer'`)).rows.length === 1);
+  // Signed-out visitors can't use order_id at all since 015, so look the review up by its own id.
+  check('signed-out visitors can read published reviews', (await q(`select stars from public.reviews where id = '${rid}' and by = 'buyer'`)).rows.length === 1);
   check('signed-out visitors cannot read maker reviews of buyers', (await q(`select id from public.reviews where by = 'maker'`)).rows.length === 0);
   await refused('message flood stopped', 'vikram',
     `do $$ begin for i in 1..40 loop insert into public.messages (thread, from_id, text) values ('ask:${S.anita}:' || auth.uid(), auth.uid(), 'spam ' || i); end loop; end $$`,
@@ -369,6 +371,53 @@ async function main() {
   await as('kabir');
   const opened = (await q(`do $$ declare s record; begin for s in select gen_random_uuid() as id from generate_series(1, 12) loop insert into public.messages (thread, from_id, text) values ('ask:' || s.id || ':' || auth.uid(), auth.uid(), 'hello'); end loop; end $$`));
   check('opening chats with every shop at once is capped', !!opened.error, 'no error');
+
+  // ---- every view, read as a signed-out visitor and as a stranger (migration 015) ----
+  // A view runs as its owner unless security_invoker is on, so row security doesn't protect it.
+  // Each owner-run view must be listed here with the reason it is safe; a new one fails until someone looks at it.
+  const OWNER_RUN_OK: Record<string, string> = {
+    people: 'filters to the people the reader may see, by auth.uid()',
+    shop_follow_counts: 'counts only, no follower ids',
+    open_requests_feed: 'no buyer id, signed-in only',
+  };
+  const PRIVATE_COLS = ['phone', 'email', 'address', 'pickup_address', 'upi_vpa', 'bank_name', 'selfie_path', 'lat', 'lng', 'buyer_id', 'order_id', 'from_id', 'user_id'];
+  const views = (await one(`select coalesce(json_agg(json_build_object('name', c.relname, 'invoker', coalesce(c.reloptions::text ilike '%security_invoker=true%', false))), '[]') as v
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'v'`)).v as { name: string; invoker: boolean }[];
+  check('the view check found the views', views.length >= 3, JSON.stringify(views));
+  for (const v of views) {
+    if (!v.invoker) check(`view ${v.name} runs as its owner only for a listed reason`, v.name in OWNER_RUN_OK);
+    for (const who of ['anon', 'kabir'] as const) {
+      await as(who);
+      const r = await q(`select * from public.${v.name} limit 50`);
+      const leaked = r.rows.length ? PRIVATE_COLS.filter((c) => c in r.rows[0]) : [];
+      check(`${who === 'anon' ? 'a signed-out visitor' : 'a stranger'} reading ${v.name} gets no private columns`, leaked.length === 0, leaked.join(', '));
+      if (who === 'kabir' && v.name === 'people') check('a stranger sees no phone numbers in people', !r.rows.some((x: any) => 'phone' in x));
+    }
+  }
+  check('the old public_reviews view is gone', !views.some((v) => v.name === 'public_reviews'));
+
+  // ---- published reviews: signed-out visitors get the review, not the order or buyer ids ----
+  await one(`update public.reviews set at = now() - interval '8 days' where by = 'buyer' returning id`); // published after 7 days
+  await as('anon');
+  const pubRev = await q(`select id, to_id, by, stars, tags, comment, reply, at from public.reviews`);
+  check('signed-out visitors can read published reviews', !pubRev.error && pubRev.rows.length > 0, pubRev.error || 'no rows');
+  await refused('signed-out visitors cannot read a review\'s order id', 'anon', `select order_id from public.reviews`);
+  await refused('signed-out visitors cannot read a review\'s buyer id', 'anon', `select from_id from public.reviews`);
+  await refused('signed-out visitors cannot select * from reviews', 'anon', `select * from public.reviews`);
+
+  // ---- shop names: no lookalike letters, no invisible characters ----
+  await refused('a shop name with a Cyrillic lookalike letter is refused', 'pinky',
+    `update public.shops set name = 'Rekh\u0430 Ghar ka Khana' where id = '${S.pinky}' returning name`,
+    `select name = 'Pinky Sweets' as ok from public.shops where id = '${S.pinky}'`);
+  await refused('a full-width lookalike shop name is refused', 'pinky',
+    `update public.shops set name = '\uFF32ohit Cakes' where id = '${S.pinky}' returning name`,
+    `select name = 'Pinky Sweets' as ok from public.shops where id = '${S.pinky}'`);
+  await allowed('a shop name with an invisible character is saved without it', 'pinky', `update public.shops set name = 'Pinky\u200B Sweets' where id = '${S.pinky}' returning name`);
+  check('the invisible character was removed', (await one(`select name from public.shops where id = $1`, [S.pinky]))?.name === 'Pinky Sweets');
+  const hindi = 'पिंकी की मिठाई क्\u200Dष';
+  await allowed('a Hindi shop name (with a joiner) still works', 'pinky', `update public.shops set name = '${hindi}' where id = '${S.pinky}' returning name`);
+  check('the Hindi name is kept as typed', (await one(`select name from public.shops where id = $1`, [S.pinky]))?.name === hindi);
+  await allowed('Hindi and English mixed still works', 'pinky', `update public.shops set name = 'Pinky मिठाई' where id = '${S.pinky}' returning name`);
 
   // ---- anon (not signed in) ----
   await refused('signed-out visitors cannot read requests', 'anon', `select * from public.requests`);
