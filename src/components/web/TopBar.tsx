@@ -1,6 +1,6 @@
 import { router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { useLang, useMe, useStore } from '@/data/store';
 import { CATS } from '@/data/cats';
 import type { CategoryId } from '@/data/types';
@@ -153,12 +153,14 @@ function MakerBar({ path }: { path: string }) {
 }
 
 function NavLink({ icon, label, on, badge, onPress }: { icon: IconName; label: string; on: boolean; badge?: number; onPress: () => void }) {
+  // On narrow laptops only the icon shows, so the search box keeps its room.
+  const roomy = useWindowDimensions().width >= 1200;
   return (
-    <Pressable accessibilityRole="link" accessibilityState={{ selected: on }} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
         <>
           <Icon name={icon} size={18} color={on ? W.green : W.ink} />
-          <Txt v={on ? 'smallBold' : 'small'} color={on ? W.green : W.ink} style={{ textDecorationLine: hovered ? 'underline' : 'none' }}>{label}</Txt>
+          {roomy ? <Txt v={on ? 'smallBold' : 'small'} color={on ? W.green : W.ink} style={{ textDecorationLine: hovered ? 'underline' : 'none' }}>{label}</Txt> : null}
           {!!badge && (
             <View style={{ minWidth: 18, height: 18, borderRadius: 9, backgroundColor: W.saffron, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
               <Txt v="label" color={W.onSaffron} style={{ fontSize: 11, lineHeight: 13 }}>{badge}</Txt>
@@ -186,19 +188,21 @@ function SearchBox({ start }: { start: string }) {
   const { t } = useT();
   const w = useW();
   const [q, setQ] = useState(start);
+  // Narrow laptops leave little room in the box, so the hint gets shorter rather than cut off.
+  const roomy = useWindowDimensions().width >= 1200;
   const search = () => router.push({ pathname: '/buy', params: q.trim() ? { q: q.trim() } : {} });
   return (
-    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', height: 46, borderRadius: 8, borderWidth: 1.5, borderColor: W.green, overflow: 'hidden', backgroundColor: W.bg }}>
-      <View style={{ paddingLeft: 14, paddingRight: 8 }}><Icon name="search" size={18} color={W.muted} /></View>
+    <View style={{ flex: 1, minWidth: 260, flexDirection: 'row', alignItems: 'center', height: 46, borderRadius: 8, borderWidth: 1.5, borderColor: W.green, overflow: 'hidden', backgroundColor: W.bg }}>
+      <View style={{ paddingLeft: 14, paddingRight: 10, justifyContent: 'center' }}><Icon name="search" size={18} color={W.muted} /></View>
       <TextInput
         accessibilityLabel={t('searchNeed')}
         value={q}
         onChangeText={setQ}
         onSubmitEditing={search}
         returnKeyType="search"
-        placeholder={w('searchPh')}
+        placeholder={w(roomy ? 'searchPh' : 'searchPhShort')}
         placeholderTextColor="#7D877F"
-        style={{ flex: 1, height: '100%', fontSize: 15, fontFamily: lang === 'hi' ? fonts.hindi : fonts.body, color: W.ink, outlineStyle: 'none' } as object}
+        style={{ flex: 1, minWidth: 0, height: 43, paddingVertical: 0, paddingRight: 12, fontSize: 15, lineHeight: 20, fontFamily: lang === 'hi' ? fonts.hindi : fonts.body, color: W.ink, outlineStyle: 'none', textOverflow: 'ellipsis' } as object}
       />
       <Pressable accessibilityRole="button" onPress={search} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({ height: '100%', paddingHorizontal: 20, justifyContent: 'center', backgroundColor: hovered ? W.greenDeep : W.green })}>
         <Txt v="smallBold" color="#FFFFFF">{w('search')}</Txt>

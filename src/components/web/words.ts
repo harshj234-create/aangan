@@ -7,7 +7,8 @@ import { useLang } from '@/data/store';
 const en = {
   deliverNear: 'Makers near',
   setPin: 'Set your PIN code',
-  searchPh: 'Kya chahiye? Cake, blouse stitching, laddoo, tiffin…',
+  searchPh: 'Try “eggless cake” or “blouse stitching”',
+  searchPhShort: 'Try “eggless cake”',
   search: 'Search',
   chats: 'Chats',
   bulkNav: 'Office & shaadi orders',
@@ -226,7 +227,8 @@ export type WordKey = keyof Words;
 const hi: Partial<Words> = {
   deliverNear: 'आपके पास',
   setPin: 'अपना पिन कोड डालें',
-  searchPh: 'क्या चाहिए? बर्थडे केक, ब्लाउज़ सिलाई, बेसन लड्डू, टिफ़िन…',
+  searchPh: 'जैसे “बिना अंडे का केक” या “ब्लाउज़ सिलाई”',
+  searchPhShort: 'जैसे “बिना अंडे का केक”',
   search: 'खोजें',
   chats: 'बातचीत',
   bulkNav: 'ऑफ़िस और शादी के ऑर्डर',
