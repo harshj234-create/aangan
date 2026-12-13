@@ -18,9 +18,14 @@ export default function PrivacyPolicy() {
       <Txt v="body">{t('privacyShareBody')}</Txt>
       <Txt v="h3">{t('privacyRightsTitle')}</Txt>
       <Txt v="body">{t('privacyRightsBody')}</Txt>
+      <Txt v="h3">{t('privacyKeepTitle')}</Txt>
+      <Txt v="body">{t('privacyKeepBody')}</Txt>
+      <Txt v="h3">{t('privacyAgeTitle')}</Txt>
+      <Txt v="body">{t('privacyAgeBody')}</Txt>
       <Txt v="h3">{t('privacySecurityTitle')}</Txt>
       <Txt v="body">{t('privacySecurityBody')}</Txt>
-      <Txt v="body" color={colors.inkMuted}>{t('privacyContact')}</Txt>
+      <Txt v="h3">{t('privacyGrievanceTitle')}</Txt>
+      <Txt v="body">{t('privacyContact')}</Txt>
     </Screen>
   );
 }

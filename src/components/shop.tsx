@@ -66,7 +66,6 @@ export function MakerFeedCard({ shop }: { shop: Shop }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={L(shop.name)}
       onPress={() => router.push(`/shop/${shop.id}`)}
       style={({ pressed }) => [{
         flexDirection: 'row', gap: 14, padding: 12,
@@ -115,7 +114,6 @@ export function ShopRow({ shop }: { shop: Shop }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={L(shop.name)}
       onPress={() => router.push(`/shop/${shop.id}`)}
       style={({ pressed }) => [{ opacity: pressed ? 0.75 : 1 }]}
     >
@@ -152,7 +150,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
   const open = canTakeOrders(shop);
   const done = completedCount(state, shop.id);
   return (
-    <Card onPress={() => router.push(`/shop/${shop.id}`)} accessibilityLabel={L(shop.name)} style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
+    <Card onPress={() => router.push(`/shop/${shop.id}`)} style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
       <View>
         <ShopCover shop={shop} height={112} />
         <Row gap={6} style={{ position: 'absolute', top: 12, right: 12 }}>
@@ -189,7 +187,7 @@ export function ShopTile({ shop }: { shop: Shop }) {
   const r = shopRating(state, shop.id);
   const { min } = priceFrom(state, shop.id);
   return (
-    <Card onPress={() => router.push(`/shop/${shop.id}`)} accessibilityLabel={L(shop.name)} style={{ width: 210, padding: 0, overflow: 'hidden', gap: 0 }}>
+    <Card onPress={() => router.push(`/shop/${shop.id}`)} style={{ width: 210, padding: 0, overflow: 'hidden', gap: 0 }}>
       <ShopCover shop={shop} height={128} />
       <View style={{ padding: 14, gap: 4 }}>
         <Txt v="bodyBold" numberOfLines={1}>{L(shop.name)}</Txt>

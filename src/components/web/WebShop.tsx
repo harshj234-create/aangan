@@ -106,7 +106,7 @@ export function WebShop({ shop }: { shop: Shop }) {
               </View>
             )}
 
-            <View style={{ flexDirection: 'row', gap: 28, borderBottomWidth: 1, borderColor: W.line, marginTop: 30, marginBottom: 22 }}>
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 28, borderBottomWidth: 1, borderColor: W.line, marginTop: 30, marginBottom: 22 }}>
               <TabLink label={w('workTab', { n: products.length })} on={tab === 'work'} onPress={() => setTab('work')} />
               <TabLink label={w('reviewsTab', { n: reviews.length })} on={tab === 'reviews'} onPress={() => setTab('reviews')} />
               <TabLink label={w('howTab')} on={tab === 'how'} onPress={() => setTab('how')} />
@@ -228,7 +228,7 @@ function InfoRow({ k, v }: { k: string; v: string }) {
 
 function Seg({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={{ flex: 1, paddingVertical: 10, alignItems: 'center', backgroundColor: on ? W.tint : W.bg }}>
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} onPress={onPress} style={{ flex: 1, paddingVertical: 10, alignItems: 'center', backgroundColor: on ? W.tint : W.bg }}>
       <Txt v={on ? 'smallBold' : 'small'} color={on ? W.green : W.ink} style={{ fontSize: 14 }}>{label}</Txt>
     </Pressable>
   );
@@ -236,7 +236,7 @@ function Seg({ label, on, onPress }: { label: string; on: boolean; onPress: () =
 
 function TabLink({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} style={{ paddingVertical: 12, borderBottomWidth: 2, borderColor: on ? W.green : 'transparent', marginBottom: -1 }}>
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on} onPress={onPress} style={{ paddingVertical: 12, borderBottomWidth: 2, borderColor: on ? W.green : 'transparent', marginBottom: -1 }}>
       <Txt v={on ? 'bodyBold' : 'body'} color={on ? W.ink : W.muted} style={{ fontSize: 15 }}>{label}</Txt>
     </Pressable>
   );

@@ -55,7 +55,7 @@ export default function MakerSetup() {
       <Card>
         <Txt v="h3">{t('makerRule')}</Txt>
         {(['rule1', 'rule2', 'rule3'] as const).map((k, i) => (
-          <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: rules[i] }} onPress={() => { const r = [...rules]; r[i] = !r[i]; setRules(r); setErr({ ...err, rule: '' }); }} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
+          <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: rules[i] }} aria-checked={rules[i]} onPress={() => { const r = [...rules]; r[i] = !r[i]; setRules(r); setErr({ ...err, rule: '' }); }} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
             <View style={{ width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: rules[i] ? colors.emerald : colors.inkMuted, backgroundColor: rules[i] ? colors.emerald : colors.ivory, alignItems: 'center', justifyContent: 'center' }}>
               {rules[i] && <Icon name="check" size={16} color={colors.ivory} strokeWidth={3} />}
             </View>

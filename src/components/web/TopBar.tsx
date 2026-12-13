@@ -48,7 +48,7 @@ function BuyerBar({ path }: { path: string }) {
   return (
     <View style={{ backgroundColor: W.bg, borderBottomWidth: 1, borderColor: W.line }}>
       <View style={[PAGE, { height: 72, flexDirection: 'row', alignItems: 'center', gap: 20 }]}>
-        <Pressable accessibilityRole="link" accessibilityLabel="aangan" onPress={() => router.push('/buy')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/buy')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Logo size={32} wordmark={false} />
           <View>
             <Txt v="h3" style={{ fontFamily: fonts.logo, fontSize: 23, lineHeight: 24, letterSpacing: -0.5, color: W.green }}>aangan</Txt>
@@ -58,7 +58,6 @@ function BuyerBar({ path }: { path: string }) {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${t('yourNeighbourhood')}: ${where}`}
           onPress={() => setPicking(true)}
           style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: hovered ? W.field : W.line, maxWidth: 220 })}
         >
@@ -97,7 +96,7 @@ function BuyerBar({ path }: { path: string }) {
             ))}
             <CatLink label={w('bulkNav')} on={path === '/bulk'} onPress={() => router.push('/bulk')} />
           </ScrollView>
-          <Pressable accessibilityRole="button" accessibilityLabel={lang === 'hi' ? 'Switch to English' : 'हिंदी में बदलें'} onPress={() => setLang(lang === 'hi' ? 'en' : 'hi')} style={{ justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={lang === 'hi' ? 'English, switch language' : 'हिंदी, भाषा बदलें'} onPress={() => setLang(lang === 'hi' ? 'en' : 'hi')} style={{ justifyContent: 'center' }}>
             <Txt v="smallBold" color={W.muted}>{lang === 'hi' ? 'English' : 'हिंदी'}</Txt>
           </Pressable>
           <Pressable accessibilityRole="link" onPress={toMaker} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -121,7 +120,7 @@ function MakerBar({ path }: { path: string }) {
   return (
     <View style={{ backgroundColor: W.green }}>
       <View style={[PAGE, { height: 64, flexDirection: 'row', alignItems: 'stretch', gap: 26 }]}>
-        <Pressable accessibilityRole="link" accessibilityLabel="aangan" onPress={() => router.push('/sell')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/sell')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Logo size={30} wordmark={false} tone="onEmerald" />
           <View>
             <Txt v="h3" color={W.cream} style={{ fontFamily: fonts.logo, fontSize: 22, lineHeight: 24, letterSpacing: -0.5 }}>aangan</Txt>

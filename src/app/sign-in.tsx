@@ -142,6 +142,7 @@ export default function SignIn() {
         <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: consent ? colors.emerald : colors.fieldLine, backgroundColor: consent ? colors.emerald : colors.ivory, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
           {consent && <Icon name="check" size={16} color={colors.ivory} strokeWidth={2.5} />}
         </View>
+        aria-checked={consent}
         <Text allowFontScaling style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: fonts.body, color: colors.inkMuted }}>
           {t('consentPrefix')}{' '}
           <Text style={{ fontFamily: fonts.bodyBold, color: colors.emerald }} onPress={() => router.push('/legal/privacy')}>{t('privacyPolicy')}</Text>

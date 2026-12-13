@@ -37,6 +37,7 @@ function SideMenu({ props, tabs }: { props: BarProps; tabs: Tab[] }) {
             key={route.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            aria-selected={active}
             onPress={go}
             style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
               flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 12, borderRadius: 12,
@@ -66,7 +67,7 @@ function TabBar({ props, tabs }: { props: BarProps; tabs: Tab[] }) {
   const { state, emitter, navigateToTab } = props;
   if (wide) return null; // laptops use the top bar (web/TopBar)
   return (
-    <View style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) }}>
+    <View accessibilityRole="tablist" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) }}>
     <Glass style={{ borderRadius: 30, paddingVertical: 4, paddingHorizontal: 6, flexDirection: 'row' }}>
       {state.routes.map((route, i) => {
         const tab = tabs.find((x) => x.name === route.name);
@@ -82,6 +83,7 @@ function TabBar({ props, tabs }: { props: BarProps; tabs: Tab[] }) {
             key={route.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
+            aria-selected={active}
             accessibilityLabel={t(tab.label)}
             onPress={go}
             style={({ pressed }) => [{

@@ -14,8 +14,16 @@ export default function TermsOfUse() {
       <Txt v="body">{t('termsMakersBody')}</Txt>
       <Txt v="h3">{t('termsPayTitle')}</Txt>
       <Txt v="body">{t('termsPayBody')}</Txt>
+      <Txt v="h3">{t('termsCancelTitle')}</Txt>
+      <Txt v="body">{t('termsCancelBody')}</Txt>
+      <Txt v="h3">{t('termsDeliveryTitle')}</Txt>
+      <Txt v="body">{t('termsDeliveryBody')}</Txt>
+      <Txt v="h3">{t('termsContentTitle')}</Txt>
+      <Txt v="body">{t('termsContentBody')}</Txt>
       <Txt v="h3">{t('termsConductTitle')}</Txt>
       <Txt v="body">{t('termsConductBody')}</Txt>
+      <Txt v="h3">{t('termsLimitsTitle')}</Txt>
+      <Txt v="body">{t('termsLimitsBody')}</Txt>
       <Txt v="body" color={colors.inkMuted}>{t('termsContact')}</Txt>
     </Screen>
   );

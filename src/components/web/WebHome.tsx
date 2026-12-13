@@ -359,7 +359,7 @@ export function MakerCard({ shop }: { shop: Shop }) {
   const done = completedCount(state, shop.id);
   const min = startingPrice(state, shop.id);
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={L(shop.name)} onPress={() => router.push(`/shop/${shop.id}`)} style={{ gap: 4 }}>
+    <Pressable accessibilityRole="link" onPress={() => router.push(`/shop/${shop.id}`)} style={{ gap: 4 }}>
       {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
         <>
           <View>

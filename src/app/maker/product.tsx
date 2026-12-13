@@ -50,6 +50,7 @@ export default function ProductForm() {
           </View>
         )}
         {!!photo && <Txt v="smallBold" color={colors.emerald}>{t('changePhoto')}</Txt>}
+        <Txt v="small" color={colors.inkMuted}>{t('photoOwnWork')}</Txt>
       </Pressable>
       <Field label={t('titleEn')} value={titleEn} onChangeText={(v) => { setTitleEn(v); setErr(''); }} placeholder={t('productNamePh')} hint={t('voiceTip')} />
       <Field label={`${t('titleHi')} (${t('optional')})`} value={titleHi} onChangeText={setTitleHi} />

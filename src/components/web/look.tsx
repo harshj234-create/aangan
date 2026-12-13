@@ -128,7 +128,7 @@ export function Tag({ label, tone = 'green', icon }: { label: string; tone?: 'gr
 /** A tick box or round option in the filter rail. */
 export function Check({ label, on, onPress, round, count }: { label: string; on: boolean; onPress: () => void; round?: boolean; count?: number }) {
   return (
-    <Pressable accessibilityRole={round ? 'radio' : 'checkbox'} accessibilityState={{ checked: on }} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
+    <Pressable accessibilityRole={round ? 'radio' : 'checkbox'} accessibilityState={{ checked: on }} aria-checked={on} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
       <View style={{ width: 18, height: 18, borderRadius: round ? 9 : 4, borderWidth: 1.5, borderColor: on ? W.green : W.field, backgroundColor: on ? W.green : W.bg, alignItems: 'center', justifyContent: 'center' }}>
         {on && (round ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFFFFF' }} /> : <Icon name="check" size={13} color="#FFFFFF" strokeWidth={2.2} />)}
       </View>
