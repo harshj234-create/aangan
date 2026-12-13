@@ -51,7 +51,8 @@
           "photosPermission": "Aangan uses your photos so you can add pictures of your products.",
           "cameraPermission": "Aangan uses the camera so you can take photos of your products and your workspace."
         }
-      ]
+      ],
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": false

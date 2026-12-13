@@ -28,13 +28,16 @@ import { MAKER, PRIVATE } from '@/lib/nav';
 import { enableAppSwitcherPrivacy } from '@/security/screenGuard';
 import { TopBar } from '@/components/web/TopBar';
 import { useWide } from '@/lib/wide';
+import { withSentry } from '@/lib/sentry';
 import { colors } from '@/theme';
 
 const HINDI_FONTS = { AnekDevanagari_400Regular, AnekDevanagari_500Medium, AnekDevanagari_600SemiBold, TiroDevanagariHindi_400Regular };
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function RootLayout() {
+export default withSentry(RootLayout);
+
+function RootLayout() {
   // Latin fonts first: the page waits for these (about 300 KB on the web).
   const [latinLoaded] = useFonts({
     Fraunces_400Regular,
