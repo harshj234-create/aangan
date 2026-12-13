@@ -16,6 +16,7 @@ import {
 import { Sora_600SemiBold, Sora_700Bold, useFonts } from '@expo-google-fonts/sora';
 import { TiroDevanagariHindi_400Regular } from '@expo-google-fonts/tiro-devanagari-hindi';
 import { router, Stack, useGlobalSearchParams, usePathname, useSegments } from 'expo-router';
+import * as Font from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -29,24 +30,32 @@ import { TopBar } from '@/components/web/TopBar';
 import { useWide } from '@/lib/wide';
 import { colors } from '@/theme';
 
+const HINDI_FONTS = { AnekDevanagari_400Regular, AnekDevanagari_500Medium, AnekDevanagari_600SemiBold, TiroDevanagariHindi_400Regular };
+
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  // Latin fonts first: the page waits for these (about 300 KB on the web).
+  const [latinLoaded] = useFonts({
     Fraunces_400Regular,
     Fraunces_400Regular_Italic,
     Fraunces_500Medium,
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
-    AnekDevanagari_400Regular,
-    AnekDevanagari_500Medium,
-    AnekDevanagari_600SemiBold,
-    TiroDevanagariHindi_400Regular,
     // Logo wordmark only
     Sora_600SemiBold,
     Sora_700Bold,
   });
+  // Hindi fonts (about 620 KB). On phones they come with the app, so we wait for them. On the web they start
+  // only after the page is up, so they don't slow it down: Hindi shows in the browser's own Devanagari font
+  // for a moment, then switches.
+  const [hindiLoaded, setHindiLoaded] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web' && !latinLoaded) return;
+    Font.loadAsync(HINDI_FONTS).then(() => setHindiLoaded(true), () => setHindiLoaded(true));
+  }, [latinLoaded]);
+  const fontsLoaded = latinLoaded && (Platform.OS === 'web' || hindiLoaded);
   useEffect(() => enableAppSwitcherPrivacy(), []);
   return (
     <SafeAreaProvider>
@@ -79,10 +88,11 @@ function App() {
         window.sessionStorage.setItem('aangan-intro', '1');
       } catch {}
     }
-    return HOME_PATHS.has(path) ? 'full' : 'short';
+    // Web visitors get the short logo reveal (1 s) instead of the full 3 s animation, so the page comes sooner.
+    return HOME_PATHS.has(path) && Platform.OS !== 'web' ? 'full' : 'short';
   });
   useEffect(() => {
-    if (!state.session.introSeen) setIntro('full');
+    if (!state.session.introSeen) setIntro(Platform.OS === 'web' ? 'short' : 'full');
   }, [state.session.introSeen]);
   useAccountGuard();
   // On laptops a single screen sits in a reading column; the buyer and maker homes get room for the side menu.
