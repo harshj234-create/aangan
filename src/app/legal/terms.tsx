@@ -16,6 +16,8 @@ export default function TermsOfUse() {
       <Txt v="body">{t('termsPayBody')}</Txt>
       <Txt v="h3">{t('termsCancelTitle')}</Txt>
       <Txt v="body">{t('termsCancelBody')}</Txt>
+      <Txt v="h3">{t('termsBharosaTitle')}</Txt>
+      <Txt v="body">{t('termsBharosaBody')}</Txt>
       <Txt v="h3">{t('termsDeliveryTitle')}</Txt>
       <Txt v="body">{t('termsDeliveryBody')}</Txt>
       <Txt v="h3">{t('termsContentTitle')}</Txt>
