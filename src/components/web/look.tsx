@@ -26,7 +26,7 @@ export const W = {
   onSaffron: colors.onSaffron,
   gold: colors.saffronInk,
   goldSoft: '#FDF5E8',
-  cream: '#FBF6EC',
+  cream: colors.ivory,
   mist: colors.mistOnEmerald,
 };
 

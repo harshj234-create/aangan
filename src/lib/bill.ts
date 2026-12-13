@@ -81,16 +81,16 @@ body{margin:0;background:#fff;color:#14261F;font:13px/1.45 -apple-system,BlinkMa
 .grid{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;row-gap:6px;margin-top:8px}
 .kv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted #E2DBCD;padding-bottom:4px}.kv span{color:#5B6B64}.kv b{text-align:right}
 table{width:100%;border-collapse:collapse}
-.items th{background:#0F4D3B;color:#FEFCF8;font-size:11px;letter-spacing:1px;text-transform:uppercase;text-align:left;padding:8px 10px}
+.items th{background:#0F4D3B;color:#FFFEFA;font-size:11px;letter-spacing:1px;text-transform:uppercase;text-align:left;padding:8px 10px}
 .items td{padding:9px 10px;border-bottom:1px solid #EEE8DC;vertical-align:top}.items tr:nth-child(even) td{background:#FBF8F2}
 .c{text-align:center!important;width:44px}.r{text-align:right!important;white-space:nowrap}.items th.r,.items td.r{width:96px}
 .sub{font-size:11px;color:#5B6B64}
 .sum{display:flex;justify-content:space-between;gap:24px;margin-top:14px}
 .words{flex:1;font-size:12px;color:#3D4D46}.words b{display:block;color:#14261F;font-size:13px}
-.totals{width:280px}.totals td{padding:6px 10px}.totals .grand td{border-top:2px solid #14261F;border-bottom:2px solid #14261F;font-weight:800;font-size:16px;background:#F6F1E7}
-.pay{margin-top:14px;padding:10px 12px;border-left:4px solid #D9963A;background:#FBF6EC}
+.totals{width:280px}.totals td{padding:6px 10px}.totals .grand td{border-top:2px solid #14261F;border-bottom:2px solid #14261F;font-weight:800;font-size:16px;background:#F4F3EE}
+.pay{margin-top:14px;padding:10px 12px;border-left:4px solid #D9963A;background:#F4F3EE}
 .note{margin-top:10px}.foot{margin-top:18px;padding-top:12px;border-top:1px solid #E2DBCD;display:flex;justify-content:space-between;gap:16px;font-size:11px;color:#5B6B64}
-.thanks{margin-top:20px;padding:20px;background:#0F4D3B;color:#FEFCF8;border-radius:10px;text-align:center}
+.thanks{margin-top:20px;padding:20px;background:#0F4D3B;color:#FFFEFA;border-radius:10px;text-align:center}
 .thanks h2{margin:8px 0 4px;font-size:18px}.thanks p{margin:4px 0;color:#D8E4DE}.thanks .spread{color:#F2C98A;font-weight:700}
 .thanks a{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:999px;background:#D9963A;color:#14261F;font-weight:800;text-decoration:none}
 </style></head><body><div class="page">
@@ -103,6 +103,6 @@ table{width:100%;border-collapse:collapse}
 <div class="pay">${esc(b.payment)}</div>
 ${b.note ? `<div class="note"><span class="lbl">${esc(b.note[0])}</span><div>${esc(b.note[1])}</div></div>` : ''}
 <div class="foot"><span>${esc(b.computer)}</span><span>${esc(b.legal)}</span></div>
-<div class="thanks">${LOGO(40, '#FEFCF8')}<h2>${esc(b.thanks)}</h2><p>${esc(b.thanksSub)}</p><p class="spread">${esc(b.spread)}</p><a href="https://aanganbazaar.in">${esc(b.link)}</a></div>
+<div class="thanks">${LOGO(40, '#FFFEFA')}<h2>${esc(b.thanks)}</h2><p>${esc(b.thanksSub)}</p><p class="spread">${esc(b.spread)}</p><a href="https://aanganbazaar.in">${esc(b.link)}</a></div>
 </div></body></html>`;
 }

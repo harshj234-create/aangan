@@ -6,16 +6,17 @@ import { Platform } from 'react-native';
  * Saffron is for the main button and the logo dot only; emerald is the tint for links and selection.
  */
 
+/** Backgrounds are ivory white, not beige (Harsh, 13 Dec 2026). */
 export const colors = {
   // Brand — keep (website)
   emerald: '#0F4D3B',
   emeraldDeep: '#0A3A2C',
   emeraldNight: '#072A20',
-  ivory: '#FEFCF8',
-  ivory2: '#F6F1E7',
+  ivory: '#FFFEFA',
+  ivory2: '#F4F3EE',
   panel: '#FFFFFF',
-  line: '#ECE4D5',
-  lineOnEmerald: 'rgba(251,246,236,0.18)',
+  line: '#E8E6DF',
+  lineOnEmerald: 'rgba(255,254,250,0.18)',
   fieldLine: '#8F8573',
   saffron: '#D9963A',
   saffronPressed: '#C38734',
@@ -36,9 +37,9 @@ export const colors = {
   emeraldSurface: '#F4F9F6',
   saffronLight: '#F4BA68',
   saffronSubtle: '#FDF6EB',
-  ivoryContainerLow: '#FAF6EE',
-  ivoryContainerMid: '#F6F1E7',
-  ivoryContainerHigh: '#EAE1D0',
+  ivoryContainerLow: '#FAF9F5',
+  ivoryContainerMid: '#F4F3EE',
+  ivoryContainerHigh: '#E6E4DC',
   /** Labels only. Never body text. Check contrast. */
   inkSubtle: '#7F9188',
   successBg: '#E8F5EF',
@@ -65,7 +66,7 @@ export const colors = {
   onCoral: '#2B1600',
   muted: '#56655D',
   faint: '#8F8573',
-  mist: '#FEFCF8',
+  mist: '#FFFEFA',
 };
 
 export const radius = {
