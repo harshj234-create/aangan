@@ -4,9 +4,14 @@ import { Badge, Button, Card, Empty, Row, Screen, Txt } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
+import { useWide } from '@/lib/wide';
+import { WebGate, WebRequests } from '@/components/web/WebAccount';
 
 export default function Gated() {
   const { t } = useT();
+  const { me } = useMe();
+  // Laptops get a website page; phones keep this screen as it is.
+  if (useWide()) return me ? <WebRequests /> : <WebGate title={t('myRequests')} text={t('gateRequests')} />;
   return <SignInGate title={t('myRequests')} text="gateRequests"><BuyerRequests /></SignInGate>;
 }
 

@@ -7,7 +7,7 @@ import { useT, type Key } from '@/i18n';
 import { fonts } from '@/theme';
 import { Icon } from '../Icon';
 import { Avatar, Txt } from '../ui';
-import { Btn, FieldLabel, Hairline, Label, Note, Pill, Serif, W, inputStyle } from './look';
+import { Btn, FieldLabel, Hairline, Label, Note, PAGE, Pill, Serif, W, inputStyle } from './look';
 import { useW } from './words';
 
 type Item = { id: string; shopId: string; buyerId: string; last?: Message; group: string };
@@ -45,7 +45,10 @@ export function WebChats({ threadId }: { threadId?: string }) {
   const iAmMakerOf = (i: Item) => state.shops[i.shopId]?.ownerId === me?.id;
 
   return (
-    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: W.bg }}>
+    // Laptops: the chat sits inside the page width, as one framed box, like the rest of the site.
+    <View style={{ flex: 1, backgroundColor: W.bg, paddingTop: 24, paddingBottom: 28 }}>
+    <View style={[PAGE, { flex: 1 }]}>
+    <View style={{ flex: 1, flexDirection: 'row', borderWidth: 1, borderColor: W.line, borderRadius: 14, overflow: 'hidden' }}>
       <View style={{ width: 300, borderRightWidth: 1, borderColor: W.line }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, padding: 20, paddingBottom: 14 }}>
           <Serif size={21}>{w('chats')}</Serif>
@@ -83,6 +86,8 @@ export function WebChats({ threadId }: { threadId?: string }) {
           <Btn kind="ghost" small label={t('sendRequest')} onPress={() => router.push('/request/new')} />
         </View>
       )}
+    </View>
+    </View>
     </View>
   );
 }

@@ -9,6 +9,9 @@ import { CONSENT_VERSION, useStore } from '@/data/store';
 import { sendOtp, verifyOtp } from '@/data/supabase';
 import { useT } from '@/i18n';
 import { safeNext } from '@/lib/nav';
+import { useWide } from '@/lib/wide';
+import { AuthShell } from '@/components/web/WebAuth';
+import { Btn, W } from '@/components/web/look';
 import { colors, fonts } from '@/theme';
 
 const RESEND_SECONDS = 30;
@@ -28,6 +31,9 @@ export default function SignIn() {
 
   const [country, setCountry] = useState<Country>('in');
   const digits = parsePhone(phone, country);
+  // Laptops get a website sign-in page; phones keep this screen as it is.
+  const wide = useWide();
+  const box = wide ? { backgroundColor: W.bg, borderColor: W.field, borderRadius: 8 } : null;
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -76,20 +82,82 @@ export default function SignIn() {
   };
 
   if (step === 'code') {
+    const codeFields = (
+      <>
+        <Field label={t('code')} value={code} onChangeText={onCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} error={err} autoFocus style={[{ fontSize: 24, letterSpacing: 8 }, box]} />
+        {!!info && <Notice text={info} />}
+        {allowDemoAuth && <Notice text={t('demoCode')} tone="amber" />}
+      </>
+    );
+    const codeLinks = (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Button label={wait > 0 ? t('resendIn', { s: wait }) : t('resend')} kind="ghost" small disabled={wait > 0 || busy} onPress={() => sendCode(true)} />
+        <Button label={t('changeNumber')} kind="ghost" small onPress={() => { setStep('phone'); setCode(''); setErr(''); setInfo(''); }} />
+      </View>
+    );
+    if (wide) {
+      return (
+        <AuthShell step={2} title={t('codeTitle')} sub={t('codeSub', { phone: phoneText(digits) })} action={<Btn label={t('verify')} full onPress={() => verify()} disabled={busy || code.length !== 6} />} below={codeLinks}>
+          {codeFields}
+        </AuthShell>
+      );
+    }
     return (
       <Screen title="" footer={<Button label={t('verify')} onPress={() => verify()} busy={busy} disabled={code.length !== 6} />}>
         <View style={{ gap: 16 }}>
           <Txt v="h1">{t('codeTitle')}</Txt>
           <Txt v="body" color={colors.inkMuted}>{t('codeSub', { phone: phoneText(digits) })}</Txt>
-          <Field label={t('code')} value={code} onChangeText={onCode} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} error={err} autoFocus style={{ fontSize: 24, letterSpacing: 8 }} />
-          {!!info && <Notice text={info} />}
-          {allowDemoAuth && <Notice text={t('demoCode')} tone="amber" />}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Button label={wait > 0 ? t('resendIn', { s: wait }) : t('resend')} kind="ghost" small disabled={wait > 0 || busy} onPress={() => sendCode(true)} />
-            <Button label={t('changeNumber')} kind="ghost" small onPress={() => { setStep('phone'); setCode(''); setErr(''); setInfo(''); }} />
-          </View>
+          {codeFields}
+          {codeLinks}
         </View>
       </Screen>
+    );
+  }
+
+  const phoneFields = (
+    <>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+        <Pressable
+          disabled={!uaeTesting}
+          accessibilityRole={uaeTesting ? 'button' : undefined}
+          accessibilityLabel={uaeTesting ? t('switchCountry') : undefined}
+          onPress={() => { setCountry((c) => (c === 'in' ? 'ae' : 'in')); setErr(''); }}
+          style={{ height: 52, paddingHorizontal: 14, borderRadius: wide ? 8 : 4, backgroundColor: wide ? W.soft : colors.ivory2, borderWidth: 1, borderColor: wide ? W.field : colors.fieldLine, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 4 }}
+        >
+          <Txt v="bodyBold">{country === 'ae' ? '+971' : '+91'}</Txt>
+          {uaeTesting && <Icon name="chevronDown" size={14} color={colors.inkMuted} />}
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Field label={t('mobile')} value={phone} onChangeText={(v) => { setPhone(v); setErr(''); }} keyboardType="phone-pad" autoComplete="tel-national" textContentType="telephoneNumber" placeholder={country === 'ae' ? '50 123 4567' : '98765 43210'} maxLength={14} autoFocus onSubmitEditing={() => sendCode()} style={box} />
+        </View>
+      </View>
+      {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: consent }}
+        onPress={() => { setConsent((c) => !c); setErr(''); }}
+        hitSlop={8}
+        style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', minHeight: 44 }}
+      >
+        <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: consent ? colors.emerald : colors.fieldLine, backgroundColor: consent ? colors.emerald : colors.ivory, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+          {consent && <Icon name="check" size={16} color={colors.ivory} strokeWidth={2.5} />}
+        </View>
+        <Text allowFontScaling style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: fonts.body, color: colors.inkMuted }}>
+          {t('consentPrefix')}{' '}
+          <Text style={{ fontFamily: fonts.bodyBold, color: colors.emerald }} onPress={() => router.push('/legal/privacy')}>{t('privacyPolicy')}</Text>
+          {' '}{t('consentAnd')}{' '}
+          <Text style={{ fontFamily: fonts.bodyBold, color: colors.emerald }} onPress={() => router.push('/legal/terms')}>{t('termsOfUse')}</Text>
+          .
+        </Text>
+      </Pressable>
+    </>
+  );
+
+  if (wide) {
+    return (
+      <AuthShell step={1} title={t('signInTitle')} sub={t('signInSub')} action={<Btn label={busy ? '…' : t('sendCode')} full onPress={() => sendCode()} disabled={busy} />}>
+        {phoneFields}
+      </AuthShell>
     );
   }
 
@@ -98,40 +166,7 @@ export default function SignIn() {
       <View style={{ gap: 16 }}>
         <Txt v="h1">{t('signInTitle')}</Txt>
         <Txt v="body" color={colors.inkMuted}>{t('signInSub')}</Txt>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-          <Pressable
-            disabled={!uaeTesting}
-            accessibilityRole={uaeTesting ? 'button' : undefined}
-            accessibilityLabel={uaeTesting ? t('switchCountry') : undefined}
-            onPress={() => { setCountry((c) => (c === 'in' ? 'ae' : 'in')); setErr(''); }}
-            style={{ height: 52, paddingHorizontal: 14, borderRadius: 4, backgroundColor: colors.ivory2, borderWidth: 1, borderColor: colors.fieldLine, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 4 }}
-          >
-            <Txt v="bodyBold">{country === 'ae' ? '+971' : '+91'}</Txt>
-            {uaeTesting && <Icon name="chevronDown" size={14} color={colors.inkMuted} />}
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Field label={t('mobile')} value={phone} onChangeText={(v) => { setPhone(v); setErr(''); }} keyboardType="phone-pad" autoComplete="tel-national" textContentType="telephoneNumber" placeholder={country === 'ae' ? '50 123 4567' : '98765 43210'} maxLength={14} autoFocus onSubmitEditing={() => sendCode()} />
-          </View>
-        </View>
-        {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: consent }}
-          onPress={() => { setConsent((c) => !c); setErr(''); }}
-          hitSlop={8}
-          style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', minHeight: 44 }}
-        >
-          <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: consent ? colors.emerald : colors.fieldLine, backgroundColor: consent ? colors.emerald : colors.ivory, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-            {consent && <Icon name="check" size={16} color={colors.ivory} strokeWidth={2.5} />}
-          </View>
-          <Text allowFontScaling style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: fonts.body, color: colors.inkMuted }}>
-            {t('consentPrefix')}{' '}
-            <Text style={{ fontFamily: fonts.bodyBold, color: colors.emerald }} onPress={() => router.push('/legal/privacy')}>{t('privacyPolicy')}</Text>
-            {' '}{t('consentAnd')}{' '}
-            <Text style={{ fontFamily: fonts.bodyBold, color: colors.emerald }} onPress={() => router.push('/legal/terms')}>{t('termsOfUse')}</Text>
-            .
-          </Text>
-        </Pressable>
+        {phoneFields}
       </View>
     </Screen>
   );

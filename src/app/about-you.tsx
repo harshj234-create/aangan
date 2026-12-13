@@ -9,6 +9,9 @@ import { useT } from '@/i18n';
 import { safeNext, goBack } from '@/lib/nav';
 import { isPincode, lookupPincode, type PinInfo } from '@/lib/pincode';
 import { colors } from '@/theme';
+import { useWide } from '@/lib/wide';
+import { AuthShell } from '@/components/web/WebAuth';
+import { Btn, W } from '@/components/web/look';
 
 type Errs = Partial<Record<'name' | 'email' | 'pincode' | 'house' | 'building' | 'area' | 'city', string>>;
 
@@ -32,6 +35,9 @@ export default function AboutYou() {
   const [pin, setPin] = useState<PinInfo | null>(null);
   const [looking, setLooking] = useState(false);
   const [err, setErr] = useState<Errs>({});
+  // Laptops get a website page; phones keep this screen as it is.
+  const wide = useWide();
+  const box = wide ? { backgroundColor: W.bg, borderColor: W.field, borderRadius: 8 } : null;
   const clear = (k: keyof Errs) => setErr((e) => ({ ...e, [k]: undefined }));
 
   const latest = useRef('');
@@ -78,18 +84,13 @@ export default function AboutYou() {
     else goBack();
   };
 
-  return (
-    <Screen title="" back={!isNew} footer={<Button label={isNew ? t('createAccount') : t('save')} onPress={save} />}>
-      <View style={{ gap: 6 }}>
-        <Txt v="h1">{isNew ? t('createAccount') : t('yourProfile')}</Txt>
-        {isNew && <Txt v="body" color={colors.inkMuted}>{t('createAccountSub')}</Txt>}
-      </View>
-
-      <Field label={t('fullName')} value={name} onChangeText={(v) => { setName(v); clear('name'); }} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={60} hint={t('fullNameHint')} error={err.name} autoFocus={isNew} />
+  const form = (
+    <>
+      <Field label={t('fullName')} value={name} onChangeText={(v) => { setName(v); clear('name'); }} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={60} hint={t('fullNameHint')} error={err.name} autoFocus={isNew} style={box} />
 
       <View style={{ gap: 8 }}>
         <Txt v="smallBold" color={colors.inkMuted}>{t('mobile')}</Txt>
-        <Row gap={10} style={{ minHeight: 52, paddingHorizontal: 14, borderRadius: 4, backgroundColor: colors.ivory2, borderWidth: 1, borderColor: colors.fieldLine }}>
+        <Row gap={10} style={{ minHeight: 52, paddingHorizontal: 14, borderRadius: wide ? 8 : 4, backgroundColor: wide ? W.soft : colors.ivory2, borderWidth: 1, borderColor: wide ? W.field : colors.fieldLine }}>
           <Txt v="bodyBold" style={{ flex: 1 }}>{phoneText(me?.phone)}</Txt>
           <Icon name="check" size={16} color={colors.emerald} strokeWidth={2.5} />
           <Txt v="smallBold" color={colors.emerald}>{t('verified')}</Txt>
@@ -97,7 +98,7 @@ export default function AboutYou() {
         <Txt v="small" color={colors.inkMuted}>{t('mobileHint')}</Txt>
       </View>
 
-      <Field label={t('emailOptional')} value={email} onChangeText={(v) => { setEmail(v); clear('email'); }} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" autoCorrect={false} maxLength={120} placeholder="name@example.com" hint={t('emailHint')} error={err.email} />
+      <Field label={t('emailOptional')} value={email} onChangeText={(v) => { setEmail(v); clear('email'); }} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" autoCorrect={false} maxLength={120} placeholder="name@example.com" hint={t('emailHint')} error={err.email} style={box} />
 
       <View style={{ gap: 4, marginTop: 8 }}>
         <Txt v="h2">{t('yourAddress')}</Txt>
@@ -105,7 +106,7 @@ export default function AboutYou() {
       </View>
 
       <View style={{ gap: 8 }}>
-        <Field label={t('pincode')} value={pincode} onChangeText={onPincode} keyboardType="number-pad" autoComplete="postal-code" textContentType="postalCode" maxLength={6} placeholder="201014" error={err.pincode} />
+        <Field label={t('pincode')} value={pincode} onChangeText={onPincode} keyboardType="number-pad" autoComplete="postal-code" textContentType="postalCode" maxLength={6} placeholder="201014" error={err.pincode} style={box} />
         {looking && <Row gap={8}><ActivityIndicator color={colors.emerald} /><Txt v="small" color={colors.inkMuted}>{t('pincodeLooking')}</Txt></Row>}
         {!looking && pin && !err.pincode && (
           <Row gap={8}>
@@ -115,12 +116,12 @@ export default function AboutYou() {
         )}
       </View>
 
-      <Field label={t('house')} value={house} onChangeText={(v) => { setHouse(v); clear('house'); }} maxLength={80} placeholder={t('housePh')} autoComplete="address-line1" error={err.house} />
-      <Field label={t('building')} value={building} onChangeText={(v) => { setBuilding(v); clear('building'); }} maxLength={120} placeholder={t('buildingPh')} autoComplete="address-line2" error={err.building} />
-      <Field label={t('streetOptional')} value={street} onChangeText={setStreet} maxLength={120} placeholder={t('streetPh')} />
+      <Field label={t('house')} value={house} onChangeText={(v) => { setHouse(v); clear('house'); }} maxLength={80} placeholder={t('housePh')} autoComplete="address-line1" error={err.house} style={box} />
+      <Field label={t('building')} value={building} onChangeText={(v) => { setBuilding(v); clear('building'); }} maxLength={120} placeholder={t('buildingPh')} autoComplete="address-line2" error={err.building} style={box} />
+      <Field label={t('streetOptional')} value={street} onChangeText={setStreet} maxLength={120} placeholder={t('streetPh')} style={box} />
 
       <View style={{ gap: 8 }}>
-        <Field label={t('areaLocality')} value={area} onChangeText={(v) => { setArea(v); clear('area'); }} maxLength={60} placeholder={t('areaPh')} error={err.area} />
+        <Field label={t('areaLocality')} value={area} onChangeText={(v) => { setArea(v); clear('area'); }} maxLength={60} placeholder={t('areaPh')} error={err.area} style={box} />
         {!!pin?.places.length && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {[...new Set([pin.area, ...pin.places].filter(Boolean) as string[])].slice(0, 6).map((p) => (
@@ -135,6 +136,24 @@ export default function AboutYou() {
         <View style={{ flex: 1 }}><Field label={t('stateName')} value={state} onChangeText={setStateName} maxLength={60} /></View>
       </Row>
       <Txt v="small" color={colors.inkMuted}>{t('homeAddressHint')}</Txt>
+    </>
+  );
+
+  if (wide) {
+    return (
+      <AuthShell step={isNew ? 3 : undefined} title={isNew ? t('createAccount') : t('yourProfile')} sub={isNew ? t('createAccountSub') : undefined} action={<Btn label={isNew ? t('createAccount') : t('save')} full onPress={save} />}>
+        {form}
+      </AuthShell>
+    );
+  }
+
+  return (
+    <Screen title="" back={!isNew} footer={<Button label={isNew ? t('createAccount') : t('save')} onPress={save} />}>
+      <View style={{ gap: 6 }}>
+        <Txt v="h1">{isNew ? t('createAccount') : t('yourProfile')}</Txt>
+        {isNew && <Txt v="body" color={colors.inkMuted}>{t('createAccountSub')}</Txt>}
+      </View>
+      {form}
     </Screen>
   );
 }

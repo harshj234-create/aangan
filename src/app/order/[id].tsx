@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { OrderTimeline } from '@/components/OrderTimeline';
 import { ThanksCard } from '@/components/ThanksCard';
 import { Avatar, Badge, Button, Card, Divider, NotFound, Notice, Row, Screen, Txt } from '@/components/ui';
@@ -9,7 +9,8 @@ import { AUTO_DECLINE_HOURS, buyerScore, canRate, canSeeOrder, useMe, useStore, 
 import { startOrderPayment } from '@/data/payments';
 import type { OrderStatus } from '@/data/types';
 import { useT, type Key } from '@/i18n';
-import { isPhoneBrowser } from '@/lib/wide';
+import { isPhoneBrowser, useWide } from '@/lib/wide';
+import { PAGE, Serif, W } from '@/components/web/look';
 import { colors } from '@/theme';
 import { useState } from 'react';
 
@@ -25,6 +26,7 @@ export default function OrderDetail() {
   const [payBusy, setPayBusy] = useState(false);
   const [payNote, setPayNote] = useState('');
   const [upiCopied, setUpiCopied] = useState(false);
+  const wide = useWide();
   const o = state.orders[id];
   if (!o || !me || !canSeeOrder(state, id, me.id)) {
     return <Screen title={t('tabOrders')}><NotFound icon="bag" /></Screen>;
@@ -53,13 +55,19 @@ export default function OrderDetail() {
   };
   const act = makerAction[o.status];
 
-  return (
-    <Screen title={t('orderNo', { no: o.no })}>
+  const headline = isMaker ? (o.status === 'placed' ? t('makerNewOrder') : t(`st_${o.status}` as Key)) : t(`hero_${o.status}` as Key, { name: L(shop.ownerName).split(' ')[0] });
+  const box = { borderWidth: 1, borderColor: W.line, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 4 };
+  const headBlock = (
+    <>
       <View style={{ gap: 4 }}>
-        <Txt v="h1">{isMaker ? (o.status === 'placed' ? t('makerNewOrder') : t(`st_${o.status}` as Key)) : t(`hero_${o.status}` as Key, { name: L(shop.ownerName).split(' ')[0] })}</Txt>
+        {wide ? <Serif size={36}>{headline}</Serif> : <Txt v="h1">{headline}</Txt>}
         <Txt v="body" color={colors.inkMuted}>{t('orderFor', { date: dateLabel(o.date), slot: t(o.slot) })} · {t(o.mode === 'pickup' ? (isMaker ? 'modePickup' : 'pickup') : (isMaker ? 'modeDelivery' : 'delivery'))}</Txt>
       </View>
 
+    </>
+  );
+  const timelineBlock = (
+    <>
       <Card>
         {stopped ? (
           <Txt v="body">{t(`st_${o.status}` as Key)} · {ago(o.history[o.history.length - 1].at)}</Txt>
@@ -68,6 +76,10 @@ export default function OrderDetail() {
         )}
       </Card>
 
+    </>
+  );
+  const whoBlock = (
+    <>
       <Card
         accessibilityLabel={isMaker ? buyer?.name : L(shop.name)}
         onPress={isMaker ? undefined : () => router.push(`/shop/${shop.id}`)}
@@ -86,6 +98,10 @@ export default function OrderDetail() {
         </Row>
       </Card>
 
+    </>
+  );
+  const itemsBlock = (
+    <>
       <Card>
         {o.items.map((i, k) => (
           <Row key={k} style={{ justifyContent: 'space-between' }}>
@@ -116,6 +132,10 @@ export default function OrderDetail() {
         {!stopped && <Button label={t('viewBill')} kind="secondary" small icon="receipt" onPress={() => router.push(`/bill/${o.id}`)} style={{ alignSelf: 'flex-start', marginTop: 4 }} />}
       </Card>
 
+    </>
+  );
+  const nextBlock = (
+    <>
       {/* What happens next */}
       {isMaker ? (
         <View style={{ gap: 10 }}>
@@ -199,14 +219,66 @@ export default function OrderDetail() {
         </View>
       )}
 
+    </>
+  );
+  const cancelBlock = (
+    <>
       {!isMaker && o.status === 'placed' && <Button label={t('cancelOrder')} kind="link" onPress={() => actions.setOrderStatus(o.id, 'cancelled')} />}
+    </>
+  );
+  const thanksBlock = (
+    <>
       {/* Every checkout ends with a thank-you and a nudge to tell friends. */}
       {!isMaker && !stopped && <ThanksCard order={o} shop={shop} title={t('checkoutThanks')} body={t('checkoutThanksSub', { name: L(shop.ownerName).split(' ')[0] })} />}
 
+    </>
+  );
+  const footBlock = (
+    <>
       <Row gap={10}>
         <Button label={t('chat')} kind="secondary" icon="chat" onPress={() => router.push(`/chat/${o.id}`)} style={{ flex: 1 }} />
         <Button label={t('report')} kind="ghost" icon="flag" small onPress={() => router.push({ pathname: '/report', params: { type: isMaker ? 'buyer' : 'order', id: o.id } })} style={{ flex: 1 }} />
       </Row>
+    </>
+  );
+
+  // Laptops: the order on the left, who it's with and what to do next on the right. Phones keep one column.
+  if (wide) {
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: W.bg }} contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={[PAGE, { paddingTop: 28, paddingBottom: 64, gap: 24 }]}>
+          <Pressable accessibilityRole="link" onPress={() => router.push(isMaker ? '/sell/orders' : '/buy/orders')}>
+            <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>{`${t('tabOrders')} / ${t('orderNo', { no: o.no })}`}</Txt>
+          </Pressable>
+          <View style={{ paddingBottom: 20, borderBottomWidth: 1, borderColor: W.line }}>{headBlock}</View>
+          <View style={{ flexDirection: 'row', gap: 40, alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 20 }}>
+              <View style={box}>{timelineBlock}</View>
+              <View style={box}>{itemsBlock}</View>
+              {thanksBlock}
+            </View>
+            <View style={{ width: 360, gap: 16, position: 'sticky' as never, top: 24 }}>
+              <View style={box}>{whoBlock}</View>
+              {nextBlock}
+              {cancelBlock}
+              {footBlock}
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  return (
+    <Screen title={t('orderNo', { no: o.no })}>
+      {headBlock}
+      {timelineBlock}
+      {whoBlock}
+      {itemsBlock}
+      {nextBlock}
+      {cancelBlock}
+      {thanksBlock}
+      {footBlock}
     </Screen>
   );
 }
