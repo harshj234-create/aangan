@@ -309,7 +309,7 @@ export async function hydratePublic(pin?: string): Promise<Pick<HydratedSnap, 's
 }
 
 export async function upsertProfile(patch: {
-  name?: string; area?: string; address?: string; email?: string; pincode?: string; addressParts?: unknown; cluster?: string; lang?: Lang; isMaker?: boolean;
+  name?: string; area?: string; address?: string; email?: string; pincode?: string; addressParts?: unknown; cluster?: string; lang?: Lang; isMaker?: boolean; marketingOptIn?: boolean;
 }) {
   if (!isOnline || !supabase) return;
   const { data: { user } } = await supabase.auth.getUser();
@@ -324,6 +324,7 @@ export async function upsertProfile(patch: {
   if (patch.cluster != null) row.cluster = patch.cluster;
   if (patch.lang != null) row.lang = patch.lang;
   if (patch.isMaker != null) row.is_maker = patch.isMaker;
+  if (patch.marketingOptIn != null) row.marketing_opt_in = patch.marketingOptIn;
   if (Object.keys(row).length) await supabase.from('profiles').update(row).eq('id', user.id);
 }
 

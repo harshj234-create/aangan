@@ -9,7 +9,7 @@ import { isAdminUser, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
 import { LanguagePicker } from './LanguagePicker';
-import { Avatar, Card, Divider, ListRow, Notice, Row, Screen, Txt } from './ui';
+import { Avatar, Card, Divider, ListRow, Notice, Row, Screen, Toggle, Txt } from './ui';
 
 /** Shared account tab for buyers and makers. */
 export function AccountScreen() {
@@ -107,6 +107,10 @@ export function AccountScreen() {
         <ListRow icon="bag" label={t('exportMyData')} onPress={exportData} />
         <Divider />
         <ListRow icon="flag" label={t('deleteMyAccount')} onPress={busy ? undefined : deleteAccount} />
+      </Card>
+
+      <Card>
+        <Toggle value={!!me?.marketingOptIn} onChange={(v) => actions.updateUser({ marketingOptIn: v })} label={t('marketingOptIn')} sub={t('marketingOptInSub')} />
       </Card>
 
       <Card>

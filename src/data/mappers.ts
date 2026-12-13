@@ -37,6 +37,7 @@ export type ProfileRow = {
   cluster?: string | null;
   consent_at?: string | null;
   consent_version?: string | null;
+  marketing_opt_in?: boolean | null;
   created_at: string;
 };
 
@@ -202,6 +203,7 @@ export function mapProfile(r: ProfileRow): User {
     addressParts: r.address_parts || undefined,
     isMaker: !!r.is_maker,
     isAdmin: !!r.is_admin,
+    marketingOptIn: !!r.marketing_opt_in,
     createdAt: ts(r.created_at),
   };
 }

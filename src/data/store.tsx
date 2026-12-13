@@ -583,6 +583,7 @@ function useStoreValue() {
           if (patch.area !== undefined) u.area = patch.area.trim().slice(0, 60);
           if (patch.address !== undefined) u.address = patch.address.trim().slice(0, 300) || undefined;
           if (patch.email !== undefined) u.email = isEmail(patch.email) ? patch.email.trim().toLowerCase() : undefined;
+          if (patch.marketingOptIn !== undefined) u.marketingOptIn = !!patch.marketingOptIn;
           if (patch.addressParts && isPincode(patch.addressParts.pincode)) {
             const a = patch.addressParts;
             u.addressParts = { ...a, house: a.house.trim().slice(0, 80), building: a.building.trim().slice(0, 120), street: a.street?.trim().slice(0, 120) || undefined, area: a.area.trim().slice(0, 60) };
@@ -604,6 +605,7 @@ function useStoreValue() {
             ...(patch.addressParts ? { area: patch.addressParts.area, address: formatAddress(patch.addressParts) } : {}),
             email: patch.email === undefined ? undefined : isEmail(patch.email) ? patch.email.trim().toLowerCase() : '',
             isMaker: patch.isMaker,
+            marketingOptIn: patch.marketingOptIn,
           });
         }
       },

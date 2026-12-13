@@ -486,7 +486,7 @@ export function Divider() {
 
 export function Toggle({ value, onChange, label, sub }: { value: boolean; onChange: (v: boolean) => void; label: string; sub?: string }) {
   return (
-    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} onPress={() => onChange(!value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} aria-checked={value} onPress={() => onChange(!value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
       <View style={{ flex: 1 }}>
         <Txt v="bodyBold">{label}</Txt>
         {!!sub && <Txt v="small" color={colors.inkMuted}>{sub}</Txt>}

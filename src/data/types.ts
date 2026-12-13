@@ -20,6 +20,8 @@ export interface User {
   pincode?: string;
   addressParts?: import('@/lib/pincode').AddressParts;
   isMaker: boolean;
+  /** Said yes to offers on WhatsApp/SMS. Off unless the person turns it on. */
+  marketingOptIn?: boolean;
   /** Set from Supabase profiles.is_admin in online mode. */
   isAdmin?: boolean;
   createdAt: number;
