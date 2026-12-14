@@ -1,7 +1,9 @@
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, ScrollView, View, Platform } from 'react-native';
+import { AdminKyc } from '@/components/AdminKyc';
 import { StatusBadge } from '@/components/shop';
+import { loadKycFor, type Kyc } from '@/data/kyc';
 import { Avatar, Badge, Button, Card, Chip, Empty, Notice, Row, Screen, SectionTitle, Txt, ChipRow } from '@/components/ui';
 import { completedCount, isAdminUser, shopRating, trustedEligible, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
@@ -18,6 +20,11 @@ export default function Admin() {
   const { me } = useMe();
   const { t, L, money, dateLabel, ago } = useT();
   const [tab, setTab] = useState<Tab>('makers');
+  const [kyc, setKyc] = useState<Record<string, Kyc>>({});
+  const staff = isAdminUser(me);
+  const waitingIds = staff ? Object.values(state.shops).filter((s) => s.level === 'pending').map((s) => s.id).sort().join(',') : '';
+  // ID and bank details for the makers waiting, read fresh from the server (staff only).
+  useEffect(() => { if (waitingIds) void loadKycFor(waitingIds.split(',')).then(setKyc); }, [waitingIds]);
   if (!isAdminUser(me)) return <Redirect href="/buy/account" />;
   const shops = Object.values(state.shops).sort((a, b) => b.createdAt - a.createdAt);
   const waiting = shops.filter((s) => s.level === 'pending');
@@ -55,13 +62,11 @@ export default function Admin() {
               <Row gap={10}>
                 {[s.selfie, s.workspace].map((u, i) => u ? <Image key={i} source={{ uri: u }} style={{ width: 96, height: 96, borderRadius: radius.md }} /> : null)}
               </Row>
-              <Row gap={6} wrap>
-                <Badge label={t('idCheck')} tone={s.idChecked ? 'green' : 'grey'} icon={s.idChecked ? 'check' : undefined} />
-                <Badge label={t('bankCheck')} tone={s.bankChecked ? 'green' : 'grey'} icon={s.bankChecked ? 'check' : undefined} />
-              </Row>
+              <AdminKyc shopId={s.id} kyc={kyc[s.id]} onChange={(k) => setKyc((m) => ({ ...m, [s.id]: k }))} />
+              {!(s.idChecked && s.panChecked && s.bankChecked) && !s.demo && <Txt v="small" color={colors.inkMuted}>{t('kycApproveNeeds')}</Txt>}
               <Row gap={10}>
                 <Button label={t('sendBack')} kind="danger" small onPress={() => actions.sendBack(s.id)} style={{ flex: 1 }} />
-                <Button label={t('approve')} small icon="check" onPress={() => actions.approveShop(s.id)} style={{ flex: 1 }} />
+                <Button label={t('approve')} small icon="check" disabled={!(s.idChecked && s.panChecked && s.bankChecked) && !s.demo} onPress={() => actions.approveShop(s.id)} style={{ flex: 1 }} />
               </Row>
             </Card>
           ))}

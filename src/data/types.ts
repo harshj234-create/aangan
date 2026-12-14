@@ -51,6 +51,8 @@ export interface Shop {
   workspace?: string;
   idChecked: boolean;
   bankChecked: boolean;
+  /** PAN checked by staff (018). */
+  panChecked?: boolean;
   days: number[]; // 0 = Sunday
   fromHour: number;
   toHour: number;

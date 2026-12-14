@@ -3,14 +3,15 @@ import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { pickPhoto } from '@/components/photo';
-import { Badge, Button, Card, Field, Notice, Row, Screen, Txt } from '@/components/ui';
+import { KycForm } from '@/components/KycForm';
+import { Badge, Button, Card, Notice, Row, Screen, Txt } from '@/components/ui';
 import { completedCount, shopRating, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
 import { useWide } from '@/lib/wide';
 import { colors, radius } from '@/theme';
 
-// Three levels, each shown as a badge. The ID and bank checks are stand-ins until a KYC
-// provider (Digio, HyperVerge or IDfy) is connected; Aangan never stores Aadhaar numbers.
+// Three levels, each shown as a badge. Level 2 is Aadhaar (last 4 digits only), PAN and bank account,
+// checked by the Aangan team (018). Aangan never stores full Aadhaar numbers.
 
 export default function Verify() {
   const { first } = useLocalSearchParams<{ first?: string }>();
@@ -19,8 +20,6 @@ export default function Verify() {
   const { t } = useT();
   const [selfie, setSelfie] = useState(myShop?.selfie);
   const [work, setWork] = useState(myShop?.workspace);
-  const [acc, setAcc] = useState('');
-  const [ifsc, setIfsc] = useState('');
   const [err, setErr] = useState('');
   const wide = useWide();
   if (!myShop) return null;
@@ -63,26 +62,10 @@ export default function Verify() {
         )}
       </Card>
 
-      <Card style={!basicDone ? { opacity: 0.55 } : undefined}>
+      <Card>
         <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('level2')}</Txt>{status(level === 'verified', level === 'pending')}</Row>
         <Txt v="small" color={colors.inkMuted}>{t('level2Sub')}</Txt>
-        <View style={{ gap: 8 }}>
-          <Row style={{ justifyContent: 'space-between' }}><Txt v="bodyBold">{t('idCheck')}</Txt>{myShop.idChecked && <Badge label={t('checkDone')} tone="green" icon="check" />}</Row>
-          <Txt v="small" color={colors.inkMuted}>{t('idCheckNote')}</Txt>
-          {!myShop.idChecked && basicDone && <Button label={t('startCheck')} small kind="secondary" icon="shield" onPress={actions.checkId} style={{ alignSelf: 'flex-start' }} />}
-        </View>
-        <View style={{ gap: 8 }}>
-          <Row style={{ justifyContent: 'space-between' }}><Txt v="bodyBold">{t('bankCheck')}</Txt>{myShop.bankChecked && <Badge label={t('checkDone')} tone="green" icon="check" />}</Row>
-          <Txt v="small" color={colors.inkMuted}>{t('bankCheckNote')}</Txt>
-          {!myShop.bankChecked && basicDone && (
-            <>
-              <Field label={t('accountNo')} value={acc} onChangeText={setAcc} keyboardType="number-pad" />
-              <Field label={t('ifsc')} value={ifsc} onChangeText={(v) => setIfsc(v.toUpperCase())} autoCapitalize="characters" />
-              <Button label={t('startCheck')} small kind="secondary" icon="shield" onPress={() => { if (acc.length < 6 || ifsc.length < 8) return setErr(t('errAccount')); setErr(''); actions.checkBank(); }} style={{ alignSelf: 'flex-start' }} />
-            </>
-          )}
-        </View>
-        {basicDone && !(myShop.idChecked && myShop.bankChecked) && <Notice tone="amber" text={t('demoCheck')} />}
+        <KycForm shop={myShop} />
         {level === 'pending' && <Notice text={t('pendingNote')} icon="clock" />}
       </Card>
 

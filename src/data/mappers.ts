@@ -75,6 +75,7 @@ export type ShopRow = {
   suspended: boolean;
   bank_name?: string | null;
   upi_vpa?: string | null;
+  pan_checked?: boolean;
   plan?: 'legacy' | 'new' | null;
   free_until?: string | null;
   grace_until?: string | null;
@@ -236,6 +237,7 @@ export function mapShop(r: ShopRow, followers: string[] = [], subscriptionActive
     workspace: r.workspace_path || undefined,
     idChecked: !!r.id_checked,
     bankChecked: !!r.bank_checked,
+    panChecked: !!r.pan_checked,
     days: r.days?.length ? r.days : [0, 1, 2, 3, 4, 5, 6],
     fromHour: r.from_hour ?? 9,
     toHour: r.to_hour ?? 20,

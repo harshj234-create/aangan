@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import { allowDemoAuth } from '@/config/launch';
 import { PLAN, planDates, planLapsed } from '@/lib/plan';
+import type { Kyc, KycStatus } from './kyc';
 import { isLang } from '@/i18n/languages';
 import { CONSENT_VERSION } from './constants';
 import {
@@ -757,6 +758,18 @@ function useStoreValue() {
         shop.idChecked = true;
         if (shop.bankChecked && shop.level === 'basic') shop.level = 'pending';
       }),
+      /** Mirror of the server's kyc_to_shop (018) on this device's copy of the shop. */
+      kycSync: (shopId: string, k: Kyc) => mutate((d) => {
+        const shop = d.shops[shopId];
+        if (!shop) return;
+        const inn = (x: KycStatus) => x === 'submitted' || x === 'verified';
+        const allIn = inn(k.aadhaarStatus) && inn(k.panStatus) && inn(k.bankStatus);
+        shop.idChecked = k.aadhaarStatus === 'verified';
+        shop.panChecked = k.panStatus === 'verified';
+        shop.bankChecked = k.bankStatus === 'verified';
+        if (shop.level === 'basic' && allIn) shop.level = 'pending';
+        else if (shop.level === 'pending' && !allIn) shop.level = 'basic';
+      }),
       /** Demo stand-in for the ₹1 bank account check. */
       checkBank: () => mutate((d) => {
         if (d.online) return;
@@ -1210,8 +1223,8 @@ function useStoreValue() {
         const me = d.session.userId ? d.users[d.session.userId] : null;
         if (!isAdminUser(me)) return;
         const s = d.shops[shopId];
-        if (s) { s.level = 'basic'; s.idChecked = false; s.bankChecked = false; }
-        if (d.online) void staffUpdateShop(shopId, { level: 'basic', id_checked: false, bank_checked: false });
+        if (s) { s.level = 'basic'; s.idChecked = false; s.bankChecked = false; s.panChecked = false; }
+        if (d.online) void staffUpdateShop(shopId, { level: 'basic', id_checked: false, bank_checked: false, pan_checked: false });
       }),
       setTrusted: (shopId: string, v: boolean) => mutate((d) => {
         const me = d.session.userId ? d.users[d.session.userId] : null;

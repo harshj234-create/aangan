@@ -52,7 +52,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "check": "tsc --noEmit && npx --yes tsx tests/mask.check.ts && npx --yes tsx tests/db/fake-users.db.ts && node tests/db/plan.test.mjs",
+    "check": "tsc --noEmit && npx --yes tsx tests/mask.check.ts && npx --yes tsx tests/db/fake-users.db.ts && node tests/db/plan.test.mjs && node tests/db/kyc.test.mjs",
     "check:db": "tsx tests/db/fake-users.db.ts",
     "e2e": "playwright test",
     "admin": "npm run dev --prefix apps/admin",
