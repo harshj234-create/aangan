@@ -362,8 +362,8 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, small
       onPress={disabled || busy || done ? undefined : onPress}
       style={({ pressed }) => [
         {
-          minHeight: wide ? (small ? 38 : 48) : small ? 44 : 52,
-          paddingHorizontal: small ? (wide ? 14 : 18) : 24,
+          minHeight: wide ? (small ? 38 : 48) : small ? 40 : 48,
+          paddingHorizontal: small ? (wide ? 14 : 16) : 22,
           borderRadius: wide ? 8 : radius.sm,
           backgroundColor: isSaffron
             ? (pressed ? colors.saffronPressed : colors.saffron)
@@ -383,7 +383,7 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, small
       ]}
     >
       {busy && !done ? <ActivityIndicator color={fg} /> : done || icon ? <Pop on={`${done}${String(pop)}`}><Icon name={done ? 'check' : icon!} size={20} color={fg} /></Pop> : null}
-      <Txt v={small ? 'smallBold' : 'bodyBold'} color={fg} style={!small ? { fontSize: wide ? 15 : 16, lineHeight: 22 } : wide ? { fontSize: 14 } : undefined}>{label}</Txt>
+      <Txt v={small ? 'smallBold' : 'bodyBold'} color={fg} style={!small ? { fontSize: 15, lineHeight: 20 } : { fontSize: 14 }}>{label}</Txt>
     </Pressable>
   );
 }
@@ -459,8 +459,8 @@ export function Chip({ label, selected, onPress, icon, disabled }: { label: stri
       onPress={disabled ? undefined : onPress}
       hitSlop={6}
       style={({ pressed }) => [{
-        minHeight: wide ? 36 : 44,
-        paddingHorizontal: wide ? 14 : 16,
+        minHeight: 36,
+        paddingHorizontal: 14,
         borderRadius: radius.pill,
         borderWidth: 1,
         borderColor: selected ? colors.emerald : wide ? WIDE_LINE : colors.line,
@@ -473,7 +473,7 @@ export function Chip({ label, selected, onPress, icon, disabled }: { label: stri
       }]}
     >
       {icon && <Icon name={icon} size={wide ? 16 : 18} color={selected ? colors.ivory : colors.ink} />}
-      <Txt v={wide ? 'small' : 'smallBold'} color={selected ? colors.ivory : colors.ink} style={wide ? { fontSize: 14, fontFamily: selected ? fonts.bodyBold : fonts.body } : undefined}>{label}</Txt>
+      <Txt v="small" color={selected ? colors.ivory : colors.ink} style={{ fontSize: 14, fontWeight: selected ? '600' : '500' }}>{label}</Txt>
     </Pressable>
   );
 }
@@ -484,9 +484,9 @@ export function Chip({ label, selected, onPress, icon, disabled }: { label: stri
  */
 export function Badge({ label, tone = 'teal', icon }: { label: string; tone?: 'teal' | 'coral' | 'green' | 'amber' | 'grey' | 'red'; icon?: IconName }) {
   const map: Record<string, { bg: string; fg: string; border?: string }> = {
-    coral: { bg: colors.saffron, fg: colors.onSaffron },
-    teal: { bg: colors.emerald, fg: colors.ivory },
-    green: { bg: colors.emerald, fg: colors.ivory },
+    coral: { bg: colors.saffronSubtle, fg: colors.saffronInk },
+    teal: { bg: colors.emeraldTint, fg: colors.emerald },
+    green: { bg: colors.emeraldTint, fg: colors.emerald },
     amber: { bg: colors.amberTint, fg: colors.amber },
     grey: { bg: 'transparent', fg: colors.inkMuted, border: colors.fieldLine },
     red: { bg: colors.dangerBg, fg: colors.danger },
@@ -496,17 +496,17 @@ export function Badge({ label, tone = 'teal', icon }: { label: string; tone?: 't
     <View style={{
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: 4,
       backgroundColor: m.bg,
-      paddingHorizontal: 10,
-      paddingVertical: 5,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
       borderRadius: radius.badge,
       alignSelf: 'flex-start',
       borderWidth: m.border ? 1 : 0,
       borderColor: m.border ?? 'transparent',
     }}>
-      {icon && <Icon name={icon} size={14} color={m.fg} strokeWidth={1.5} />}
-      <Txt v="label" color={m.fg}>{label}</Txt>
+      {icon && <Icon name={icon} size={12} color={m.fg} strokeWidth={1.75} />}
+      <Txt v="label" color={m.fg} style={{ fontSize: 12, lineHeight: 16 }}>{label}</Txt>
     </View>
   );
 }

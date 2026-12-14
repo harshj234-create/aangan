@@ -114,7 +114,7 @@ function TabBar({ props, tabs }: { props: BarProps; tabs: Tab[] }) {
                 </View>
               )}
             </View>
-            <Txt v="label" color={tint} numberOfLines={1} style={{ fontSize: 11, letterSpacing: 0.4, textTransform: 'none' }}>
+            <Txt v="label" color={tint} numberOfLines={1} style={{ fontSize: 11, letterSpacing: 0, fontWeight: '500', textTransform: 'none' }}>
               {t(tab.label)}
             </Txt>
           </Pressable>

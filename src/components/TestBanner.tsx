@@ -10,15 +10,15 @@ export function TestBanner() {
   if (!testSite || Platform.OS !== 'web') return null;
   const hi = state?.session.lang === 'hi';
   return (
-    <View style={{ backgroundColor: '#2B2118', paddingVertical: 6, paddingHorizontal: 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 10 }}>
-      <Text style={{ color: '#F6EBDD', fontSize: 13 }}>
+    <View style={{ backgroundColor: '#2B2118', paddingVertical: 5, paddingHorizontal: 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 10 }}>
+      <Text style={{ color: '#F6EBDD', fontSize: 12, lineHeight: 16, textAlign: 'center' }}>
         {hi
-          ? 'टेस्ट वर्ज़न: यहाँ कुछ भी असली नहीं है। कोई भी नंबर डालें, कोड 123456। असली आधार/PAN/बैंक नंबर न डालें।'
-          : 'Test version: nothing here is real. Sign in with any number, code 123456. Don’t type your real Aadhaar, PAN or bank number.'}
+          ? 'टेस्ट वर्ज़न · कोड 123456 · असली आधार/PAN/बैंक नंबर न डालें'
+          : 'Test version · code 123456 · don’t type real Aadhaar, PAN or bank numbers'}
       </Text>
       {!!FEEDBACK && (
         <Pressable onPress={() => Linking.openURL(FEEDBACK)} accessibilityRole="link">
-          <Text style={{ color: '#F2B35B', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' }}>{hi ? 'गड़बड़ी बताएँ' : 'Report a problem'}</Text>
+          <Text style={{ color: '#F2B35B', fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' }}>{hi ? 'गड़बड़ी बताएँ' : 'Report a problem'}</Text>
         </Pressable>
       )}
     </View>

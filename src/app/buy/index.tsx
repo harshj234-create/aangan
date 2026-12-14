@@ -99,7 +99,7 @@ export default function BuyerHome() {
               hitSlop={8}
               style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Txt v="smallBold" color={colors.emerald}>{lang === 'hi' ? 'EN' : 'हि'}</Txt>
+              <Txt v="smallBold" color={colors.emerald}>{lang === 'hi' ? 'English' : 'हिंदी'}</Txt>
             </Pressable>
             <Pressable
               accessibilityRole="button"
