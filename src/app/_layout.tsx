@@ -27,6 +27,7 @@ import { StoreProvider, useMe, useStore, useStoreReady } from '@/data/store';
 import { MAKER, PRIVATE } from '@/lib/nav';
 import { enableAppSwitcherPrivacy } from '@/security/screenGuard';
 import { TopBar } from '@/components/web/TopBar';
+import { TestBanner } from '@/components/TestBanner';
 import { useWide } from '@/lib/wide';
 import { withSentry } from '@/lib/sentry';
 import { colors } from '@/theme';
@@ -106,6 +107,7 @@ function App() {
   return (
     <View style={{ flex: 1, backgroundColor: wide ? '#FFFFFF' : colors.ivory }}>
       <StatusBar style={intro ? 'light' : 'dark'} />
+      <TestBanner />
       {wide && <TopBar />}
       <Stack screenOptions={{ headerShown: false, contentStyle: [{ backgroundColor: wide ? '#FFFFFF' : colors.ivory }, column], animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="sign-in" options={wide ? { animation: 'none' } : { presentation: 'modal', animation: 'slide_from_bottom' }} />

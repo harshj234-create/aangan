@@ -22,10 +22,14 @@ export const supabase: SupabaseClient | null =
 
 export const isOnline = !!supabase;
 
+/** The public test version (test build, no Supabase): everything stays in the tester's browser. */
+export const testSite = process.env.EXPO_PUBLIC_TEST_SITE === '1' && !supabase;
+const demoAllowed = __DEV__ || testSite;
+
 /** Phone OTP via Supabase Auth (MSG91 / Twilio). Demo mode: no-op success. */
 export async function sendOtp(phone10: string) {
   if (!supabase) {
-    if (!__DEV__) return { error: new Error('Online sign-in is required') };
+    if (!demoAllowed) return { error: new Error('Online sign-in is required') };
     return { error: null };
   }
   return supabase.auth.signInWithOtp({ phone: toE164(phone10) });
@@ -33,7 +37,7 @@ export async function sendOtp(phone10: string) {
 
 export async function verifyOtp(phone10: string, token: string) {
   if (!supabase) {
-    if (!__DEV__) return { data: null, error: new Error('Online sign-in is required') };
+    if (!demoAllowed) return { data: null, error: new Error('Online sign-in is required') };
     if (token !== '123456') return { data: null, error: new Error('bad code') };
     return { data: { user: { id: 'demo' } }, error: null };
   }

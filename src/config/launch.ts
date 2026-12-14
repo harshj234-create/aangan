@@ -1,4 +1,4 @@
-import { isOnline } from '@/data/supabase';
+import { isOnline, testSite } from '@/data/supabase';
 
 /**
  * Launch / security flags.
@@ -14,7 +14,10 @@ export const useOnlineBackend = isOnline;
  * Demo phone OTP and hard-coded admin phones are blocked in production builds
  * and whenever the online backend is connected.
  */
-export const allowDemoAuth = __DEV__ && !isOnline;
+export const allowDemoAuth = (__DEV__ || testSite) && !isOnline;
+
+/** The public test version for outside testers (see TestBanner). Never talks to the live database. */
+export { testSite };
 
 /*
  * Maker plan (Harsh, 14 Dec 2026): see src/lib/plan.ts and migration 017. Shops opened from
