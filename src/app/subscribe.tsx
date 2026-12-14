@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { usePlanLine } from '@/components/PlanNotice';
 import { Button, Notice, Screen, SidePanel, SideSteps, Txt } from '@/components/ui';
+import { subscriptionsLive } from '@/config/launch';
 import { startMakerSubscription } from '@/data/payments';
 import { useMe, useStore } from '@/data/store';
 import { isOnline } from '@/data/supabase';
@@ -40,6 +41,8 @@ export default function Subscribe() {
       setNote(t('subscribeDemoOk'));
       return;
     }
+    // Razorpay plans not set up yet: say so plainly instead of failing at checkout.
+    if (!subscriptionsLive) { setBusy(false); return setNote(t('subscribeSoon')); }
     const res = await startMakerSubscription(period);
     setBusy(false);
     if (!res.ok) return setErr(res.error === 'online_required' ? t('subscribeNeedOnline') : t('subscribeFail'));

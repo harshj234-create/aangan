@@ -22,6 +22,10 @@ export const allowDemoAuth = __DEV__ && !isOnline;
  * Bulk orders Aangan brings carry a flat 6% commission taken from the maker's price.
  */
 
+/** Turn on once the ₹199 monthly and ₹1,999 yearly Razorpay plans exist and their IDs are set as
+ * RAZORPAY_PLAN_MONTHLY / RAZORPAY_PLAN_YEARLY. Must be on before any new maker's grace ends (~21 Jan 2027). */
+export const subscriptionsLive = false;
+
 /** GST: unregistered makers stay in UP. No Gurugram. */
 export const LAUNCH_AREAS = [
   { en: 'Indirapuram', hi: 'इंदिरापुरम' },
