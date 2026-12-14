@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Badge, Button, Field, FieldRow, Notice, Row, TextLink, Txt } from '@/components/ui';
 import { EMPTY_KYC, ifscLookup, loadKyc, maskAccount, maskPan, RX, saveKyc, type Kyc, type KycFields, type KycStatus } from '@/data/kyc';
+import { testSite } from '@/config/launch';
 import { useStore } from '@/data/store';
 import type { Shop } from '@/data/types';
 import { useT, type Key } from '@/i18n';
@@ -28,6 +29,8 @@ export function KycForm({ shop }: { shop: Shop }) {
       if (!live) return;
       setKyc(k);
       setLoaded(true);
+      // Test site: a shop whose checks were sent before auto-approval existed gets approved on this visit.
+      if (testSite) actions.kycSync(shop.id, k);
       // Open the parts that still need typing.
       setEdit({ aadhaar: k.aadhaarStatus === 'none' || k.aadhaarStatus === 'rejected', pan: k.panStatus === 'none' || k.panStatus === 'rejected', bank: k.bankStatus === 'none' || k.bankStatus === 'rejected' });
       setF({ aadhaarName: k.aadhaarName, panName: k.panName, bankHolder: k.bankHolder, bankIfsc: k.bankIfsc });

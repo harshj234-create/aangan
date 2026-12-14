@@ -5,6 +5,7 @@ import { Button, Empty, Hero, Notice, Row, SectionTitle, Txt } from '@/component
 import { dayKey, sellsFood, tx, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
 import { PlanNotice } from '@/components/PlanNotice';
+import { ShopChecklist, shopSteps } from '@/components/ShopChecklist';
 import { AppHeader } from '@/components/header';
 import { pinLabel } from '@/components/PinSheet';
 import { WebMakerDesk } from '@/components/web/WebMakerDesk';
@@ -28,6 +29,9 @@ export default function MakerToday() {
   const earned = orders.filter((o) => ['delivered', 'completed'].includes(o.status) && (o.history[o.history.length - 1]?.at ?? 0) > week).reduce((a, o) => a + o.total, 0);
   const reviews = state.reviews.filter((r) => r.by === 'buyer' && r.toId === myShop.id && r.at > week).length;
   const everCompleted = orders.some((o) => o.status === 'completed');
+  const productCount = Object.values(state.products).filter((p) => p.shopId === myShop.id).length;
+  // While the shop is still getting ready, one checklist replaces the separate verify / pending / FSSAI notices.
+  const setup = shopSteps(myShop, productCount, orders.length).some((s) => !s.done);
 
   if (wide) {
     // Laptops: a dashboard lined up with the top bar. Notices and orders on the left, numbers on the right.
@@ -36,6 +40,7 @@ export default function MakerToday() {
         {myShop.holiday && <Notice tone="amber" icon="pause" text={t('holidayOn')} />}
         {myShop.suspended && <Notice tone="red" icon="flag" text={t('suspended')} />}
         <PlanNotice shop={myShop} />
+        {setup ? <ShopChecklist shop={myShop} /> : (<>
         {(myShop.level === 'none' || myShop.level === 'basic') && (
           <Row gap={12}><View style={{ flex: 1 }}><Notice tone="coral" icon="shield" text={t('verifyNow')} /></View><Button label={t('verification')} small onPress={() => router.push('/maker/verify')} /></Row>
         )}
@@ -44,6 +49,7 @@ export default function MakerToday() {
           <Row gap={12}><View style={{ flex: 1 }}><Notice tone="amber" icon="shield" text={t('fssaiBlocks')} /></View><Button label={t('shopSettings')} small kind="secondary" onPress={() => router.push('/maker/settings')} /></Row>
         )}
         {!everCompleted && myShop.level === 'verified' && <Notice tone="green" icon="star" text={t('firstOrderFree')} />}
+        </>)}
       </>
     );
     return <WebMakerDesk notices={notices} fresh={fresh} todays={todays} earned={earned} />;
@@ -73,20 +79,21 @@ export default function MakerToday() {
       {myShop.holiday && <Notice tone="amber" icon="pause" text={t('holidayOn')} />}
       {myShop.suspended && <Notice tone="red" icon="flag" text={t('suspended')} />}
       <PlanNotice shop={myShop} />
-      {(myShop.level === 'none' || myShop.level === 'basic') && (
+      {setup && <ShopChecklist shop={myShop} />}
+      {!setup && (myShop.level === 'none' || myShop.level === 'basic') && (
         <View style={{ gap: 8 }}>
           <Notice tone="coral" icon="shield" text={t('verifyNow')} />
           <Button label={t('verification')} small onPress={() => router.push('/maker/verify')} style={{ alignSelf: 'flex-start' }} />
         </View>
       )}
-      {myShop.level === 'pending' && <Notice icon="clock" text={t('pendingNote')} />}
-      {myShop.level === 'verified' && sellsFood(myShop) && !myShop.fssai && (
+      {!setup && myShop.level === 'pending' && <Notice icon="clock" text={t('pendingNote')} />}
+      {!setup && myShop.level === 'verified' && sellsFood(myShop) && !myShop.fssai && (
         <View style={{ gap: 8 }}>
           <Notice tone="amber" icon="shield" text={t('fssaiBlocks')} />
           <Button label={t('shopSettings')} small kind="secondary" onPress={() => router.push('/maker/settings')} style={{ alignSelf: 'flex-start' }} />
         </View>
       )}
-      {!everCompleted && myShop.level === 'verified' && <Notice tone="green" icon="star" text={t('firstOrderFree')} />}
+      {!setup && !everCompleted && myShop.level === 'verified' && <Notice tone="green" icon="star" text={t('firstOrderFree')} />}
 
       <StatGrid items={[
         { label: t('todaysOrders'), value: String(todays.length) },

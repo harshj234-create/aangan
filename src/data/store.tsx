@@ -167,7 +167,7 @@ export function sellsFood(shop: Shop) {
 
 export function canTakeOrders(shop: Shop) {
   // Same rule as the server's can_take_orders (005 + 017): a lapsed plan stops new orders and prices.
-  return shop.level === 'verified' && !shop.holiday && !shop.suspended && (!sellsFood(shop) || !!shop.fssai) && !planLapsed(shop);
+  return shop.level === 'verified' && !shop.holiday && !shop.suspended && (!sellsFood(shop) || !!shop.fssai || testSite) && !planLapsed(shop);
 }
 
 /** Why a maker's shop can't take orders right now, so the app names the one thing to fix. */
@@ -189,7 +189,7 @@ export function orderBlock(shop: Shop): 'suspended' | 'holiday' | 'verify' | 'fs
   if (shop.suspended) return 'suspended';
   if (shop.holiday) return 'holiday';
   if (shop.level !== 'verified') return 'verify';
-  if (sellsFood(shop) && !shop.fssai) return 'fssai';
+  if (sellsFood(shop) && !shop.fssai && !testSite) return 'fssai'; // the test site skips FSSAI
   if (!canTakeOrders(shop)) return 'subscribe';
   return null;
 }
