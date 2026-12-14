@@ -49,7 +49,13 @@ test('buyer: sign up, delivery order, follow it to the end, rate it, order again
   await page.getByText(/Place order/).click();
   await expect(page.getByText('Order placed')).toBeVisible();
 
-  for (let i = 0; i < 4 && (await page.getByText('Demo: move to the next step').count()); i++) await step(page);
+  // count() doesn't wait: let the order page finish loading before stepping through it.
+  await expect(page.getByText('Demo: move to the next step')).toBeVisible();
+  for (let i = 0; i < 4 && (await page.getByText('Demo: move to the next step').count()); i++) {
+    const before = await page.locator('body').innerText();
+    await step(page);
+    await expect.poll(() => page.locator('body').innerText()).not.toBe(before);
+  }
   await page.getByText('I got my order').click();
   await page.getByText('Rate this order').click();
   await page.getByRole('button', { name: 'Submit' }).click();
