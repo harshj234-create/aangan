@@ -2,9 +2,10 @@ import { goBack } from '@/lib/nav';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Chip, NotFound, Field, Notice, Row, Screen, Stars, Txt } from '@/components/ui';
+import { Button, Chip, NotFound, Field, Notice, Row, Screen, SidePanel, Stars, Txt } from '@/components/ui';
 import { canRate, canSeeOrder, sellsFood, useMe, useStore, realId } from '@/data/store';
 import { useT, type Key } from '@/i18n';
+import { useWide } from '@/lib/wide';
 import { colors } from '@/theme';
 
 export default function Rate() {
@@ -18,6 +19,7 @@ export default function Rate() {
   const [comment, setComment] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const wide = useWide();
   const o = state.orders[id];
   const shop = o ? state.shops[o.shopId] : undefined;
 
@@ -37,9 +39,20 @@ export default function Rate() {
   };
 
   return (
-    <Screen title={isMaker ? state.users[o.buyerId]?.name : L(shop.name)} footer={<Button label={t('submit')} onPress={submit} disabled={busy} />}>
-      <Txt v="h1">{isMaker ? t('rateBuyerTitle') : t('rateTitle')}</Txt>
-      <View style={{ alignItems: 'center', paddingVertical: 8, gap: 8 }}>
+    <Screen
+      title={wide ? (isMaker ? t('rateBuyerTitle') : t('rateTitle')) : isMaker ? state.users[o.buyerId]?.name : L(shop.name)}
+      footer={<Button label={t('submit')} onPress={submit} disabled={busy} />}
+      aside={wide ? (
+        <>
+          <SidePanel title={isMaker ? state.users[o.buyerId]?.name : L(shop.name)}>
+            <Txt v="small" color={colors.inkMuted} style={{ fontSize: 13 }}>{`${o.no} · ${o.items.map((x) => `${L(x.name)} × ${x.qty}`).join(', ')}`}</Txt>
+          </SidePanel>
+          <Notice text={t('rateNote')} icon="shield" />
+        </>
+      ) : undefined}
+    >
+      {!wide && <Txt v="h1">{isMaker ? t('rateBuyerTitle') : t('rateTitle')}</Txt>}
+      <View style={{ alignItems: wide ? 'flex-start' : 'center', paddingVertical: 8, gap: 8 }}>
         <Stars value={stars} size={40} onChange={(n) => { setStars(n); setErr(''); }} />
         <Txt v="bodyBold" color={colors.inkMuted} style={{ minHeight: 22 }}>{stars ? t('starWords').split(',')[stars - 1] : ''}</Txt>
         {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
@@ -51,7 +64,7 @@ export default function Rate() {
         ))}
       </Row>}
       {!isMaker && <Field label={`${t('commentPh')} (${t('optional')})`} value={comment} onChangeText={setComment} multiline />}
-      <Notice text={t('rateNote')} icon="shield" />
+      {!wide && <Notice text={t('rateNote')} icon="shield" />}
     </Screen>
   );
 }

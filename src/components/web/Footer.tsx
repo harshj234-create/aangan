@@ -5,8 +5,9 @@ import { colors, fonts } from '@/theme';
 import { Logo } from '../Logo';
 import { Txt } from '../ui';
 
-/** The content width every laptop page lines up to. */
-export const PAGE = { width: '100%' as const, maxWidth: 1200, alignSelf: 'center' as const, paddingHorizontal: 32 };
+import { PAGE } from '@/lib/wide';
+
+export { PAGE };
 
 const LINKS: { label: Key; go: () => void }[] = [
   { label: 'privacyPolicy', go: () => router.push('/legal/privacy') },

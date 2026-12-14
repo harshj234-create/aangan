@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Platform } from 'react-native';
 import { OrderCard } from '@/components/shop';
-import { Avatar, Card, Chip, Empty, Row, Screen, Txt } from '@/components/ui';
+import { Avatar, Card, Chip, ChipRow, Empty, Grid, Row, Screen, Txt } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
@@ -34,15 +33,15 @@ export default function MakerOrders() {
   const list = [...threads.entries()].sort((a, b) => b[1].last - a[1].last);
 
   return (
-    <Screen title={t('tabOrders')} back={false}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
+    <Screen title={t('tabOrders')} back={false} layout="full">
+      <ChipRow>
         <Chip label={`${t('incoming')} · ${groups.new.length}`} selected={seg === 'new'} onPress={() => setSeg('new')} />
         <Chip label={`${t('inProgress')} · ${groups.progress.length}`} selected={seg === 'progress'} onPress={() => setSeg('progress')} />
         <Chip label={t('doneOrders')} selected={seg === 'done'} onPress={() => setSeg('done')} />
         <Chip label={`${t('messages')} · ${list.length}`} selected={seg === 'messages'} onPress={() => setSeg('messages')} />
-      </ScrollView>
+      </ChipRow>
       {seg === 'messages' ? (
-        list.length ? list.map(([id, v]) => (
+        list.length ? <Grid>{list.map(([id, v]) => (
           <Card key={id} onPress={() => router.push(`/chat/${encodeURIComponent(id)}`)}>
             <Row gap={12}>
               <Avatar name={state.users[v.buyerId]?.name || '?'} tint={colors.amberTint} size={44} />
@@ -53,8 +52,8 @@ export default function MakerOrders() {
             </Row>
             <Txt v="small" color={colors.inkMuted} numberOfLines={2}>{v.text}</Txt>
           </Card>
-        )) : <Empty icon="chat" text={t('noMessages')} />
-      ) : groups[seg].length ? groups[seg].map((o) => <OrderCard key={o.id} order={o} as="maker" />) : <Empty icon="bag" text={t('noMakerOrders')} />}
+        ))}</Grid> : <Empty icon="chat" text={t('noMessages')} />
+      ) : groups[seg].length ? <Grid>{groups[seg].map((o) => <OrderCard key={o.id} order={o} as="maker" />)}</Grid> : <Empty icon="bag" text={t('noMakerOrders')} />}
     </Screen>
   );
 }

@@ -1,21 +1,22 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { RatingLine } from '@/components/shop';
-import { Avatar, Badge, Button, Card, Divider, Empty, ListRow, Row, Screen, SectionTitle, Thumb, Txt } from '@/components/ui';
+import { Avatar, Badge, Button, Card, Divider, Empty, Grid, ListRow, Row, Screen, SectionTitle, Thumb, Txt } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
+import { useWide } from '@/lib/wide';
 import { colors } from '@/theme';
 
 export default function MyShop() {
   const { state, actions } = useStore();
   const { myShop } = useMe();
   const { t, L, money } = useT();
+  const wide = useWide();
   if (!myShop) return null;
   const products = Object.values(state.products).filter((p) => p.shopId === myShop.id).sort((a, b) => a.createdAt - b.createdAt);
   const levelTone = myShop.level === 'verified' ? 'green' : myShop.level === 'pending' ? 'amber' : 'grey';
 
-  return (
-    <Screen title={t('tabShop')} back={false}>
+  const profile = (
       <Card>
         <Row gap={14}>
           <Avatar name={L(myShop.name)} photo={myShop.photo} tint={myShop.tint} size={60} />
@@ -31,7 +32,8 @@ export default function MyShop() {
         <Txt v="small" color={colors.inkMuted}>{t('followers', { n: myShop.followerCount ?? myShop.followers.length })}</Txt>
         <Button label={t('viewAsBuyer')} kind="secondary" small icon="search" onPress={() => router.push(`/shop/${myShop.id}`)} />
       </Card>
-
+  );
+  const links = (
       <Card>
         <ListRow icon="plus" label={t('addProduct')} sub={t('addProductSub')} onPress={() => router.push('/maker/product')} />
         <Divider />
@@ -43,9 +45,17 @@ export default function MyShop() {
         <Divider />
         <ListRow icon="user" label={t('tabCustomers')} onPress={() => router.push('/maker/customers')} />
       </Card>
+  );
+
+  return (
+    // Laptops: the shop card and its settings on the right, products as a grid on the left.
+    <Screen title={t('tabShop')} back={false} aside={wide ? <>{profile}{links}</> : undefined}>
+      {!wide && profile}
+      {!wide && links}
 
       <SectionTitle title={t('products')} right={<Button label={t('add')} small icon="plus" onPress={() => router.push('/maker/product')} />} />
       {!products.length && <Empty icon="camera" text={t('noProducts')} action={<Button label={t('addProduct')} icon="plus" onPress={() => router.push('/maker/product')} />} />}
+      <Grid cols={2}>
       {products.map((p) => (
         <Card key={p.id} onPress={() => router.push({ pathname: '/maker/product', params: { id: p.id } })} accessibilityLabel={L(p.name)}>
           <Row gap={14}>
@@ -60,6 +70,7 @@ export default function MyShop() {
           </Row>
         </Card>
       ))}
+      </Grid>
     </Screen>
   );
 }

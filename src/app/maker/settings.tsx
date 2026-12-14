@@ -3,7 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { pickPhoto } from '@/components/photo';
-import { Avatar, Button, Card, Chip, Divider, Field, Row, Screen, Stepper, Toggle, Txt } from '@/components/ui';
+import { Avatar, Button, Card, Chip, Divider, Field, Grid, Row, Screen, Stepper, Toggle, Txt } from '@/components/ui';
 import { sellsFood, tx, useMe, useStore } from '@/data/store';
 import type { Shop } from '@/data/types';
 import { useT } from '@/i18n';
@@ -47,7 +47,9 @@ function ShopSettingsForm({ shop: s }: { shop: Shop }) {
   };
 
   return (
-    <Screen title={t('shopSettings')} footer={<Button label={t('save')} onPress={save} />}>
+    // Laptops: the four groups of settings in two columns, Save where they end.
+    <Screen title={t('shopSettings')} footer={<Button label={t('save')} onPress={save} />} layout="full">
+      <Grid cols={2} gap={24}>
       <Card>
         <Row gap={14}>
           <Avatar name={name} photo={photo} tint={s.tint} size={64} />
@@ -98,6 +100,7 @@ function ShopSettingsForm({ shop: s }: { shop: Shop }) {
         <Field label={`${t('fssaiNumber')}${sellsFood(s) ? '' : ` (${t('optional')})`}`} value={fssai} onChangeText={setFssai} keyboardType="number-pad" maxLength={14} hint={sellsFood(s) ? t('fssaiNote') : undefined} />
         <Field label={t('upiVpa')} value={upiVpa} onChangeText={setUpiVpa} placeholder={t('upiVpaPh')} autoCapitalize="none" />
       </Card>
+      </Grid>
     </Screen>
   );
 }

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Card, Screen, Txt } from '@/components/ui';
+import { Card, Grid, Screen, Txt } from '@/components/ui';
 import type { CategoryId } from '@/data/types';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
@@ -15,7 +15,8 @@ const OCCASIONS: { key: Key; cat: CategoryId }[] = [
 export default function OccasionsPage() {
   const { t } = useT();
   return (
-    <Screen title={t('occasionsTitle')}>
+    <Screen title={t('occasionsTitle')} layout="full">
+      <Grid cols={3}>
       {OCCASIONS.map((o) => (
         <Card
           key={o.key}
@@ -26,6 +27,7 @@ export default function OccasionsPage() {
           <Txt v="small" color={colors.inkMuted}>{t(`cat_${o.cat}` as Key)}</Txt>
         </Card>
       ))}
+      </Grid>
     </Screen>
   );
 }

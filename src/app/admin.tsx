@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Image, ScrollView, View, Platform } from 'react-native';
 import { StatusBadge } from '@/components/shop';
-import { Avatar, Badge, Button, Card, Chip, Empty, Notice, Row, Screen, SectionTitle, Txt } from '@/components/ui';
+import { Avatar, Badge, Button, Card, Chip, Empty, Notice, Row, Screen, SectionTitle, Txt, ChipRow } from '@/components/ui';
 import { completedCount, isAdminUser, shopRating, trustedEligible, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors, radius } from '@/theme';
@@ -35,14 +35,14 @@ export default function Admin() {
   const shopIdFor = (type: string, id: string) => (type === 'shop' ? id : state.orders[id]?.shopId ?? (id.startsWith('ask:') ? id.split(':')[1] : undefined));
 
   return (
-    <Screen title={t('adminTitle')}>
+    <Screen title={t('adminTitle')} layout="full">
       <Notice tone="amber" text={t('adminNote')} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
+      <ChipRow>
         <Chip label={`${t('a_makers')}${waiting.length ? ' · ' + waiting.length : ''}`} selected={tab === 'makers'} onPress={() => setTab('makers')} />
         <Chip label={t('a_orders')} selected={tab === 'orders'} onPress={() => setTab('orders')} />
         <Chip label={`${t('a_reports')}${reports.length ? ' · ' + reports.length : ''}`} selected={tab === 'reports'} onPress={() => setTab('reports')} />
         <Chip label={t('a_feedback')} selected={tab === 'feedback'} onPress={() => setTab('feedback')} />
-      </ScrollView>
+      </ChipRow>
 
       {tab === 'makers' && (
         <>

@@ -4,6 +4,12 @@ import { Platform, useWindowDimensions } from 'react-native';
 export const WIDE_MIN = 900;
 /** Reading width for a single screen (shop, order, chat, forms). */
 export const COLUMN = 760;
+/** The one page grid on laptops: every page, the top bar and the footer line up to this. */
+export const PAGE_MAX = 1280;
+export const PAGE_PAD = 40;
+/** Width of the side panel (summary, help) next to a form or list. */
+export const ASIDE = 340;
+export const PAGE = { width: '100%' as const, maxWidth: PAGE_MAX, alignSelf: 'center' as const, paddingHorizontal: PAGE_PAD };
 /** Room for the side menu plus a screen. */
 export const SHELL = 1120;
 

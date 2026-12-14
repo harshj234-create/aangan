@@ -1,6 +1,6 @@
 import { goBack } from '@/lib/nav';
 import { router } from 'expo-router';
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, isValidElement, memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Platform,
   ActivityIndicator,
@@ -24,7 +24,7 @@ import { useLang } from '@/data/store';
 import { useT } from '@/i18n';
 import { pressScale, pressStyle, useReduceMotion } from '@/lib/motion';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { COLUMN, useWide } from '@/lib/wide';
+import { ASIDE, COLUMN, PAGE, useWide } from '@/lib/wide';
 import { colors, fonts, hiLine, radius, shadowCard, shadowElevated, space } from '@/theme';
 import { CourtyardWatermark } from './CourtyardWatermark';
 import { Gradient } from './decor';
@@ -111,56 +111,204 @@ export const Txt = memo(function Txt({
 const KB_DONE = 'kb-done';
 
 /** A screen with a header, scrolling content and an optional fixed footer. */
-export function Screen({ title, back = true, right, children, footer, scroll = true, pad = true, bg = colors.ivory }: { title?: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; scroll?: boolean; pad?: boolean; bg?: string }) {
+export function Screen({ title, back = true, right, children, footer, scroll = true, pad = true, bg = colors.ivory, aside, layout = 'form' }: {
+  title?: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; scroll?: boolean; pad?: boolean; bg?: string;
+  /** Laptops only: a side panel (summary, help, next steps) to the right of the content. The footer button moves into it. */
+  aside?: ReactNode;
+  /** Laptops only: 'form' keeps a readable column next to the side panel; 'full' uses the whole page width (lists, grids). */
+  layout?: 'form' | 'full';
+}) {
   const insets = useSafeAreaInsets();
   const { t } = useT();
   const wide = useWide();
-  // Laptops: plain white pages, as approved for the desktop web app (13 Dec 2026).
-  if (wide && bg === colors.ivory) bg = '#FFFFFF';
-  // Laptops: line up with the top bar (1200 px page, 32 px sides) and keep lines readable (760 px).
-  const col = wide ? { width: '100%' as const, maxWidth: 1200, alignSelf: 'center' as const, paddingHorizontal: 16 } : null;
-  const inner = wide ? { width: '100%' as const, maxWidth: COLUMN } : null;
+  if (wide) return <WideScreen title={title} back={back} right={right} footer={footer} scroll={scroll} aside={aside} layout={layout}>{children}</WideScreen>;
   const body = (
-    <View style={[col, !scroll && { flex: 1 }]}>
-      <View style={[pad && { padding: space.lg }, scroll ? { gap: space.lg } : { flex: 1 }, inner]}>
+    <View style={!scroll && { flex: 1 }}>
+      <View style={[pad && { padding: space.lg }, scroll ? { gap: space.lg } : { flex: 1 }]}>
         {children}
-        {/* Laptops: the main action follows the form, as on a website, instead of a bar pinned to the bottom. */}
-        {wide && footer && <View style={{ marginTop: 8, maxWidth: 420 }}>{footer}</View>}
       </View>
     </View>
   );
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       {title !== undefined && (back ? (
-        <View style={[st.header, { paddingTop: insets.top + 8 }, col && { ...col, paddingHorizontal: 32 }]}>
+        <View style={[st.header, { paddingTop: insets.top + 8 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? goBack() : router.replace('/'))} style={({ pressed }) => pressStyle(false, pressed, pressScale.back)} hitSlop={8}>
-            {wide ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingRight: 8 }}><Icon name="back" size={18} color={colors.inkMuted} /><Txt v="small" color={colors.inkMuted}>{t('back')}</Txt></View>
-            ) : (
-              <Glass interactive style={st.iconBtn}><Icon name="back" size={22} /></Glass>
-            )}
+            <Glass interactive style={st.iconBtn}><Icon name="back" size={22} /></Glass>
           </Pressable>
           <Txt v="h3" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>
           {right}
         </View>
       ) : (
-        <View style={[st.bigHeader, { paddingTop: insets.top + (wide ? 28 : 14) }, col && { ...col, paddingHorizontal: 32 }]}>
+        <View style={[st.bigHeader, { paddingTop: insets.top + 14 }]}>
           <Txt v="h1" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>
           {right}
         </View>
       ))}
       {scroll ? (
-        <ScrollView focusable contentContainerStyle={{ paddingBottom: (footer && !wide ? 16 : back || wide ? 32 : Platform.OS === 'android' ? 24 : 110) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>{body}</ScrollView>
+        <ScrollView focusable contentContainerStyle={{ paddingBottom: (footer ? 16 : back ? 32 : Platform.OS === 'android' ? 24 : 110) + (footer ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>{body}</ScrollView>
       ) : (
         body
       )}
-      {footer && !wide && <View style={[st.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
+      {footer && <View style={[st.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
       {Platform.OS === 'ios' && (
         <InputAccessoryView nativeID={KB_DONE}>
           <View style={st.kbBar}><Pressable accessibilityRole="button" onPress={Keyboard.dismiss} hitSlop={12}><Txt v="bodyBold" color={colors.emerald}>{t('done')}</Txt></Pressable></View>
         </InputAccessoryView>
       )}
     </View>
+  );
+}
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+
+/** Page title on laptops: Fraunces, the same size as the web pages' titles. Hindi keeps the Hindi heading font. */
+export function PageTitle({ children, style }: { children: string; style?: StyleProp<TextStyle> }) {
+  const hi = DEVANAGARI.test(children);
+  return (
+    <Txt v="h1" numberOfLines={2} style={[hi ? { fontSize: 30 } : { fontFamily: 'Fraunces_400Regular', fontWeight: 'normal', fontSize: 36, lineHeight: 42, letterSpacing: -0.6 }, style]}>
+      {children}
+    </Txt>
+  );
+}
+
+/**
+ * Laptops (approved 14 Dec 2026): one page grid (lib/wide PAGE, the same as the top bar), the title on the page itself
+ * instead of an app bar, a readable form column with a side panel next to it, and the main button where the form ends.
+ */
+function WideScreen({ title, back, right, children, footer, scroll, aside, layout }: { title?: string; back: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; scroll: boolean; aside?: ReactNode; layout: 'form' | 'full' }) {
+  const { t } = useT();
+  const head = title !== undefined && (
+    <View style={{ gap: 10, paddingBottom: 22, marginBottom: 28, borderBottomWidth: 1, borderColor: WIDE_LINE }}>
+      {back && (
+        <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? goBack() : router.replace('/'))} style={{ alignSelf: 'flex-start' }}>
+          {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Icon name="back" size={16} color={colors.inkMuted} />
+              <Txt v="small" color={colors.inkMuted} style={{ fontSize: 14, textDecorationLine: hovered ? 'underline' : 'none' }}>{t('back')}</Txt>
+            </View>
+          )}
+        </Pressable>
+      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 44 }}>
+        <View style={{ flex: 1 }}><PageTitle>{title}</PageTitle></View>
+        {right}
+      </View>
+    </View>
+  );
+  const hasAside = aside !== undefined && aside !== null && aside !== false;
+  const main = (
+    <View style={[{ flex: 1, minWidth: 0, gap: 22 }, layout === 'form' && !hasAside && { maxWidth: COLUMN }, !scroll && { alignSelf: 'stretch' }]}>
+      {children}
+      {footer && !hasAside && <View style={[{ gap: 10, marginTop: 6 }, layout === 'full' && { alignSelf: 'flex-start', minWidth: 280 }]}>{footer}</View>}
+    </View>
+  );
+  const page = (
+    <View style={[PAGE, { paddingTop: 28, paddingBottom: scroll ? 72 : 24 }, !scroll && { flex: 1 }]}>
+      {head}
+      <View style={[{ flexDirection: 'row', gap: 48, alignItems: 'flex-start' }, !scroll && { flex: 1, alignItems: 'stretch' }]}>
+        {main}
+        {hasAside && (
+          <View style={{ width: ASIDE, gap: 16, position: 'sticky' as never, top: 24 }}>
+            {aside}
+            {footer && <View style={{ gap: 10 }}>{footer}</View>}
+          </View>
+        )}
+      </View>
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      {scroll ? <ScrollView focusable keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>{page}</ScrollView> : page}
+    </View>
+  );
+}
+
+const WIDE_LINE = '#E3E8E5';
+
+/** A side panel for laptop pages: a thin-lined white box with an optional small heading. */
+export function SidePanel({ title, children, tone = 'white' }: { title?: string; children: ReactNode; tone?: 'white' | 'soft' }) {
+  return (
+    <View style={{ borderWidth: 1, borderColor: WIDE_LINE, borderRadius: 14, padding: 22, gap: 12, backgroundColor: tone === 'soft' ? '#F6F8F7' : '#FFFFFF' }}>
+      {!!title && <Txt v="smallBold" style={{ fontSize: 15 }}>{title}</Txt>}
+      {children}
+    </View>
+  );
+}
+
+/** One line in a side panel: a small green icon and a short note. */
+export function SideNote({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+      <View style={{ paddingTop: 2 }}><Icon name={icon} size={15} color={colors.emerald} /></View>
+      <Txt v="small" color={colors.inkMuted} style={{ flex: 1, fontSize: 13, lineHeight: 19 }}>{text}</Txt>
+    </View>
+  );
+}
+
+/** Short numbered steps for a side panel (how something works). */
+export function SideSteps({ items }: { items: string[] }) {
+  return (
+    <View style={{ gap: 12 }}>
+      {items.map((x, i) => (
+        <View key={x} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+          <Txt v="smallBold" color={colors.saffronInk} style={{ width: 22, fontSize: 14, fontFamily: 'Fraunces_500Medium' }}>{String(i + 1).padStart(2, '0')}</Txt>
+          <Txt v="small" color={colors.ink} style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>{x}</Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A label above its value, for summaries in side panels. */
+export function SideRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ gap: 2, paddingVertical: 9, borderTopWidth: 1, borderColor: WIDE_LINE }}>
+      <Txt v="small" color={colors.inkMuted} style={{ fontSize: 12, lineHeight: 16 }}>{label}</Txt>
+      <Txt v="small" color={value ? colors.ink : colors.inkMuted} style={{ fontSize: 14, lineHeight: 20 }} numberOfLines={3}>{value || '—'}</Txt>
+    </View>
+  );
+}
+
+/** Laptops: short fields side by side. Phones: one under another. */
+export function FieldRow({ children }: { children: ReactNode }) {
+  const wide = useWide();
+  if (!wide) return <View style={{ gap: space.lg }}>{children}</View>;
+  return (
+    <View style={{ flexDirection: 'row', gap: 20, alignItems: 'flex-start' }}>
+      {Children.toArray(children).map((c, i) => <View key={i} style={{ flex: 1, minWidth: 0 }}>{c}</View>)}
+    </View>
+  );
+}
+
+/** Laptops: lays cards out in columns. Phones: one card under another, as before. */
+export function Grid({ children, cols = 2, gap = 16 }: { children: ReactNode; cols?: number; gap?: number }) {
+  const wide = useWide();
+  if (!wide) return <View style={{ gap: space.lg }}>{children}</View>;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -gap / 2 }}>
+      {Children.toArray(children).map((c, i) => (
+        <View key={i} style={{ width: `${100 / cols}%`, paddingHorizontal: gap / 2, marginBottom: gap }}>{c}</View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * A row of chips (dates, times). Phones scroll it sideways; laptops wrap it so nothing is cut off at the edge,
+ * and show at most `wideMax` chips (the selected one always stays).
+ */
+export function ChipRow({ children, wideMax = 14, gap = 8 }: { children: ReactNode; wideMax?: number; gap?: number }) {
+  const wide = useWide();
+  if (wide) {
+    const all = Children.toArray(children);
+    const shown = all.filter((c, i) => i < wideMax || (isValidElement(c) && (c.props as { selected?: boolean }).selected));
+    return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{shown}</View>;
+  }
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap }}>
+      {children}
+    </ScrollView>
   );
 }
 
@@ -200,6 +348,7 @@ export function Shake({ on, children, style }: { on: unknown; children: ReactNod
 
 export function Button({ label, onPress, kind = 'primary', icon, disabled, small, busy, done, pop, style }: { label: string; onPress?: () => void; kind?: 'primary' | 'coral' | 'secondary' | 'ghost' | 'danger' | 'link'; icon?: IconName; disabled?: boolean; small?: boolean; busy?: boolean; /** Finished: shows a tick that pops in. */ done?: boolean; /** Pops the icon when this value changes. */ pop?: unknown; style?: StyleProp<ViewStyle> }) {
   const reduce = useReduceMotion();
+  const wide = useWide();
   if (kind === 'link') {
     return <TextLink label={label} onPress={disabled || busy ? undefined : onPress} style={style} />;
   }
@@ -213,16 +362,16 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, small
       onPress={disabled || busy || done ? undefined : onPress}
       style={({ pressed }) => [
         {
-          minHeight: small ? 44 : 52,
-          paddingHorizontal: small ? 18 : 24,
-          borderRadius: radius.sm,
+          minHeight: wide ? (small ? 38 : 48) : small ? 44 : 52,
+          paddingHorizontal: small ? (wide ? 14 : 18) : 24,
+          borderRadius: wide ? 8 : radius.sm,
           backgroundColor: isSaffron
             ? (pressed ? colors.saffronPressed : colors.saffron)
             : kind === 'ghost'
               ? 'transparent'
               : colors.panel,
           borderWidth: kind === 'secondary' || kind === 'danger' ? 1 : 0,
-          borderColor: border,
+          borderColor: wide && kind === 'secondary' ? WIDE_LINE : border,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -234,7 +383,7 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, small
       ]}
     >
       {busy && !done ? <ActivityIndicator color={fg} /> : done || icon ? <Pop on={`${done}${String(pop)}`}><Icon name={done ? 'check' : icon!} size={20} color={fg} /></Pop> : null}
-      <Txt v={small ? 'smallBold' : 'bodyBold'} color={fg} style={!small ? { fontSize: 16, lineHeight: 22 } : undefined}>{label}</Txt>
+      <Txt v={small ? 'smallBold' : 'bodyBold'} color={fg} style={!small ? { fontSize: wide ? 15 : 16, lineHeight: 22 } : wide ? { fontSize: 14 } : undefined}>{label}</Txt>
     </Pressable>
   );
 }
@@ -256,7 +405,8 @@ export function TextLink({ label, onPress, onEmerald, style }: { label: string; 
 
 export function Card({ children, style, onPress, accessibilityLabel }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; accessibilityLabel?: string }) {
   const reduce = useReduceMotion();
-  const s = [st.card, style];
+  const wide = useWide();
+  const s = [st.card, wide && st.cardWide, style];
   if (onPress) {
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => [s, pressStyle(reduce, pressed, pressScale.card), !reduce && pressed && { opacity: 0.95 }]}>
@@ -271,10 +421,11 @@ export function Field({ label, error, hint, style, onFocus, onBlur, ...rest }: T
   const { lang } = useLang();
   const hi = lang === 'hi';
   const [focused, setFocused] = useState(false);
+  const wide = useWide();
   const a11y = label || (typeof rest.placeholder === 'string' ? rest.placeholder : undefined);
   return (
-    <View style={{ gap: 8 }}>
-      {!!label && <Txt v="smallBold" color={colors.inkMuted}>{label}</Txt>}
+    <View style={{ gap: wide ? 6 : 8 }}>
+      {!!label && <Txt v="smallBold" color={wide ? colors.ink : colors.inkMuted} style={wide ? { fontSize: 14 } : undefined}>{label}</Txt>}
       <TextInput
         accessibilityLabel={a11y}
         placeholderTextColor={colors.inkMuted}
@@ -283,15 +434,16 @@ export function Field({ label, error, hint, style, onFocus, onBlur, ...rest }: T
         onBlur={(e) => { setFocused(false); onBlur?.(e); }}
         style={[
           st.input,
+          wide && st.inputWide,
           { fontFamily: hi ? fonts.hindi : fonts.body },
-          rest.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 },
-          focused && !error && st.inputFocus,
+          rest.multiline && { minHeight: wide ? 120 : 96, textAlignVertical: 'top', paddingTop: 12 },
+          focused && !error && (wide ? { borderColor: colors.emerald } : st.inputFocus),
           !!error && { borderColor: colors.danger },
           style,
         ]}
         {...rest}
       />
-      {!!hint && !error && <Txt v="small" color={colors.inkMuted}>{hint}</Txt>}
+      {!!hint && !error && <Txt v="small" color={colors.inkMuted} style={wide ? { fontSize: 13 } : undefined}>{hint}</Txt>}
       {!!error && <Txt v="small" color={colors.danger}>{error}</Txt>}
     </View>
   );
@@ -299,6 +451,7 @@ export function Field({ label, error, hint, style, onFocus, onBlur, ...rest }: T
 
 export function Chip({ label, selected, onPress, icon, disabled }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName; disabled?: boolean }) {
   const reduce = useReduceMotion();
+  const wide = useWide();
   return (
     <Pressable
       accessibilityRole="button"
@@ -306,12 +459,12 @@ export function Chip({ label, selected, onPress, icon, disabled }: { label: stri
       onPress={disabled ? undefined : onPress}
       hitSlop={6}
       style={({ pressed }) => [{
-        minHeight: 44,
-        paddingHorizontal: 16,
+        minHeight: wide ? 36 : 44,
+        paddingHorizontal: wide ? 14 : 16,
         borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: selected ? colors.emerald : colors.line,
-        backgroundColor: selected ? colors.emerald : colors.ivory,
+        borderColor: selected ? colors.emerald : wide ? WIDE_LINE : colors.line,
+        backgroundColor: selected ? colors.emerald : wide ? '#FFFFFF' : colors.ivory,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
@@ -319,8 +472,8 @@ export function Chip({ label, selected, onPress, icon, disabled }: { label: stri
         ...pressStyle(reduce, pressed, pressScale.chip),
       }]}
     >
-      {icon && <Icon name={icon} size={18} color={selected ? colors.ivory : colors.ink} />}
-      <Txt v="smallBold" color={selected ? colors.ivory : colors.ink}>{label}</Txt>
+      {icon && <Icon name={icon} size={wide ? 16 : 18} color={selected ? colors.ivory : colors.ink} />}
+      <Txt v={wide ? 'small' : 'smallBold'} color={selected ? colors.ivory : colors.ink} style={wide ? { fontSize: 14, fontFamily: selected ? fonts.bodyBold : fonts.body } : undefined}>{label}</Txt>
     </Pressable>
   );
 }
@@ -598,6 +751,8 @@ const st = StyleSheet.create({
   footer: { paddingHorizontal: space.lg, paddingTop: 14, backgroundColor: colors.panel, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, gap: 8 },
   kbBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.lg, paddingVertical: 10, backgroundColor: colors.ivory2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   card: { backgroundColor: colors.panel, borderRadius: radius.lg, padding: 18, gap: space.md, ...shadowCard },
+  cardWide: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3E8E5', borderRadius: 14, padding: 20, gap: 10, shadowOpacity: 0, elevation: 0 },
+  inputWide: { minHeight: 46, borderColor: '#B9C3BE', borderRadius: 8, backgroundColor: '#FFFFFF', paddingHorizontal: 12, fontSize: 15 },
   input: {
     minHeight: 52,
     borderWidth: 1,

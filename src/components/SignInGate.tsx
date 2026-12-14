@@ -11,7 +11,7 @@ export function SignInGate({ title, text, children }: { title: string; text: Key
   const path = usePathname();
   if (me) return children;
   return (
-    <Screen title={title} back={false}>
+    <Screen title={title} back={false} layout="full">
       <Empty icon="user" text={t(text)} action={<Button label={t('signIn')} onPress={() => router.push({ pathname: '/sign-in', params: { next: path } })} />} />
     </Screen>
   );

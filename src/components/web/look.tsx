@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { CAT_LOOK } from '@/data/cats';
 import type { CategoryId } from '@/data/types';
+import { PAGE as GRID } from '@/lib/wide';
 import { colors } from '@/theme';
 import { Icon, type IconName } from '../Icon';
 import { Txt } from '../ui';
@@ -30,8 +31,8 @@ export const W = {
   mist: colors.mistOnEmerald,
 };
 
-/** Every laptop page lines up to this width. */
-export const PAGE: ViewStyle = { width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 40 };
+/** Every laptop page lines up to this width (one grid, set in lib/wide). */
+export const PAGE: ViewStyle = GRID;
 
 const DEVANAGARI = /[ऀ-ॿ]/;
 

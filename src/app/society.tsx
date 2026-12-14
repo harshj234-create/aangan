@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ShopRow } from '@/components/shop';
 import { PinSheet, pinLabel } from '@/components/PinSheet';
-import { Button, Empty, Screen, SectionLabel, Txt } from '@/components/ui';
+import { Button, Empty, Grid, Screen, SectionLabel, Txt } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { launchArea, nearRank } from '@/lib/pincode';
 import { useT } from '@/i18n';
@@ -34,11 +34,11 @@ export default function SocietyPage() {
   const ordered = [...featured, ...rest];
 
   return (
-    <Screen title={t('societyTitle')}>
+    <Screen title={t('societyTitle')} layout="full">
       <Button label={where} icon="pin" kind="secondary" small onPress={() => setPicking(true)} />
       <Txt v="body" color={colors.inkMuted}>{t('societySub', { area: where })}</Txt>
       {featured.length > 0 && <SectionLabel label={t('societyFeatured')} />}
-      {ordered.length ? ordered.map((s) => <ShopRow key={s.id} shop={s} />) : (
+      {ordered.length ? <Grid cols={2}>{ordered.map((s) => <ShopRow key={s.id} shop={s} />)}</Grid> : (
         <Empty icon="pin" text={t('noResults')} action={<Button label={t('postRequest')} small onPress={() => router.push('/request/new')} />} />
       )}
       <Button label={t('bulkShort')} kind="secondary" onPress={() => router.push('/bulk')} />

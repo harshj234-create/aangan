@@ -1,10 +1,11 @@
 import { goBack } from '@/lib/nav';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, View, Platform } from 'react-native';
-import { Badge, Button, Card, Chip, Field, Notice, Screen, Txt } from '@/components/ui';
+import { View } from 'react-native';
+import { Badge, Button, Card, Chip, ChipRow, Field, Notice, Screen, Txt } from '@/components/ui';
 import { addDays, dayKey, tx, useMe, useStore, realId } from '@/data/store';
 import { useT, type Key } from '@/i18n';
+import { useWide } from '@/lib/wide';
 import { colors } from '@/theme';
 
 export default function SendQuote() {
@@ -20,6 +21,7 @@ export default function SendQuote() {
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => dayKey(addDays(i + 1))), []);
   const [ready, setReady] = useState(mine?.readyBy ?? r?.date ?? days[0]);
   const [err, setErr] = useState('');
+  const wide = useWide();
   if (!r || !myShop) return null;
 
   const send = () => {
@@ -29,27 +31,33 @@ export default function SendQuote() {
     goBack();
   };
 
+  const request = (
+    <Card>
+      <Badge label={t(`cat_${r.category}` as Key)} tone="grey" />
+      <Txt v="h2">{L(r.text)}</Txt>
+      <Txt v="small" color={colors.inkMuted}>
+        {[state.users[r.buyerId]?.name, L(r.area), `${t('reqBy')}: ${dateLabel(r.date)}`, r.qty ? `${t('reqQty')} ${r.qty}` : '', r.budget ? `${t('budgetLabel')} ${money(r.budget)}` : ''].filter(Boolean).join(' · ')}
+      </Txt>
+      <Txt v="small" color={colors.inkMuted}>{ago(r.createdAt)}</Txt>
+    </Card>
+  );
+
   return (
-    <Screen title={t('sendPrice')} footer={r.status === 'open' ? <Button label={mine ? t('updatePrice') : t('sendPrice')} icon="send" onPress={send} /> : undefined}>
-      <Card>
-        <Badge label={t(`cat_${r.category}` as Key)} tone="grey" />
-        <Txt v="h2">{L(r.text)}</Txt>
-        <Txt v="small" color={colors.inkMuted}>
-          {[state.users[r.buyerId]?.name, L(r.area), `${t('reqBy')}: ${dateLabel(r.date)}`, r.qty ? `${t('reqQty')} ${r.qty}` : '', r.budget ? `${t('budgetLabel')} ${money(r.budget)}` : ''].filter(Boolean).join(' · ')}
-        </Txt>
-        <Txt v="small" color={colors.inkMuted}>{ago(r.createdAt)}</Txt>
-      </Card>
+    <Screen title={t('sendPrice')} footer={r.status === 'open' ? <Button label={mine ? t('updatePrice') : t('sendPrice')} icon="send" onPress={send} /> : undefined}
+      // Laptops: the buyer's request sits on the right with the Send button; the price form is on the left.
+      aside={wide ? <>{request}{r.status === 'open' && <Notice text={t('chatHidden')} icon="shield" />}</> : undefined}>
+      {!wide && request}
       {r.status !== 'open' ? <Notice tone="amber" text={t(`reqStatus_${r.status}` as Key)} /> : (
         <>
           <Field label={t('yourPrice')} value={price} onChangeText={(v) => { setPrice(v); setErr(''); }} keyboardType="number-pad" error={err} />
           <View style={{ gap: 10 }}>
             <Txt v="smallBold">{t('readyByLabel')}</Txt>
-            <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
+            <ChipRow>
               {days.map((d) => <Chip key={d} label={dateLabel(d)} selected={ready === d} onPress={() => setReady(d)} />)}
-            </ScrollView>
+            </ChipRow>
           </View>
           <Field label={t('quoteNote')} value={note} onChangeText={setNote} placeholder={t('quoteNotePh')} multiline />
-          <Notice text={t('chatHidden')} icon="shield" />
+          {!wide && <Notice text={t('chatHidden')} icon="shield" />}
         </>
       )}
     </Screen>

@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, View, Platform } from 'react-native';
+import { View } from 'react-native';
 import { QtyControl } from '@/components/shop';
 import { CAT_LOOK } from '@/data/cats';
-import { Button, Card, Chip, Divider, NotFound, Field, Notice, Row, Screen, Thumb, Txt } from '@/components/ui';
+import { Button, Card, Chip, ChipRow, Divider, NotFound, Field, Notice, Row, Screen, SidePanel, Thumb, Txt } from '@/components/ui';
 import { addDays, dayKey, openOn, useMe, useStore } from '@/data/store';
 import type { Order } from '@/data/types';
 import { useT } from '@/i18n';
 import { buzz } from '@/lib/haptics';
+import { useWide } from '@/lib/wide';
 import { colors } from '@/theme';
 
 export default function NewOrder() {
@@ -28,6 +29,7 @@ export default function NewOrder() {
   const [address, setAddress] = useState(me?.address ?? '');
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
+  const wide = useWide();
 
   const items = Object.entries(cart).filter(([, n]) => n > 0).map(([pid, qty]) => ({ p: state.products[pid], qty })).filter((x) => x.p);
   const notice = slip ? 0 : items.reduce((m, x) => Math.max(m, x.p!.noticeDays), 0);
@@ -63,9 +65,28 @@ export default function NewOrder() {
     setTimeout(() => router.replace(`/order/${id}`), 700);
   };
 
+  const totals = (
+    <>
+      <Row style={{ justifyContent: 'space-between' }}><Txt v="body">{t('subtotal')}</Txt><Txt v="body">{money(sum)}</Txt></Row>
+      {fee > 0 && <Row style={{ justifyContent: 'space-between' }}><Txt v="body">{t('deliveryFee')}</Txt><Txt v="body">{money(fee)}</Txt></Row>}
+      <Divider />
+      <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('total')}</Txt><Txt v="h3">{money(sum + fee)}</Txt></Row>
+    </>
+  );
+
   return (
     <Screen
       title={t('yourOrder')}
+      // Laptops: the bill and the Place order button stay in view on the right, like a checkout.
+      aside={wide ? (
+        <>
+          <SidePanel title={L(shop.name)}>
+            {date ? <Txt v="small" color={colors.inkMuted} style={{ fontSize: 13 }}>{`${dateLabel(date)} · ${t(slot)} · ${mode === 'delivery' ? t('delivery') : t('pickup')}`}</Txt> : null}
+            {totals}
+          </SidePanel>
+          <Notice text={t('payDirect')} />
+        </>
+      ) : undefined}
       footer={
         <>
           {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
@@ -73,7 +94,7 @@ export default function NewOrder() {
         </>
       }
     >
-      <Txt v="h2">{L(shop.name)}</Txt>
+      {!wide && <Txt v="h2">{L(shop.name)}</Txt>}
       <Card>
         {slip ? (
           <View style={{ gap: 6 }}>
@@ -103,7 +124,7 @@ export default function NewOrder() {
       <View style={{ gap: 10 }}>
         <Txt v="h3">{t('when')}</Txt>
         {notice > 0 && firstOk && <Txt v="small" color={colors.inkMuted}>{t('noticeWarn', { date: dateLabel(dayKey(firstOk)) })}</Txt>}
-        <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
+        <ChipRow>
           {days.map((d, i) => {
             const key = dayKey(d);
             const works = shop.days.includes(d.getDay());
@@ -111,7 +132,7 @@ export default function NewOrder() {
             const ok = i >= notice && works && !full;
             return <Chip key={key} label={full ? `${dateLabel(key)} · ${t('fullDay')}` : dateLabel(key)} selected={date === key} disabled={!ok} onPress={() => { setPick(key); setErr(''); }} />;
           })}
-        </ScrollView>
+        </ChipRow>
       </View>
 
       <View style={{ gap: 10 }}>
@@ -132,13 +153,8 @@ export default function NewOrder() {
 
       <Field label={`${t('noteForMaker')} (${t('optional')})`} value={note} onChangeText={setNote} placeholder={t('notePh')} multiline />
 
-      <Card>
-        <Row style={{ justifyContent: 'space-between' }}><Txt v="body">{t('subtotal')}</Txt><Txt v="body">{money(sum)}</Txt></Row>
-        {fee > 0 && <Row style={{ justifyContent: 'space-between' }}><Txt v="body">{t('deliveryFee')}</Txt><Txt v="body">{money(fee)}</Txt></Row>}
-        <Divider />
-        <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('total')}</Txt><Txt v="h3">{money(sum + fee)}</Txt></Row>
-      </Card>
-      <Notice text={t('payDirect')} />
+      {!wide && <Card>{totals}</Card>}
+      {!wide && <Notice text={t('payDirect')} />}
     </Screen>
   );
 }

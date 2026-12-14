@@ -3,7 +3,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { BrandMark } from '@/components/Logo';
-import { Button, Txt } from '@/components/ui';
+import { Button, PageTitle, SidePanel, Txt } from '@/components/ui';
+import { PAGE, useWide } from '@/lib/wide';
 import { useLang, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors, space } from '@/theme';
@@ -20,11 +21,43 @@ export default function Welcome() {
   const { setLang } = useLang();
   const { actions } = useStore();
   const insets = useSafeAreaInsets();
+  const wide = useWide();
 
   const explore = () => {
     actions.startBrowsing();
     router.replace('/buy');
   };
+
+  if (wide) {
+    // Laptops: the three promises on the left, the two ways in on the right, on the same grid as every page.
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <View style={[PAGE, { flexDirection: 'row', gap: 64, paddingTop: 56, paddingBottom: 72, alignItems: 'flex-start' }]}>
+          <View style={{ flex: 1, gap: 32 }}>
+            <View style={{ width: 72, height: 72, borderRadius: 18, backgroundColor: colors.emerald, alignItems: 'center', justifyContent: 'center' }}>
+              <BrandMark size={44} tone="onEmerald" />
+            </View>
+            <PageTitle style={{ fontSize: 48, lineHeight: 54 }}>{t('welcomeTitle')}</PageTitle>
+            <View style={{ flexDirection: 'row', gap: 32 }}>
+              {POINTS.map(([icon, head, sub]) => (
+                <View key={head} style={{ flex: 1, gap: 8 }} accessible>
+                  <Icon name={icon} size={26} color={colors.emerald} />
+                  <Txt v="bodyBold" style={{ fontSize: 16 }}>{t(head)}</Txt>
+                  <Txt v="small" color={colors.inkMuted} style={{ fontSize: 14 }}>{t(sub)}</Txt>
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={{ width: 340 }}>
+            <SidePanel>
+              <Button label={t('startExploring')} onPress={explore} />
+              <Button label={t('iMake')} kind="secondary" onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'maker' } })} />
+            </SidePanel>
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.panel }}>

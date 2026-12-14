@@ -6,6 +6,7 @@ import { pickPhoto } from '@/components/photo';
 import { Badge, Button, Card, Field, Notice, Row, Screen, Txt } from '@/components/ui';
 import { completedCount, shopRating, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
+import { useWide } from '@/lib/wide';
 import { colors, radius } from '@/theme';
 
 // Three levels, each shown as a badge. The ID and bank checks are stand-ins until a KYC
@@ -21,6 +22,7 @@ export default function Verify() {
   const [acc, setAcc] = useState('');
   const [ifsc, setIfsc] = useState('');
   const [err, setErr] = useState('');
+  const wide = useWide();
   if (!myShop) return null;
 
   const basicDone = myShop.level !== 'none';
@@ -30,12 +32,22 @@ export default function Verify() {
 
   const status = (done: boolean, waiting?: boolean) => done ? <Badge label={t('levelDone')} tone="green" icon="check" /> : waiting ? <Badge label={t('levelWaiting')} tone="amber" /> : <Badge label={t('levelLocked')} tone="grey" />;
 
+  const level3 = (
+      <Card style={level !== 'verified' ? { opacity: 0.55 } : undefined}>
+        <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('level3')}</Txt>{status(myShop.trusted)}</Row>
+        <Txt v="small" color={colors.inkMuted}>{t('level3Sub')}</Txt>
+        <Txt v="small">{t('ordersCount', { n: `${orders}/10` })}{rating.count ? ` · ${rating.avg.toFixed(1)} ★` : ''}</Txt>
+      </Card>
+  );
+
   return (
     <Screen
       title={t('verifyTitle')}
       footer={first ? <Button label={t('continue')} onPress={() => router.replace('/sell')} /> : undefined}
+      // Laptops: why it matters and the last level on the right; the two checks to do on the left.
+      aside={wide ? <><Txt v="body" color={colors.inkMuted}>{t('verifySub')}</Txt>{level3}</> : undefined}
     >
-      <Txt v="body" color={colors.inkMuted}>{t('verifySub')}</Txt>
+      {!wide && <Txt v="body" color={colors.inkMuted}>{t('verifySub')}</Txt>}
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('level1')}</Txt>{status(basicDone)}</Row>
@@ -74,18 +86,15 @@ export default function Verify() {
         {level === 'pending' && <Notice text={t('pendingNote')} icon="clock" />}
       </Card>
 
-      <Card style={level !== 'verified' ? { opacity: 0.55 } : undefined}>
-        <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('level3')}</Txt>{status(myShop.trusted)}</Row>
-        <Txt v="small" color={colors.inkMuted}>{t('level3Sub')}</Txt>
-        <Txt v="small">{t('ordersCount', { n: `${orders}/10` })}{rating.count ? ` · ${rating.avg.toFixed(1)} ★` : ''}</Txt>
-      </Card>
+      {!wide && level3}
     </Screen>
   );
 }
 
 function PhotoBox({ label, uri, onPick }: { label: string; uri?: string; onPick: () => void }) {
+  const wide = useWide();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPick} style={{ flex: 1, gap: 6 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPick} style={wide ? { width: 200, gap: 6 } : { flex: 1, gap: 6 }}>
       {uri ? (
         <Image source={{ uri }} style={{ width: '100%', aspectRatio: 1, borderRadius: radius.md }} />
       ) : (

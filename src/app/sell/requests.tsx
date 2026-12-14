@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { Badge, Button, Card, Empty, Notice, Row, Screen, Txt } from '@/components/ui';
+import { Badge, Button, Card, Empty, Grid, Notice, Row, Screen, Txt } from '@/components/ui';
 import { canTakeOrders, orderBlock, useMe, useStore } from '@/data/store';
 import { requestFitsShop } from '@/data/cats';
 import { useT, type Key } from '@/i18n';
@@ -19,7 +19,7 @@ export default function MakerRequests() {
     .sort((a, b) => Number(b.category === myShop.category) - Number(a.category === myShop.category) || b.createdAt - a.createdAt);
 
   return (
-    <Screen title={t('nearbyRequests')} back={false}>
+    <Screen title={t('nearbyRequests')} back={false} layout="full">
       {!ready && orderBlock(myShop) === 'fssai' && (
         <View style={{ gap: 8 }}>
           <Notice tone="amber" icon="shield" text={t('fssaiBlocks')} />
@@ -34,6 +34,7 @@ export default function MakerRequests() {
       )}
       {!ready && orderBlock(myShop) === 'holiday' && <Notice tone="amber" icon="pause" text={t('holidayOn')} />}
       {!list.length && <Empty icon="bell" text={t('noNearbyRequests')} />}
+      <Grid>
       {list.map((r) => {
         const mine = r.quotes.find((q) => q.shopId === myShop.id);
         return (
@@ -52,6 +53,7 @@ export default function MakerRequests() {
           </Card>
         );
       })}
+      </Grid>
     </Screen>
   );
 }

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View, Platform } from 'react-native';
-import { Button, Chip, Field, Notice, Row, Screen, Txt } from '@/components/ui';
+import { Button, Chip, Field, Notice, Row, Screen, Txt, ChipRow } from '@/components/ui';
 import { CATS, guessCategory } from '@/data/cats';
 import { addDays, dayKey, useStore } from '@/data/store';
 import type { CategoryId } from '@/data/types';
@@ -45,9 +45,9 @@ export default function NewRequest() {
       </Row>
       <View style={{ gap: 10 }}>
         <Txt v="smallBold">{t('reqBy')}</Txt>
-        <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
+        <ChipRow>
           {days.map((d) => <Chip key={d} label={dateLabel(d)} selected={date === d} onPress={() => setDate(d)} />)}
-        </ScrollView>
+        </ChipRow>
       </View>
       <Notice icon="shield" text={t('reqPrivacy')} />
       <Txt v="small" color={colors.inkMuted}> </Txt>

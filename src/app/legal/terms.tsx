@@ -1,4 +1,5 @@
-import { Screen, Txt } from '@/components/ui';
+import { Screen, SidePanel, Txt } from '@/components/ui';
+import { useWide } from '@/lib/wide';
 import { CONSENT_VERSION } from '@/data/store';
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
@@ -6,9 +7,13 @@ import { colors } from '@/theme';
 /** Short in-app Terms. Counsel must review before public launch. */
 export default function TermsOfUse() {
   const { t } = useT();
+  const wide = useWide();
   return (
-    <Screen title={t('termsOfUse')}>
-      <Txt v="small" color={colors.inkMuted}>{t('policyVersion', { v: CONSENT_VERSION })}</Txt>
+    <Screen
+      // Laptops: version and who to write to stay in view next to the text.
+      aside={wide ? <SidePanel tone="soft"><Txt v="small" color={colors.inkMuted} style={{ fontSize: 13 }}>{t('policyVersion', { v: CONSENT_VERSION })}</Txt><Txt v="small" style={{ fontSize: 14, lineHeight: 21 }}>{t('termsContact')}</Txt></SidePanel> : undefined}
+      title={t('termsOfUse')}>
+      {!wide && <Txt v="small" color={colors.inkMuted}>{t('policyVersion', { v: CONSENT_VERSION })}</Txt>}
       <Txt v="body">{t('termsP1')}</Txt>
       <Txt v="h3">{t('termsMakersTitle')}</Txt>
       <Txt v="body">{t('termsMakersBody')}</Txt>

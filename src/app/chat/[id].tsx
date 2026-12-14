@@ -4,7 +4,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { pickPhoto } from '@/components/photo';
-import { Button, Chip, NotFound, Field, Notice, Screen, Txt } from '@/components/ui';
+import { Button, Chip, NotFound, Field, Notice, Screen, Txt, ChipRow } from '@/components/ui';
 import { addDays, canSeeThread, dayKey, useMe, useStore, realId } from '@/data/store';
 import { broadcastTyping, subscribeTyping } from '@/lib/typingChannel';
 import { useT, type Key } from '@/i18n';
@@ -113,9 +113,9 @@ export default function Chat() {
             <Field label={t('slipItem')} value={slipItem} onChangeText={setSlipItem} />
             <Field label={t('slipPrice')} value={slipPrice} onChangeText={setSlipPrice} keyboardType="number-pad" />
             <Txt v="smallBold" color={colors.inkMuted}>{t('slipReadyBy')}</Txt>
-            <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={{ gap: 8 }}>
+            <ChipRow>
               {Array.from({ length: 10 }, (_, i) => dayKey(addDays(i + 1))).map((k) => <Chip key={k} label={dateLabel(k)} selected={slipReady === k} onPress={() => setSlipReady(k)} />)}
-            </ScrollView>
+            </ChipRow>
             <Chip label={t('eggless')} selected={slipEggless} onPress={() => setSlipEggless(!slipEggless)} />
             <Button label={t('slipPhoto')} kind="ghost" small onPress={async () => { const u = await pickPhoto(false); if (u) setSlipPhoto(u); }} />
             <Button label={t('sendSlip')} small onPress={() => {
