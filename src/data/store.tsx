@@ -2,9 +2,9 @@ import { fromAuthPhone } from '@/lib/phone';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { allowDemoAuth } from '@/config/launch';
+import { allowDemoAuth, testSite } from '@/config/launch';
 import { PLAN, planDates, planLapsed } from '@/lib/plan';
-import type { Kyc, KycStatus } from './kyc';
+import { staffSetKyc, type Kyc, type KycStatus } from './kyc';
 import { isLang } from '@/i18n/languages';
 import { CONSENT_VERSION } from './constants';
 import {
@@ -171,6 +171,20 @@ export function canTakeOrders(shop: Shop) {
 }
 
 /** Why a maker's shop can't take orders right now, so the app names the one thing to fix. */
+/** What the sample first order asks for, in the new maker's own line of work. */
+function welcomeItem(category: string): OrderItem {
+  const by: Record<string, [string, string, number]> = {
+    stitching: ['Blouse stitching, 2 pieces', 'ब्लाउज़ सिलाई, 2 पीस', 900],
+    mehndi: ['Party mehndi, both hands', 'पार्टी मेहंदी, दोनों हाथ', 400],
+    gifts: ['Festive gift hamper', 'त्योहार का गिफ़्ट हैम्पर', 600],
+    art: ['Hand-painted diyas, set of 12', 'हाथ से रंगे दीये, 12 का सेट', 480],
+    sweets: ['Besan laddoo, 1 kg', 'बेसन के लड्डू, 1 किलो', 640],
+    meals: ['Veg tiffin for 5 days', '5 दिन का वेज टिफ़िन', 600],
+  };
+  const [en, hi, price] = by[category] || ['Eggless chocolate cake, 1 kg', 'बिना अंडे का चॉकलेट केक, 1 किलो', 700];
+  return { name: { en, hi }, price, qty: 1 };
+}
+
 export function orderBlock(shop: Shop): 'suspended' | 'holiday' | 'verify' | 'fssai' | 'subscribe' | null {
   if (shop.suspended) return 'suspended';
   if (shop.holiday) return 'holiday';
@@ -501,6 +515,21 @@ function useStoreValue() {
       d.messages.push({ id: id(d, 'm'), threadId, fromId, text, hidden: false, at: Date.now() });
     };
 
+    /** A sample first order from a sample buyer, so a newly approved maker can try accepting and completing one. Demo only. */
+    const welcomeOrder = (d: State, shopId: string) => {
+      const s = d.shops[shopId];
+      if (!s) return;
+        if (!s.demo && !Object.values(d.orders).some((o) => o.shopId === shopId)) {
+          const oid = uid('o');
+          d.counter++;
+          d.orders[oid] = {
+            id: oid, no: 'AG-' + (d.counter + 1000), buyerId: 'u_meera', shopId, items: [welcomeItem(s.category)],
+            date: dayKey(addDays(1)), slot: 'evening', mode: 'delivery', address: 'B-204, Shipra Suncity, Indirapuram', note: 'Please write “Happy Birthday Aarav”',
+            deliveryCharge: s.deliver ? s.deliveryCharge : 0, total: welcomeItem(s.category).price + (s.deliver ? s.deliveryCharge : 0), status: 'placed', history: [{ status: 'placed', at: Date.now() }], createdAt: Date.now(),
+          };
+        }
+    };
+
     return {
       setLang,
       setMode: (mode: Mode) => mutate((d) => { d.session.mode = mode; }),
@@ -767,8 +796,22 @@ function useStoreValue() {
         shop.idChecked = k.aadhaarStatus === 'verified';
         shop.panChecked = k.panStatus === 'verified';
         shop.bankChecked = k.bankStatus === 'verified';
-        if (shop.level === 'basic' && allIn) shop.level = 'pending';
-        else if (shop.level === 'pending' && !allIn) shop.level = 'basic';
+        // Test version: photos are optional, so testers aren't asked for a selfie.
+        if ((shop.level === 'basic' || (testSite && !d.online && shop.level === 'none')) && allIn) {
+          shop.level = 'pending';
+          // Test version: nobody from Aangan is there to check, so the sample team approves after a moment.
+          if (testSite && !d.online) {
+            const all = { aadhaarStatus: 'verified', panStatus: 'verified', bankStatus: 'verified' } as const;
+            setTimeout(() => {
+              void staffSetKyc(shopId, all).then(() => mutate((x) => {
+                const sh = x.shops[shopId];
+                if (!sh || sh.level !== 'pending') return;
+                sh.idChecked = true; sh.panChecked = true; sh.bankChecked = true; sh.level = 'verified';
+                welcomeOrder(x, shopId);
+              }));
+            }, 5000);
+          }
+        } else if (shop.level === 'pending' && !allIn) shop.level = 'basic';
       }),
       /** Demo stand-in for the ₹1 bank account check. */
       checkBank: () => mutate((d) => {
@@ -1226,16 +1269,7 @@ function useStoreValue() {
         if (!s) return;
         s.level = 'verified';
         if (d.online) { void staffUpdateShop(shopId, { level: 'verified' }); return; }
-        // A sample first order from a sample buyer, so a new maker can try accepting and completing one.
-        if (!s.demo && !Object.values(d.orders).some((o) => o.shopId === shopId)) {
-          const oid = uid('o');
-          d.counter++;
-          d.orders[oid] = {
-            id: oid, no: 'AG-' + (d.counter + 1000), buyerId: 'u_meera', shopId, items: [{ name: { en: 'Eggless chocolate cake, 1 kg', hi: 'बिना अंडे का चॉकलेट केक, 1 किलो' }, price: 700, qty: 1 }],
-            date: dayKey(addDays(1)), slot: 'evening', mode: 'delivery', address: 'B-204, Shipra Suncity, Indirapuram', note: 'Please write “Happy Birthday Aarav”',
-            deliveryCharge: s.deliver ? s.deliveryCharge : 0, total: 700 + (s.deliver ? s.deliveryCharge : 0), status: 'placed', history: [{ status: 'placed', at: Date.now() }], createdAt: Date.now(),
-          };
-        }
+        welcomeOrder(d, shopId);
       }),
       sendBack: (shopId: string) => mutate((d) => {
         const me = d.session.userId ? d.users[d.session.userId] : null;

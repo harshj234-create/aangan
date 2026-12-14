@@ -75,7 +75,7 @@ test('visitor orders a cake: sign-in keeps the basket, order is placed, chat hid
   await expect(page).toHaveURL(/\/order\/o_/);
   await expect(page.getByText('Order placed')).toBeVisible();
 
-  await page.getByText('Chat', { exact: true }).click();
+  await page.getByText('Chat', { exact: true }).last().click(); // the shop page underneath has a Chat button too
   await page.getByPlaceholder('Type a message').fill('call 98765 43210 or pay anita@okaxis');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByText(/call\s+••••••\s+or pay\s+••••••/)).toBeVisible();

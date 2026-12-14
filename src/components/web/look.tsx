@@ -92,7 +92,7 @@ export function Btn({ label, onPress, kind = 'saffron', icon, small, full, disab
       ]}
     >
       {icon && <Icon name={icon} size={small ? 16 : 18} color={fg} />}
-      <Txt v={small ? 'smallBold' : 'bodyBold'} color={fg} style={kind === 'link' ? { textDecorationLine: 'underline' } : undefined}>{label}</Txt>
+      <Txt v={small ? 'smallBold' : 'bodyBold'} color={fg} numberOfLines={1} style={kind === 'link' ? { textDecorationLine: 'underline', flexShrink: 1 } : { flexShrink: 1 }}>{label}</Txt>
       {kind === 'link' && <Icon name="chevron" size={14} color={fg} />}
     </Pressable>
   );

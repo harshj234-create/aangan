@@ -383,7 +383,7 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, small
       ]}
     >
       {busy && !done ? <ActivityIndicator color={fg} /> : done || icon ? <Pop on={`${done}${String(pop)}`}><Icon name={done ? 'check' : icon!} size={20} color={fg} /></Pop> : null}
-      <Txt v={small ? 'smallBold' : 'bodyBold'} color={fg} style={!small ? { fontSize: 15, lineHeight: 20 } : { fontSize: 14 }}>{label}</Txt>
+      <Txt v={small ? 'smallBold' : 'bodyBold'} color={fg} numberOfLines={1} style={!small ? { fontSize: 15, lineHeight: 20, flexShrink: 1 } : { fontSize: 14, flexShrink: 1 }}>{label}</Txt>
     </Pressable>
   );
 }

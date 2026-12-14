@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { QuoteBlocked } from '@/components/QuoteBlocked';
 import { addDays, canTakeOrders, dayKey, ordersOn, tx, useMe, useStore } from '@/data/store';
 import { requestFitsShop } from '@/data/cats';
 import type { Order } from '@/data/types';
@@ -87,7 +88,7 @@ export function WebMakerDesk({ notices, fresh, todays, earned }: { notices: Reac
             {chosen ? <QuoteBox key={chosen.id} requestId={chosen.id} canQuote={ready} /> : (
               <View style={{ borderWidth: 1, borderColor: W.line, borderRadius: 12, padding: 22, gap: 8 }}>
                 <Label>{t('sendPrice')}</Label>
-                <Txt v="small" color={W.muted}>{w('pickARequest')}</Txt>
+                {ready ? <Txt v="small" color={W.muted}>{w('pickARequest')}</Txt> : <QuoteBlocked shop={myShop} />}
               </View>
             )}
           </View>
@@ -123,7 +124,7 @@ function QuoteBox({ requestId, canQuote }: { requestId: string; canQuote: boolea
       <Label>{mine ? t('updatePrice') : t('sendPrice')}</Label>
       <Serif size={20}>{L(r.text)}</Serif>
       <Txt v="small" color={W.muted} style={{ fontSize: 13, marginTop: -6 }}>{[L(r.area), `${t('reqBy')}: ${dateLabel(r.date)}`, r.budget ? `${t('budgetLabel')} ${money(r.budget)}` : ''].filter(Boolean).join(' · ')}</Txt>
-      {!canQuote ? <Txt v="small" color={W.gold}>{w('cantQuoteYet')}</Txt> : (
+      {!canQuote ? (myShop ? <QuoteBlocked shop={myShop} /> : null) : (
         <>
           <View>
             <FieldLabel>{t('yourPrice')}</FieldLabel>

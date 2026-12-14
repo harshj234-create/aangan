@@ -1,6 +1,6 @@
 import { router, usePathname } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useMe, useStore } from '@/data/store';
 import type { BuyerRequest, Order } from '@/data/types';
 import { useT, type Key } from '@/i18n';
@@ -84,6 +84,7 @@ export function WebRequests() {
   const [show, setShow] = useState<'all' | 'open' | 'done'>('all');
   const mine = Object.values(state.requests).filter((r) => r.buyerId === me?.id).sort((a, b) => b.createdAt - a.createdAt);
   const list = mine.filter((r) => show === 'all' || (show === 'open' ? r.status === 'open' : r.status !== 'open'));
+  const roomy = useWindowDimensions().width >= 1100;
   const post = <Btn label={t('postRequest')} icon="plus" onPress={() => router.push('/request/new')} />;
 
   return (
@@ -100,7 +101,7 @@ export function WebRequests() {
           <View style={{ borderWidth: 1, borderColor: W.line, borderRadius: 12, overflow: 'hidden' }}>
             <View style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: W.soft }}>
               <Txt v="label" color={W.muted} style={{ flex: 1 }}>{w('colRequest')}</Txt>
-              <Txt v="label" color={W.muted} style={{ width: 120 }}>{t('reqBy')}</Txt>
+              {roomy && <Txt v="label" color={W.muted} style={{ width: 120 }}>{t('reqBy')}</Txt>}
               <Txt v="label" color={W.muted} style={{ width: 130 }}>{w('colPrices')}</Txt>
               <Txt v="label" color={W.muted} style={{ width: 110 }}>{w('colStatus')}</Txt>
             </View>
@@ -108,11 +109,11 @@ export function WebRequests() {
               const low = r.quotes.length ? Math.min(...r.quotes.map((q) => q.price)) : 0;
               return (
                 <Pressable key={r.id} accessibilityRole="link" onPress={() => router.push(`/request/${r.id}`)} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({ flexDirection: 'row', gap: 16, alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, borderTopWidth: i ? 1 : 0, borderColor: W.line, backgroundColor: hovered ? W.soft : W.bg })}>
-                  <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <View style={{ flex: 1, minWidth: 140, gap: 3 }}>
                     <Txt v="bodyBold" numberOfLines={2}>{L(r.text)}</Txt>
-                    <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>{[t(`cat_${r.category}` as Key), r.qty ? w('qtyN', { n: r.qty }) : '', r.budget ? w('budgetN', { amt: money(r.budget) }) : ''].filter(Boolean).join(' · ')}</Txt>
+                    <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>{[t(`cat_${r.category}` as Key), r.qty ? w('qtyN', { n: r.qty }) : '', r.budget ? w('budgetN', { amt: money(r.budget) }) : '', roomy ? '' : `${t('reqBy')}: ${dateLabel(r.date)}`].filter(Boolean).join(' · ')}</Txt>
                   </View>
-                  <Txt v="small" style={{ width: 120 }}>{dateLabel(r.date)}</Txt>
+                  {roomy && <Txt v="small" style={{ width: 120 }}>{dateLabel(r.date)}</Txt>}
                   <View style={{ width: 130, gap: 2 }}>
                     <Txt v="smallBold" color={r.quotes.length ? W.green : W.muted}>{t(r.quotes.length === 1 ? 'onePrice' : 'nPrices', { n: r.quotes.length })}</Txt>
                     {!!low && <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>{w('lowestN', { amt: money(low) })}</Txt>}

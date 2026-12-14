@@ -124,7 +124,7 @@ function Front({ shops, pin, where }: Props) {
                   <>
                     <Photo uri={photo} cat={c} style={{ aspectRatio: 4 / 3, opacity: hovered ? 0.92 : 1 }} />
                     <Serif size={18} style={{ marginTop: 12, textDecorationLine: hovered ? 'underline' : 'none' }}>{t(`cat_${c}` as Key)}</Serif>
-                    <Txt v="small" color={W.muted} style={{ fontSize: 13.5 }}>{inCat.length ? w('nMakersNear', { n: inCat.length }) : w('noneYetAsk')}</Txt>
+                    <Txt v="small" color={W.muted} numberOfLines={1} style={{ fontSize: 13.5 }}>{inCat.length ? w('nMakersNear', { n: inCat.length }) : w('noneYetAsk')}</Txt>
                   </>
                 )}
               </Pressable>

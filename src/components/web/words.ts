@@ -49,7 +49,7 @@ const en = {
 
   browseTitle: 'Browse by what you need',
   nMakersNear: '{n} near you',
-  noneYetAsk: 'None near you yet. Post a request.',
+  noneYetAsk: 'None yet · ask anyway',
   makersNearPin: 'Makers near {area}',
   makersSub: 'Nearest first. Each one is a person cooking, baking or stitching at home, not a shop.',
   seeAllMakers: 'See all {n} makers',
@@ -245,6 +245,7 @@ type Words = typeof en;
 export type WordKey = keyof Words;
 
 const hi: Partial<Words> = {
+  noneYetAsk: 'अभी कोई नहीं · फिर भी पूछें',
   deliverNear: 'आपके पास',
   setPin: 'अपना पिन कोड डालें',
   searchPh: 'जैसे “बिना अंडे का केक” या “ब्लाउज़ सिलाई”',

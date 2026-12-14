@@ -34,7 +34,8 @@ export function KycForm({ shop }: { shop: Shop }) {
       if (k.bankIfsc) setLookup({ code: k.bankIfsc, name: k.bankBranch || '' });
     });
     return () => { live = false; };
-  }, [shop.id]);
+    // Read again when the team's decision lands (badges or level change).
+  }, [shop.id, shop.level, shop.idChecked, shop.panChecked, shop.bankChecked]);
 
   // Bank and branch name from the IFSC, so a typo shows up straight away.
   const code = (f.bankIfsc || '').toUpperCase();

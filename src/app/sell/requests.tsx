@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
-import { Badge, Button, Card, Empty, Grid, Notice, Row, Screen, Txt } from '@/components/ui';
-import { canTakeOrders, orderBlock, useMe, useStore } from '@/data/store';
-import { PlanNotice } from '@/components/PlanNotice';
+import { Badge, Button, Card, Empty, Grid, Row, Screen, Txt } from '@/components/ui';
+import { canTakeOrders, useMe, useStore } from '@/data/store';
+import { QuoteBlocked } from '@/components/QuoteBlocked';
 import { requestFitsShop } from '@/data/cats';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
@@ -21,20 +20,7 @@ export default function MakerRequests() {
 
   return (
     <Screen title={t('nearbyRequests')} back={false} layout="full">
-      {!ready && orderBlock(myShop) === 'fssai' && (
-        <View style={{ gap: 8 }}>
-          <Notice tone="amber" icon="shield" text={t('fssaiBlocks')} />
-          <Button label={t('shopSettings')} small kind="secondary" onPress={() => router.push('/maker/settings')} style={{ alignSelf: 'flex-start' }} />
-        </View>
-      )}
-      {!ready && orderBlock(myShop) === 'verify' && (
-        <View style={{ gap: 8 }}>
-          <Notice tone="coral" icon="shield" text={t('verifyNow')} />
-          <Button label={t('verification')} small onPress={() => router.push('/maker/verify')} style={{ alignSelf: 'flex-start' }} />
-        </View>
-      )}
-      {!ready && orderBlock(myShop) === 'holiday' && <Notice tone="amber" icon="pause" text={t('holidayOn')} />}
-      {!ready && orderBlock(myShop) === 'subscribe' && <PlanNotice shop={myShop} />}
+      <QuoteBlocked shop={myShop} />
       {!list.length && <Empty icon="bell" text={t('noNearbyRequests')} />}
       <Grid>
       {list.map((r) => {
