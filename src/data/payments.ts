@@ -5,9 +5,9 @@ type SubResult = { subscriptionId?: string; shortUrl?: string; keyId?: string; e
 type PayResult = { orderId?: string; checkoutUrl?: string; keyId?: string; amountPaise?: number; error?: string };
 
 /** Open Razorpay hosted subscription checkout (maker). */
-export async function startMakerSubscription() {
+export async function startMakerSubscription(period: 'month' | 'year' = 'month') {
   if (!isOnline) return { ok: false as const, error: 'online_required' };
-  const { data, error } = await invokeFunction<SubResult>('create-subscription');
+  const { data, error } = await invokeFunction<SubResult>('create-subscription', { period });
   if (error || data?.error || !data?.shortUrl) {
     return { ok: false as const, error: data?.error || error?.message || 'failed' };
   }

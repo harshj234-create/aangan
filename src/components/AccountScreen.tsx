@@ -4,7 +4,8 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { allowDemoAuth, plansEnabled } from '@/config/launch';
+import { allowDemoAuth } from '@/config/launch';
+import { usePlanLine } from '@/components/PlanNotice';
 import { isAdminUser, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
@@ -16,6 +17,7 @@ import { Avatar, Card, Divider, Grid, ListRow, Notice, Row, Screen, Toggle, Txt 
 export function AccountScreen() {
   const { state, actions } = useStore();
   const { me, myShop } = useMe();
+  const planLine = usePlanLine(myShop);
   const { t } = useT();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -85,10 +87,10 @@ export function AccountScreen() {
             <ListRow icon="share" label={t('shareShop')} onPress={() => router.push('/maker/share')} />
             <Divider />
             <ListRow icon="user" label={t('tabCustomers')} onPress={() => router.push('/maker/customers')} />
-            {plansEnabled && (
+            {!!planLine && (
               <>
                 <Divider />
-                <ListRow icon="star" label={t('subscribeTitle')} sub={myShop.subscriptionActive ? t('subscribeActive') : t('subscribeRequired')} onPress={() => router.push('/subscribe')} />
+                <ListRow icon="star" label={t('subscribeTitle')} sub={planLine.text} onPress={() => router.push('/subscribe')} />
               </>
             )}
           </>
@@ -171,10 +173,10 @@ export function AccountScreen() {
             <ListRow icon="share" label={t('shareShop')} onPress={() => router.push('/maker/share')} />
             <Divider />
             <ListRow icon="user" label={t('tabCustomers')} onPress={() => router.push('/maker/customers')} />
-            {plansEnabled && (
+            {!!planLine && (
               <>
                 <Divider />
-                <ListRow icon="star" label={t('subscribeTitle')} sub={myShop.subscriptionActive ? t('subscribeActive') : t('subscribeRequired')} onPress={() => router.push('/subscribe')} />
+                <ListRow icon="star" label={t('subscribeTitle')} sub={planLine.text} onPress={() => router.push('/subscribe')} />
               </>
             )}
           </>

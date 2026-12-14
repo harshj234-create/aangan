@@ -1,3 +1,4 @@
+import { planLapsed } from '@/lib/plan';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
@@ -168,7 +169,7 @@ export function WebShop({ shop }: { shop: Shop }) {
               <Serif size={24}>{w('askNameForPrice', { name: first })}</Serif>
               <Txt v="small" color={W.muted} style={{ fontSize: 13.5, lineHeight: 20, marginTop: -6 }}>{w('askNameSub', { name: first })}</Txt>
               {mine ? <Txt v="small" color={W.muted}>{w('yourOwnShop')}</Txt> : !open ? (
-                <Txt v="small" color={W.gold}>{shop.holiday ? t('onHoliday') : sellsFood(shop) && !shop.fssai && shop.level === 'verified' ? t('foodNeedsFssai') : t('notSellingYet')}</Txt>
+                <Txt v="small" color={W.gold}>{shop.holiday ? t('onHoliday') : sellsFood(shop) && !shop.fssai && shop.level === 'verified' ? t('foodNeedsFssai') : planLapsed(shop) ? t('closedNow') : t('notSellingYet')}</Txt>
               ) : (
                 <>
                   <View>

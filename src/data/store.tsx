@@ -2,7 +2,8 @@ import { fromAuthPhone } from '@/lib/phone';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { allowDemoAuth, requireMakerSubscription } from '@/config/launch';
+import { allowDemoAuth } from '@/config/launch';
+import { PLAN, planDates, planLapsed } from '@/lib/plan';
 import { isLang } from '@/i18n/languages';
 import { CONSENT_VERSION } from './constants';
 import {
@@ -164,11 +165,8 @@ export function sellsFood(shop: Shop) {
 }
 
 export function canTakeOrders(shop: Shop) {
-  const base = shop.level === 'verified' && !shop.holiday && !shop.suspended && (!sellsFood(shop) || !!shop.fssai);
-  if (!requireMakerSubscription) return base;
-  // Demo sample shops are treated as subscribed so the pilot remains tryable offline.
-  if (shop.demo || shop.subscriptionActive) return base;
-  return false;
+  // Same rule as the server's can_take_orders (005 + 017): a lapsed plan stops new orders and prices.
+  return shop.level === 'verified' && !shop.holiday && !shop.suspended && (!sellsFood(shop) || !!shop.fssai) && !planLapsed(shop);
 }
 
 /** Why a maker's shop can't take orders right now, so the app names the one thing to fix. */
@@ -482,6 +480,11 @@ function useStoreValue() {
       o.history.push({ status, at: Date.now() });
       if (status === 'completed') o.completedAt = Date.now();
     };
+    /** Demo only: work out the maker's free period like the server (017). Online, the server does it. */
+    const refreshPlan = (d: State, shopId: string) => {
+      const shop = d.shops[shopId];
+      if (shop?.plan === 'new') Object.assign(shop, { freeUntil: undefined, graceUntil: undefined }, planDates(shop, Object.values(d.orders)));
+    };
     /** Online: swap the on-screen order for the server's copy, or remove it if the server refused. */
     const settle = (localId: string, remote: Promise<string | Order | null>, after?: (d: State, newId: string | null) => void) => {
       void remote.then((r) => mutate((d) => {
@@ -610,9 +613,17 @@ function useStoreValue() {
         }
       },
       /** Demo / local: mark the signed-in maker's shop as subscribed after checkout succeeds. */
-      markMyShopSubscribed: (active = true) => mutate((d) => {
+      markMyShopSubscribed: (active = true, period: 'month' | 'year' = 'month') => mutate((d) => {
         const shop = myShopOf(d);
-        if (shop) shop.subscriptionActive = active;
+        if (!shop) return;
+        shop.subscriptionActive = active;
+        shop.paidUntil = active ? Date.now() + (period === 'year' ? 365 : 30) * DAY : undefined;
+      }),
+      /** Demo only (dev tools): put my shop on a plan state to see the screens. */
+      demoPlan: (p: { plan?: 'legacy' | 'new'; freeUntil?: number; graceUntil?: number; paidUntil?: number; createdAt?: number }) => mutate((d) => {
+        if (isOnline) return;
+        const shop = myShopOf(d);
+        if (shop) Object.assign(shop, p);
       }),
       exportMyData: () => {
         const s = ref.current;
@@ -687,6 +698,7 @@ function useStoreValue() {
             km: 0, category: p.category, tint: tints[d.counter % tints.length], level: 'none', trusted: false, idChecked: false, bankChecked: false,
             days: [0, 1, 2, 3, 4, 5, 6], fromHour: 9, toHour: 20, capacity: 5, holiday: false, pickup: true, deliver: false,
             radiusKm: 3, deliveryCharge: 40, followers: [], createdAt: Date.now(),
+            plan: Date.now() >= PLAN.cutoff ? 'new' : 'legacy',
           };
           const today = new Date();
           const r1 = uid('rq'), r2 = uid('rq');
@@ -938,12 +950,14 @@ function useStoreValue() {
         const shop = d.shops[o.shopId];
         if (!allowedStatus(o, shop, me, status)) return;
         setStatus(o, status);
+        if (!d.online) refreshPlan(d, o.shopId);
         if (d.online) void setOrderStatusOnline(orderId, status);
         if (status === 'delivered' && d.users[o.buyerId]?.demo) {
           setTimeout(() => mutate((x) => {
             const oo = x.orders[orderId];
             if (oo && oo.status === 'delivered') {
               setStatus(oo, 'completed');
+              refreshPlan(x, oo.shopId);
               x.reviews.push({ id: id(x, 'r'), orderId, fromId: oo.buyerId, toId: oo.shopId, by: 'buyer', stars: 5, tags: ['taste', 'onTime'], comment: { en: 'Lovely, thank you!', hi: 'बहुत बढ़िया, धन्यवाद!' }, at: Date.now() });
             }
           }), 3000);

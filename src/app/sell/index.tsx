@@ -4,7 +4,7 @@ import { OrderCard, StatGrid } from '@/components/shop';
 import { Button, Empty, Hero, Notice, Row, SectionTitle, Txt } from '@/components/ui';
 import { dayKey, sellsFood, tx, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
-import { plansEnabled } from '@/config/launch';
+import { PlanNotice } from '@/components/PlanNotice';
 import { AppHeader } from '@/components/header';
 import { pinLabel } from '@/components/PinSheet';
 import { WebMakerDesk } from '@/components/web/WebMakerDesk';
@@ -35,9 +35,7 @@ export default function MakerToday() {
       <>
         {myShop.holiday && <Notice tone="amber" icon="pause" text={t('holidayOn')} />}
         {myShop.suspended && <Notice tone="red" icon="flag" text={t('suspended')} />}
-        {plansEnabled && !myShop.demo && !myShop.subscriptionActive && (
-          <Row gap={12}><View style={{ flex: 1 }}><Notice tone="amber" icon="star" text={t('subscribeRequired')} /></View><Button label={t('subscribeCta')} small onPress={() => router.push('/subscribe')} /></Row>
-        )}
+        <PlanNotice shop={myShop} />
         {(myShop.level === 'none' || myShop.level === 'basic') && (
           <Row gap={12}><View style={{ flex: 1 }}><Notice tone="coral" icon="shield" text={t('verifyNow')} /></View><Button label={t('verification')} small onPress={() => router.push('/maker/verify')} /></Row>
         )}
@@ -74,12 +72,7 @@ export default function MakerToday() {
       <View style={{ padding: space.lg, gap: space.lg }}>
       {myShop.holiday && <Notice tone="amber" icon="pause" text={t('holidayOn')} />}
       {myShop.suspended && <Notice tone="red" icon="flag" text={t('suspended')} />}
-      {plansEnabled && !myShop.demo && !myShop.subscriptionActive && (
-        <View style={{ gap: 8 }}>
-          <Notice tone="amber" icon="star" text={t('subscribeRequired')} />
-          <Button label={t('subscribeCta')} small onPress={() => router.push('/subscribe')} />
-        </View>
-      )}
+      <PlanNotice shop={myShop} />
       {(myShop.level === 'none' || myShop.level === 'basic') && (
         <View style={{ gap: 8 }}>
           <Notice tone="coral" icon="shield" text={t('verifyNow')} />

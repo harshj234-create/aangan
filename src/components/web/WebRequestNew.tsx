@@ -12,6 +12,7 @@ import { areaName } from '../PinSheet';
 import { Avatar, Txt } from '../ui';
 import { Btn, FieldLabel, Label, Note, PAGE, Pill, Serif, Tag, W, inputStyle } from './look';
 import { useW } from './words';
+import { planLapsed } from '@/lib/plan';
 
 /** Laptop "post a request": the form on the left, what makers will see on the right. No address, no payment. */
 export function WebRequestNew() {
@@ -32,7 +33,7 @@ export function WebRequestNew() {
   const [err, setErr] = useState('');
   const pin = state.session.pincode;
 
-  const who = Object.values(state.shops).filter((s) => !s.suspended && s.level !== 'none' && s.ownerId !== me?.id && requestFitsShop(cat, s.category) && (!pin || nearRank(pin, s.pincode) < 9));
+  const who = Object.values(state.shops).filter((s) => !s.suspended && !planLapsed(s) && s.level !== 'none' && s.ownerId !== me?.id && requestFitsShop(cat, s.category) && (!pin || nearRank(pin, s.pincode) < 9));
   const b = parseInt(budget.replace(/\D/g, ''), 10);
 
   const post = () => {

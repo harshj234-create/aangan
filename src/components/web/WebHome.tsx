@@ -13,6 +13,7 @@ import { Txt } from '../ui';
 import { Footer } from './Footer';
 import { Btn, Check, Hairline, Label, Note, PAGE, Photo, Pill, Quote, Serif, Tag, W } from './look';
 import { useW } from './words';
+import { planLapsed } from '@/lib/plan';
 
 type Props = {
   shops: Shop[];
@@ -24,7 +25,7 @@ type Props = {
 
 /** Every maker the buyer could reach: not suspended, past the first checks, near the buyer's PIN code. */
 function reachable(state: State, pin: string | undefined, meId?: string) {
-  return Object.values(state.shops).filter((s) => s.ownerId !== meId && !s.suspended && s.level !== 'none' && (!pin || nearRank(pin, s.pincode) < 9));
+  return Object.values(state.shops).filter((s) => s.ownerId !== meId && !s.suspended && s.level !== 'none' && !planLapsed(s) && (!pin || nearRank(pin, s.pincode) < 9));
 }
 
 function firstPhoto(state: State, shop: Shop) {

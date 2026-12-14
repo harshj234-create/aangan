@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Badge, Button, Card, Empty, Grid, Notice, Row, Screen, Txt } from '@/components/ui';
 import { canTakeOrders, orderBlock, useMe, useStore } from '@/data/store';
+import { PlanNotice } from '@/components/PlanNotice';
 import { requestFitsShop } from '@/data/cats';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
@@ -33,6 +34,7 @@ export default function MakerRequests() {
         </View>
       )}
       {!ready && orderBlock(myShop) === 'holiday' && <Notice tone="amber" icon="pause" text={t('holidayOn')} />}
+      {!ready && orderBlock(myShop) === 'subscribe' && <PlanNotice shop={myShop} />}
       {!list.length && <Empty icon="bell" text={t('noNearbyRequests')} />}
       <Grid>
       {list.map((r) => {

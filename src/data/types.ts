@@ -69,6 +69,12 @@ export interface Shop {
   upiVpa?: string;
   /** Active Razorpay maker subscription (required online / production). */
   subscriptionActive?: boolean;
+  /** 'new' for shops opened from 15 Dec 2026 (subscription after the free period); else old terms. */
+  plan?: 'legacy' | 'new';
+  /** Set once the shop has 3 completed orders (migration 017). */
+  freeUntil?: number;
+  graceUntil?: number;
+  paidUntil?: number;
   createdAt: number;
   demo?: boolean;
 }

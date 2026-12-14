@@ -16,14 +16,11 @@ export const useOnlineBackend = isOnline;
  */
 export const allowDemoAuth = __DEV__ && !isOnline;
 
-/** Plans / maker fees stay hidden until the owner turns this on. */
-export const plansEnabled = false;
-
-/**
- * Listing is free with no commission, ever (Dec 2026 decision). Pro is optional, so a maker
- * never needs a plan to take orders.
+/*
+ * Maker plan (Harsh, 14 Dec 2026): see src/lib/plan.ts and migration 017. Shops opened from
+ * 15 Dec 2026 need the subscription after their free period; older shops keep the old terms.
+ * Bulk orders Aangan brings carry a flat 6% commission taken from the maker's price.
  */
-export const requireMakerSubscription = false;
 
 /** GST: unregistered makers stay in UP. No Gurugram. */
 export const LAUNCH_AREAS = [

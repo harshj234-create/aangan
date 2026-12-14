@@ -1,3 +1,4 @@
+import { planLapsed } from '@/lib/plan';
 import { goBack } from '@/lib/nav';
 import { buzz } from '@/lib/haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -87,7 +88,7 @@ export default function ShopPage() {
         <Row gap={12}><IconLine icon="truck" text={shop.deliver ? t('pickupOrDelivery', { km: shop.radiusKm, fee: shop.deliveryCharge }) : t('pickupOnly')} /></Row>
       </Card>
 
-      {!mine && !open && <Notice tone="amber" text={shop.holiday ? t('onHoliday') : sellsFood(shop) && !shop.fssai && shop.level === 'verified' ? t('foodNeedsFssai') : t('notSellingYet')} />}
+      {!mine && !open && <Notice tone="amber" text={shop.holiday ? t('onHoliday') : sellsFood(shop) && !shop.fssai && shop.level === 'verified' ? t('foodNeedsFssai') : planLapsed(shop) ? t('closedNow') : t('notSellingYet')} />}
 
       <SectionTitle title={t('whatSheMakes')} />
       <Card style={{ gap: 0, paddingVertical: 4 }}>

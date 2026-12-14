@@ -14,6 +14,7 @@ import { WebHome } from '@/components/web/WebHome';
 import { useWide } from '@/lib/wide';
 import { nearRank } from '@/lib/pincode';
 import { colors, fonts, radius, space } from '@/theme';
+import { planLapsed } from '@/lib/plan';
 
 const CAT_IDS = new Set<string>(CATS);
 
@@ -43,7 +44,7 @@ export default function BuyerHome() {
   const shops = useMemo(() => {
     const term = q.trim().toLowerCase();
     return Object.values(state.shops)
-      .filter((s) => s.ownerId !== me?.id && !s.suspended && s.level !== 'none')
+      .filter((s) => s.ownerId !== me?.id && !s.suspended && s.level !== 'none' && !planLapsed(s))
       .filter((s) => !pin || nearRank(pin, s.pincode) < 9)
       .filter((s) => cat === 'all' || s.category === cat)
       .filter((s) => {

@@ -7,6 +7,7 @@ import { useMe, useStore } from '@/data/store';
 import { launchArea, nearRank } from '@/lib/pincode';
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
+import { planLapsed } from '@/lib/plan';
 
 export default function SocietyPage() {
   const { state } = useStore();
@@ -25,7 +26,7 @@ export default function SocietyPage() {
   }, [state.societies, cluster]);
 
   const shops = Object.values(state.shops).filter((s) => {
-    if (s.ownerId === me?.id || s.suspended || s.level === 'none') return false;
+    if (s.ownerId === me?.id || s.suspended || s.level === 'none' || planLapsed(s)) return false;
     return !pin || nearRank(pin, s.pincode) <= 2;
   }).sort((a, b) => (pin ? nearRank(pin, a.pincode) - nearRank(pin, b.pincode) : 0));
 

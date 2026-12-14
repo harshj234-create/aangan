@@ -75,6 +75,10 @@ export type ShopRow = {
   suspended: boolean;
   bank_name?: string | null;
   upi_vpa?: string | null;
+  plan?: 'legacy' | 'new' | null;
+  free_until?: string | null;
+  grace_until?: string | null;
+  paid_until?: string | null;
   created_at: string;
 };
 
@@ -246,6 +250,11 @@ export function mapShop(r: ShopRow, followers: string[] = [], subscriptionActive
     suspended: !!r.suspended,
     upiVpa: r.upi_vpa || undefined,
     subscriptionActive,
+    plan: r.plan === 'new' ? 'new' : 'legacy',
+    freeUntil: r.free_until ? ts(r.free_until) : undefined,
+    graceUntil: r.grace_until ? ts(r.grace_until) : undefined,
+    // 'infinity' from Postgres (active with no end date yet) reads as far in the future.
+    paidUntil: r.paid_until ? (r.paid_until === 'infinity' ? Number.MAX_SAFE_INTEGER : ts(r.paid_until)) : undefined,
     createdAt: ts(r.created_at),
   };
 }
