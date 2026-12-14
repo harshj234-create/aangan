@@ -80,7 +80,7 @@ const en = {
   resultsFor: 'Results for “{q}”',
   nMakersNearPin: '{n} makers near {area}',
   nMakers: '{n} makers',
-  postCatRequest: 'Post a request in {cat}',
+  postCatRequest: 'Post a request',
   askAllTitle: 'Didn’t find the one? Ask all of them at once.',
   askAllSub: 'Post one request and the {n} makers here can see it. The ones who can make it send you a price.',
   fDistance: 'Distance',
@@ -230,6 +230,7 @@ const en = {
   priceSentNote: 'Sent. The buyer sees it on their request and in Chats.',
   nMakersNearPinOne: '1 maker near {area}',
   nMakersOne: '1 maker',
+  askAllSubZero: 'No makers here yet. Post a request and makers who join near you will see it and send a price.',
   askAllSubOne: 'Post one request and the maker here can see it, along with any who join nearby.',
   nWillSeeOne: '1 maker near you can see it',
   nPricesOne: '1 price so far',
@@ -246,6 +247,8 @@ export type WordKey = keyof Words;
 
 const hi: Partial<Words> = {
   noneYetAsk: 'अभी कोई नहीं · फिर भी पूछें',
+  postCatRequest: 'रिक्वेस्ट डालें',
+  askAllSubZero: 'यहाँ अभी कोई मेकर नहीं। रिक्वेस्ट डालें, आपके पास जुड़ने वाले मेकर उसे देखकर दाम भेजेंगे।',
   deliverNear: 'आपके पास',
   setPin: 'अपना पिन कोड डालें',
   searchPh: 'जैसे “बिना अंडे का केक” या “ब्लाउज़ सिलाई”',
@@ -314,7 +317,8 @@ export function useW() {
   const { lang } = useLang();
   return (key: WordKey, vars?: Record<string, string | number>) => {
     // Singular forms: a key with "One" on the end is used when n is 1.
-    const one = vars?.n === 1 && `${key}One` in en ? (`${key}One` as WordKey) : key;
+    // A key with "Zero" on the end is used when n is 0.
+    const one = vars?.n === 1 && `${key}One` in en ? (`${key}One` as WordKey) : vars?.n === 0 && `${key}Zero` in en ? (`${key}Zero` as WordKey) : key;
     let s: string = (lang === 'hi' ? hi[one] : undefined) ?? en[one] ?? key;
     if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
     return s;

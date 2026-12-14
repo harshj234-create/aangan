@@ -363,6 +363,7 @@ export function Button({ label, onPress, kind = 'primary', icon, disabled, small
       style={({ pressed }) => [
         {
           minHeight: wide ? (small ? 38 : 48) : small ? 40 : 48,
+          maxWidth: '100%',
           paddingHorizontal: small ? (wide ? 14 : 16) : 22,
           borderRadius: wide ? 8 : radius.sm,
           backgroundColor: isSaffron

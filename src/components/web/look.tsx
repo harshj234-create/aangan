@@ -83,7 +83,7 @@ export function Btn({ label, onPress, kind = 'saffron', icon, small, full, disab
         {
           flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 8,
           height: kind === 'link' ? undefined : small ? 36 : 48, paddingHorizontal: kind === 'link' ? 0 : small ? 14 : 22,
-          alignSelf: full ? 'stretch' : 'flex-start', opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+          alignSelf: full ? 'stretch' : 'flex-start', maxWidth: '100%', minWidth: 0, opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
         },
         kind === 'saffron' && { backgroundColor: hovered ? W.saffronDown : W.saffron },
         kind === 'green' && { backgroundColor: hovered ? W.greenDeep : W.green },
