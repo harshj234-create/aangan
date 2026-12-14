@@ -1114,8 +1114,26 @@ function useStoreValue() {
           const shopId = threadId.startsWith('ask:') ? threadId.split(':')[1] : d.orders[threadId]?.shopId;
           const shop = shopId ? d.shops[shopId] : undefined;
           if (!shop?.demo) return;
-          const last = d.messages.filter((x) => x.threadId === threadId).pop();
-          if (last && last.fromId !== shop.ownerId) say(d, threadId, shop.ownerId, langRef.current === 'hi' ? 'जी, ज़रूर। बताइए और क्या चाहिए?' : 'Yes, of course. Anything else you need?');
+          const thread = d.messages.filter((x) => x.threadId === threadId);
+          const last = thread[thread.length - 1];
+          if (!last || last.fromId === shop.ownerId) return;
+          // A sample maker answers a first question with a price, so testers can carry the ask through to an order.
+          if (threadId.startsWith('ask:') && !thread.some((x) => x.slip)) {
+            const asked = (thread.find((x) => x.fromId !== shop.ownerId)?.text || '').toLowerCase();
+            const mine = Object.values(d.products).filter((x) => x.shopId === shop.id);
+            const nm = (x: { name: string | { en: string; hi: string } }) => (typeof x.name === 'string' ? { en: x.name, hi: x.name } : x.name);
+            const p = mine.find((x) => asked.includes(nm(x).en.toLowerCase()) || (!!nm(x).hi && asked.includes(nm(x).hi))) || mine[0];
+            if (p) {
+              const pn = nm(p);
+              const ready = new Date(); ready.setDate(ready.getDate() + Math.max(1, p.noticeDays));
+              const hi = langRef.current === 'hi';
+              say(d, threadId, shop.ownerId, hi ? 'जी, बन जाएगा। मेरा दाम नीचे है, ठीक लगे तो ऑर्डर कर दीजिए।' : 'Yes, I can make this. Here’s my price; order it if it suits you.');
+              d.messages.push({ id: id(d, 'm'), threadId, fromId: shop.ownerId, text: hi ? (pn.hi || pn.en) : pn.en, hidden: false, at: Date.now(),
+                slip: { item: hi ? (pn.hi || pn.en) : pn.en, price: p.price, eggless: p.isEggless, readyBy: dayKey(ready) } });
+              return;
+            }
+          }
+          say(d, threadId, shop.ownerId, langRef.current === 'hi' ? 'जी, ज़रूर। बताइए और क्या चाहिए?' : 'Yes, of course. Anything else you need?');
         });
         return m.hidden;
       },
