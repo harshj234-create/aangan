@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { allowDemoAuth } from '@/config/launch';
+import { allowDemoAuth, planPurchaseInApp } from '@/config/launch';
 import { usePlanLine } from '@/components/PlanNotice';
 import { isAdminUser, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
@@ -90,7 +90,7 @@ export function AccountScreen() {
             {!!planLine && (
               <>
                 <Divider />
-                <ListRow icon="star" label={t('subscribeTitle')} sub={planLine.text} onPress={() => router.push('/subscribe')} />
+                <ListRow icon="star" label={t('subscribeTitle')} sub={planLine.text} onPress={planPurchaseInApp ? () => router.push('/subscribe') : undefined} />
               </>
             )}
           </>
@@ -176,7 +176,7 @@ export function AccountScreen() {
             {!!planLine && (
               <>
                 <Divider />
-                <ListRow icon="star" label={t('subscribeTitle')} sub={planLine.text} onPress={() => router.push('/subscribe')} />
+                <ListRow icon="star" label={t('subscribeTitle')} sub={planLine.text} onPress={planPurchaseInApp ? () => router.push('/subscribe') : undefined} />
               </>
             )}
           </>

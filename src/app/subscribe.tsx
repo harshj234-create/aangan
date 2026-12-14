@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { usePlanLine } from '@/components/PlanNotice';
 import { Button, Notice, Screen, SidePanel, SideSteps, Txt } from '@/components/ui';
-import { subscriptionsLive } from '@/config/launch';
+import { planPurchaseInApp, subscriptionsLive } from '@/config/launch';
 import { startMakerSubscription } from '@/data/payments';
 import { useMe, useStore } from '@/data/store';
 import { isOnline } from '@/data/supabase';
@@ -27,7 +27,8 @@ export default function Subscribe() {
   const [note, setNote] = useState('');
 
   // Shops on the old terms have nothing to pay for.
-  if (!myShop || planState(myShop) === 'legacy') return <Redirect href="/" />;
+  // iPhone app never sells the plan (App Store 3.1.1); a deep link here goes home.
+  if (!planPurchaseInApp || !myShop || planState(myShop) === 'legacy') return <Redirect href="/" />;
   const paid = planState(myShop) === 'paid';
 
   const start = async () => {

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { isOnline, testSite } from '@/data/supabase';
 
 /**
@@ -28,6 +29,14 @@ export { testSite };
 /** Turn on once the ₹199 monthly and ₹1,999 yearly Razorpay plans exist and their IDs are set as
  * RAZORPAY_PLAN_MONTHLY / RAZORPAY_PLAN_YEARLY. Must be on before any new maker's grace ends (~21 Jan 2027). */
 export const subscriptionsLive = false;
+
+/**
+ * App Store rule 3.1.1: a subscription that unlocks app features must be sold with Apple in-app purchase,
+ * and an iPhone app may not send people to another way to pay (no India exception as of Dec 2026).
+ * So the iPhone app never sells or mentions buying the maker plan: it only shows where the shop stands.
+ * Makers pay on the website (app.aanganbazaar.in) or the Android app. Flip only if we add Apple in-app purchase.
+ */
+export const planPurchaseInApp = Platform.OS !== 'ios';
 
 /** GST: unregistered makers stay in UP. No Gurugram. */
 export const LAUNCH_AREAS = [

@@ -6,6 +6,7 @@ import type { Shop } from '@/data/types';
 import { useT } from '@/i18n';
 import { planState } from '@/lib/plan';
 import { useWide } from '@/lib/wide';
+import { planPurchaseInApp } from '@/config/launch';
 
 /** The maker's plan in one line, for the maker's own screens. Nothing for shops on the old terms or paid up. */
 export function usePlanLine(shop: Shop | undefined) {
@@ -13,16 +14,17 @@ export function usePlanLine(shop: Shop | undefined) {
   const { state } = useStore();
   if (!shop) return null;
   const st = planState(shop);
+  const buy = planPurchaseInApp; // iPhone: status only, no buying (App Store 3.1.1)
   const date = (ms?: number) => (ms ? new Date(ms).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) : '');
   switch (st) {
     case 'free':
       return shop.freeUntil
-        ? { st, tone: 'teal' as const, text: t('planFreeUntil', { date: date(shop.freeUntil) }) }
-        : { st, tone: 'teal' as const, text: t('planFreeCount', { n: Math.min(completedCount(state, shop.id), 2) }) };
+        ? { st, tone: 'teal' as const, text: t(buy ? 'planFreeUntil' : 'planFreeUntilIos', { date: date(shop.freeUntil) }) }
+        : { st, tone: 'teal' as const, text: t(buy ? 'planFreeCount' : 'planFreeCountIos', { n: Math.min(completedCount(state, shop.id), 2) }) };
     case 'grace':
-      return { st, tone: 'amber' as const, text: t('planGrace', { date: date(shop.graceUntil) }) };
+      return { st, tone: 'amber' as const, text: t(buy ? 'planGrace' : 'planGraceIos', { date: date(shop.graceUntil) }) };
     case 'lapsed':
-      return { st, tone: 'red' as const, text: t('planLapsed') };
+      return { st, tone: 'red' as const, text: t(buy ? 'planLapsed' : 'planLapsedIos') };
     case 'paid':
       return { st, tone: 'green' as const, text: t('subscribeActive', { date: shop.paidUntil && shop.paidUntil < 4e15 ? date(shop.paidUntil) : '…' }) };
     default:
@@ -37,6 +39,7 @@ export function PlanNotice({ shop }: { shop: Shop }) {
   const line = usePlanLine(shop);
   if (!line || line.st === 'paid') return null;
   const urgent = line.st === 'grace' || line.st === 'lapsed';
+  if (!planPurchaseInApp) return <Notice tone={line.tone} icon={line.st === 'lapsed' ? 'flag' : line.st === 'grace' ? 'clock' : 'info'} text={line.text} />;
   const btn = <Button label={urgent ? t('subscribeTitle') : t('planSee')} kind={urgent ? 'primary' : 'secondary'} small onPress={() => router.push('/subscribe')} />;
   const icon = line.st === 'lapsed' ? 'flag' : line.st === 'grace' ? 'clock' : 'info';
   return wide
