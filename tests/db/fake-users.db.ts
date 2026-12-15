@@ -110,6 +110,13 @@ async function main() {
     `insert into public.orders (buyer_id, shop_id, items, needed_on, slot, mode, total ${extra ? ', ' + extra.split('=')[0] : ''})
      values (auth.uid(), '${shopId}', '${items}', ${day(3)}, 'evening', 'pickup', 1 ${extra ? ', ' + extra.split('=')[1] : ''}) returning id, total, status, items`;
 
+  // ---- food is ask-only until the FSSAI Central Licence (020) ----
+  await as('riya');
+  const food = await q(order(S.anita, `[{"productId":"${P.cup}","qty":1}]`));
+  check('a cake order is refused while food is ask-only', /Food orders open on Aangan soon/.test(food.error || ''), food.error || 'allowed');
+  // The rest of this suite checks the order rules that apply once food orders open, so open them here only.
+  await as('staff'); await db.exec(`create or replace function public.food_orders_open() returns boolean language sql immutable as $$ select true $$;`);
+
   // ---- Riya, normal buyer ----
   const o1 = await allowed('Riya orders 2 cupcakes', 'riya', order(S.anita, `[{"productId":"${P.cup}","qty":2,"price":1,"name":"x"}]`));
   check('order total comes from the shop, not the app', o1?.total === 600, JSON.stringify(o1));
