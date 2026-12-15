@@ -18,6 +18,9 @@ import { useState } from 'react';
 // Off until a payment partner and Harsh's go-ahead: Welcome promises Aangan never holds money.
 const ONLINE_PAY = process.env.EXPO_PUBLIC_ONLINE_PAY === '1';
 
+/** Payment can be asked for only once the maker has said yes, and not after a decline, cancel or expiry. */
+const PAYABLE = ['accepted', 'making', 'ready', 'delivered', 'completed'];
+
 export default function OrderDetail() {
   const { id: linkId } = useLocalSearchParams<{ id: string }>();
   const id = realId(linkId);
@@ -150,7 +153,7 @@ export default function OrderDetail() {
             </>
           )}
           {act && <Button label={t(act.label)} onPress={() => actions.setOrderStatus(o.id, act.next)} />}
-          {shop.upiVpa ? (
+          {!PAYABLE.includes(o.status) ? null : shop.upiVpa ? (
             <Button
               label={t('askPayment')}
               kind="secondary"

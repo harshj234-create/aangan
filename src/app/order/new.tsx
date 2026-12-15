@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { QtyControl } from '@/components/shop';
 import { CAT_LOOK } from '@/data/cats';
 import { Button, Card, Chip, ChipRow, Divider, NotFound, Field, Notice, Row, Screen, SidePanel, Thumb, Txt } from '@/components/ui';
-import { addDays, dayKey, openOn, useMe, useStore } from '@/data/store';
+import { addDays, dayKey, openOn, slotPassed, useMe, useStore } from '@/data/store';
 import type { Order } from '@/data/types';
 import { useT } from '@/i18n';
 import { buzz } from '@/lib/haptics';
@@ -38,23 +38,29 @@ export default function NewOrder() {
 
   const sum = slip ? slip.price : items.reduce((a, x) => a + x.p.price * x.qty, 0);
   const fee = mode === 'delivery' ? shop.deliveryCharge : 0;
-  const firstOk = days.find((d, i) => i >= notice && shop.days.includes(d.getDay()) && openOn(state, shop, d));
+  const SLOTS = ['morning', 'afternoon', 'evening'] as const;
+  // A price from a maker is for their ready-by day only. Today counts only while a slot is still ahead.
+  const dayOk = (d: Date, i: number) => (slip ? dayKey(d) === slip.readyBy : i >= notice && shop.days.includes(d.getDay()) && openOn(state, shop, d)) && SLOTS.some((s) => !slotPassed(dayKey(d), s));
+  const firstOk = days.find(dayOk);
   // Earliest day that works is picked for the buyer; one tap to change it.
   const date = pick || (firstOk ? dayKey(firstOk) : '');
+  // If the chosen slot has already started today, move to the next one that hasn't.
+  const slotNow = date && slotPassed(date, slot) ? SLOTS.find((s) => !slotPassed(date, s)) ?? slot : slot;
 
   const place = () => {
     if (busy) return;
     if (!slip && !items.length) return setErr(t('emptyCart'));
     if (!date) return setErr(t('errDate'));
+    if (slotPassed(date, slotNow)) return setErr(t('errSlotPassed'));
     if (mode === 'delivery' && !address.trim()) return setErr(t('errAddress'));
     if (mode === 'delivery') actions.updateUser({ address: address.trim() });
     const id = slip && params.fromSlip && params.threadId
       ? actions.placeFromSlip({
-        threadId: params.threadId, messageId: params.fromSlip, date, slot, mode,
+        threadId: params.threadId, messageId: params.fromSlip, date, slot: slotNow, mode,
         address: mode === 'delivery' ? address.trim() : undefined, note: note.trim() || undefined,
       })
       : actions.placeOrder({
-        shopId: shop.id, date, slot, mode, address: mode === 'delivery' ? address.trim() : undefined, note: note.trim() || undefined,
+        shopId: shop.id, date, slot: slotNow, mode, address: mode === 'delivery' ? address.trim() : undefined, note: note.trim() || undefined,
         items: items.map((x) => ({ productId: x.p.id, name: x.p.name, price: x.p.price, qty: x.qty })),
       });
     if (!id) return setErr(t('notSellingYet'));
@@ -81,7 +87,7 @@ export default function NewOrder() {
       aside={wide ? (
         <>
           <SidePanel title={L(shop.name)}>
-            {date ? <Txt v="small" color={colors.inkMuted} style={{ fontSize: 13 }}>{`${dateLabel(date)} · ${t(slot)} · ${mode === 'delivery' ? t('delivery') : t('pickup')}`}</Txt> : null}
+            {date ? <Txt v="small" color={colors.inkMuted} style={{ fontSize: 13 }}>{`${dateLabel(date)} · ${t(slotNow)} · ${mode === 'delivery' ? t('delivery') : t('pickup')}`}</Txt> : null}
             {totals}
           </SidePanel>
           <Notice text={t('payDirect')} />
@@ -129,7 +135,7 @@ export default function NewOrder() {
             const key = dayKey(d);
             const works = shop.days.includes(d.getDay());
             const full = works && !openOn(state, shop, d);
-            const ok = i >= notice && works && !full;
+            const ok = dayOk(d, i);
             return <Chip key={key} label={full ? `${dateLabel(key)} · ${t('fullDay')}` : dateLabel(key)} selected={date === key} disabled={!ok} onPress={() => { setPick(key); setErr(''); }} />;
           })}
         </ChipRow>
@@ -138,7 +144,7 @@ export default function NewOrder() {
       <View style={{ gap: 10 }}>
         <Txt v="h3">{t('slot')}</Txt>
         <Row gap={8} wrap>
-          {(['morning', 'afternoon', 'evening'] as const).map((s) => <Chip key={s} label={t(s)} selected={slot === s} onPress={() => setSlot(s)} />)}
+          {SLOTS.map((s) => <Chip key={s} label={t(s)} selected={slotNow === s} disabled={!!date && slotPassed(date, s)} onPress={() => { setSlot(s); setErr(''); }} />)}
         </Row>
       </View>
 

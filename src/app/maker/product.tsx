@@ -1,4 +1,5 @@
 import { goBack } from '@/lib/nav';
+import { rupeesInput } from '@/lib/money';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -31,7 +32,7 @@ export default function ProductForm() {
   const wide = useWide();
 
   const save = () => {
-    const p = parseInt(price.replace(/\D/g, ''), 10);
+    const p = parseInt(rupeesInput(price), 10);
     if (!titleEn.trim() || !p || p > 100000) return setErr(t('errProduct'));
     const lead = parseInt(hours.replace(/\D/g, ''), 10);
     actions.saveProduct({

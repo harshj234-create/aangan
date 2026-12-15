@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { priceTyping, rupeesInput } from '@/lib/money';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { addDays, canSeeThread, dayKey, useMe, useStore } from '@/data/store';
@@ -234,7 +235,7 @@ function MakerOffer({ threadId }: { threadId: string }) {
   const [eggless, setEggless] = useState(false);
   const [sent, setSent] = useState(false);
   const send = () => {
-    const p = parseInt(price.replace(/\D/g, ''), 10);
+    const p = parseInt(rupeesInput(price), 10);
     if (!item.trim() || !p) return;
     if (actions.sendSlip(threadId, { item: item.trim(), price: p, readyBy: ready, eggless })) { setSent(true); setItem(''); setPrice(''); }
   };
@@ -243,7 +244,7 @@ function MakerOffer({ threadId }: { threadId: string }) {
       <Label>{w('sendOffer')}</Label>
       <Txt v="small" color={W.muted} style={{ fontSize: 13.5 }}>{w('sendOfferSub')}</Txt>
       <View><FieldLabel>{t('slipItem')}</FieldLabel><TextInput value={item} onChangeText={setItem} style={inputStyle as never} /></View>
-      <View><FieldLabel>{t('slipPrice')}</FieldLabel><TextInput value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="₹" style={inputStyle as never} /></View>
+      <View><FieldLabel>{t('slipPrice')}</FieldLabel><TextInput value={price} onChangeText={(v) => setPrice(priceTyping(v))} keyboardType="number-pad" placeholder="₹" style={inputStyle as never} /></View>
       <View>
         <FieldLabel>{t('slipReadyBy')}</FieldLabel>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{days.slice(0, 6).map((d) => <Pill key={d} label={dateLabel(d)} on={ready === d} onPress={() => setReady(d)} />)}</View>

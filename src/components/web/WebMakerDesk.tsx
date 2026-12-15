@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { priceTyping, rupeesInput } from '@/lib/money';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { QuoteBlocked } from '@/components/QuoteBlocked';
@@ -113,7 +114,7 @@ function QuoteBox({ requestId, canQuote }: { requestId: string; canQuote: boolea
   const [err, setErr] = useState('');
   const [sent, setSent] = useState(false);
   const send = () => {
-    const p = parseInt(price.replace(/\D/g, ''), 10);
+    const p = parseInt(rupeesInput(price), 10);
     if (!p || p > 100000) return setErr(t('errPrice'));
     actions.sendQuote(r.id, { price: p, note: note.trim(), readyBy: ready });
     setSent(true);
@@ -128,7 +129,7 @@ function QuoteBox({ requestId, canQuote }: { requestId: string; canQuote: boolea
         <>
           <View>
             <FieldLabel>{t('yourPrice')}</FieldLabel>
-            <TextInput accessibilityLabel={t('yourPrice')} value={price} onChangeText={(v) => { setPrice(v.replace(/\D/g, '')); setErr(''); setSent(false); }} keyboardType="number-pad" placeholder="₹" placeholderTextColor="#8A938D" style={[inputStyle, { fontWeight: '600' }] as never} />
+            <TextInput accessibilityLabel={t('yourPrice')} value={price} onChangeText={(v) => { setPrice(priceTyping(v)); setErr(''); setSent(false); }} keyboardType="number-pad" placeholder="₹" placeholderTextColor="#8A938D" style={[inputStyle, { fontWeight: '600' }] as never} />
             {!!err && <Txt v="small" color="#B42318" style={{ marginTop: 4 }}>{err}</Txt>}
           </View>
           <View>

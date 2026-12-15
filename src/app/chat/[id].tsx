@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { rupeesInput } from '@/lib/money';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -119,7 +120,7 @@ export default function Chat() {
             <Chip label={t('eggless')} selected={slipEggless} onPress={() => setSlipEggless(!slipEggless)} />
             <Button label={t('slipPhoto')} kind="ghost" small onPress={async () => { const u = await pickPhoto(false); if (u) setSlipPhoto(u); }} />
             <Button label={t('sendSlip')} small onPress={() => {
-              const p = parseInt(slipPrice.replace(/\D/g, ''), 10);
+              const p = parseInt(rupeesInput(slipPrice), 10);
               if (!actions.sendSlip(threadId, { item: slipItem, price: p, readyBy: slipReady, eggless: slipEggless, photo: slipPhoto })) return;
               setSlipOpen(false); setSlipItem(''); setSlipPrice('');
             }} />

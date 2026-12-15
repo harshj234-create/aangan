@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { priceTyping, rupeesInput } from '@/lib/money';
 import { useMemo, useState } from 'react';
 import { ScrollView, View, Platform } from 'react-native';
 import { Button, Chip, Field, Notice, Row, Screen, Txt, ChipRow } from '@/components/ui';
@@ -26,7 +27,7 @@ export default function NewRequest() {
 
   const post = () => {
     if (text.trim().length < 4) return setErr(t('errReq'));
-    const b = parseInt(budget.replace(/\D/g, ''), 10);
+    const b = parseInt(rupeesInput(budget), 10);
     const id = actions.postRequest({ text: text.trim(), qty: qty.trim() || undefined, date, budget: b > 0 ? b : undefined, category: cat });
     if (!id) return setErr(t('errReq'));
     router.replace(`/request/${id}`);
@@ -41,7 +42,7 @@ export default function NewRequest() {
       </View>
       <Row gap={12}>
         <View style={{ flex: 1 }}><Field label={`${t('reqQty')} (${t('optional')})`} value={qty} onChangeText={(v) => setQty(v.replace(/\D/g, ''))} keyboardType="number-pad" /></View>
-        <View style={{ flex: 1 }}><Field label={`${t('reqBudget')} (${t('optional')})`} value={budget} onChangeText={(v) => setBudget(v.replace(/\D/g, ''))} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={`${t('reqBudget')} (${t('optional')})`} value={budget} onChangeText={(v) => setBudget(priceTyping(v))} keyboardType="number-pad" /></View>
       </Row>
       <View style={{ gap: 10 }}>
         <Txt v="smallBold">{t('reqBy')}</Txt>

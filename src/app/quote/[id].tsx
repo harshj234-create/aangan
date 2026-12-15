@@ -1,4 +1,5 @@
 import { goBack } from '@/lib/nav';
+import { rupeesInput } from '@/lib/money';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -25,7 +26,7 @@ export default function SendQuote() {
   if (!r || !myShop) return null;
 
   const send = () => {
-    const p = parseInt(price.replace(/\D/g, ''), 10);
+    const p = parseInt(rupeesInput(price), 10);
     if (!p || p > 100000) return setErr(t('errPrice'));
     actions.sendQuote(r.id, { price: p, note: note.trim(), readyBy: ready });
     goBack();

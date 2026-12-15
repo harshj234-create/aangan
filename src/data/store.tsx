@@ -107,6 +107,21 @@ export function addDays(n: number, from = new Date()) {
   return d;
 }
 
+/** A price is for the whole request, so the order has one line; keep the count the buyer asked for in its name. */
+function withQty(text: LText, qty?: string): LText {
+  if (!qty) return text;
+  const en = typeof text === 'string' ? text : text.en, hi = typeof text === 'string' ? undefined : text.hi;
+  return hi ? { en: `${en} (${qty} pcs)`, hi: `${hi} (${qty} पीस)` } : `${en} (${qty} pcs)`;
+}
+
+/** When each delivery slot starts (hour of the day). Same as public.slot_start_hour in migration 019. */
+export const SLOT_START: Record<Order['slot'], number> = { morning: 9, afternoon: 12, evening: 16 };
+/** A slot can't be ordered once it has started today, or on a day that's gone. */
+export function slotPassed(date: string, slot: Order['slot'], now = new Date()) {
+  const today = dayKey(now);
+  return date < today || (date === today && now.getHours() >= SLOT_START[slot]);
+}
+
 export { maskContact } from '@/lib/mask';
 import { maskContact } from '@/lib/mask';
 import { formatAddress, isPincode, launchArea, pinState, placeOf } from '@/lib/pincode';
@@ -273,6 +288,7 @@ function insertCheckedOrder(d: State, p: {
   const when = parseDayKey(p.date);
   if (!when || !openOn(d, shop, when)) return null;
   if (dayKey(when) < dayKey(addDays(p.noticeDays))) return null;
+  if (slotPassed(p.date, p.slot)) return null;
   const fee = p.mode === 'delivery' ? shop.deliveryCharge : 0;
   const sum = p.items.reduce((a, i) => a + i.price * i.qty, 0);
   d.counter++;
@@ -939,6 +955,8 @@ function useStoreValue() {
           const shop = shopId ? d.shops[shopId] : undefined;
           if (!shop || msg.fromId !== shop.ownerId || !okPrice(msg.slip.price)) return;
           const slip = msg.slip;
+          // The maker's price is for their ready-by date; an earlier day would skip their preparation time.
+          if (p.date && p.date !== slip.readyBy) return;
           const items: OrderItem[] = [{ name: slip.item, price: slip.price, qty: 1 }];
           const note = [p.note, slip.eggless ? 'Eggless' : ''].filter(Boolean).join(' · ') || undefined;
           newId = insertCheckedOrder(d, {
@@ -1105,7 +1123,7 @@ function useStoreValue() {
           if (!when || !openOn(d, shop, when)) return;
           d.counter++;
           d.orders[oid] = {
-            id: oid, no: 'AG-' + (d.counter + 1000), buyerId: r.buyerId, shopId: q.shopId, items: [{ name: r.text, price: q.price, qty: 1 }],
+            id: oid, no: 'AG-' + (d.counter + 1000), buyerId: r.buyerId, shopId: q.shopId, items: [{ name: withQty(r.text, r.qty), price: q.price, qty: 1 }],
             date: q.readyBy, slot: 'evening', mode: 'pickup', deliveryCharge: 0, total: q.price, status: 'accepted',
             history: [{ status: 'placed', at: Date.now() }, { status: 'accepted', at: Date.now() }], createdAt: Date.now(), requestId,
           };

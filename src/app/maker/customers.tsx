@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { rupeesInput } from '@/lib/money';
 import { useMemo, useState } from 'react';
 import { Button, Card, Empty, Field, Grid, Screen, SectionTitle, Txt } from '@/components/ui';
 import { addDays, dayKey, tx, useMe, useStore } from '@/data/store';
@@ -32,7 +33,7 @@ export default function Customers() {
   if (!myShop) return null;
 
   const addManual = () => {
-    const p = parseInt(price.replace(/\D/g, ''), 10);
+    const p = parseInt(rupeesInput(price), 10);
     if (!guest.trim() || !item.trim() || !p) return setErr(t('errProduct'));
     const id = actions.createManualOrder({
       guestName: guest.trim(),
