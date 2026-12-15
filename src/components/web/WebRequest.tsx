@@ -75,7 +75,7 @@ export function WebRequest({ r }: { r: BuyerRequest }) {
 
         {quotes.length ? (
           <View>
-            <View style={{ flexDirection: 'row', paddingVertical: 12, borderBottomWidth: 1, borderColor: W.line }}>
+            <View style={{ flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderColor: W.line }}>
               {[w('colMaker'), w('colPrice'), w('colReady'), w('colNote'), ''].map((h, i) => (
                 <Txt key={i} v="label" color={W.muted} style={[{ fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' }, COLS[i]]}>{h}</Txt>
               ))}
@@ -86,7 +86,7 @@ export function WebRequest({ r }: { r: BuyerRequest }) {
               const n = completedCount(state, s.id);
               const chosen = r.acceptedQuoteId === q.id;
               return (
-                <View key={q.id} style={{ flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 20, borderBottomWidth: 1, borderColor: W.line, backgroundColor: chosen ? W.tint : W.bg }}>
+                <View key={q.id} style={{ flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 20, paddingHorizontal: 14, borderBottomWidth: 1, borderColor: W.line, backgroundColor: chosen ? W.tint : W.bg }}>
                   <Pressable accessibilityRole="link" onPress={() => router.push(`/shop/${s.id}`)} style={[COLS[0], { flexDirection: 'row', gap: 12, alignItems: 'center' }]}>
                     <Avatar name={L(s.name)} photo={s.photo} tint={s.tint} size={50} />
                     <View style={{ flex: 1 }}>
@@ -102,9 +102,14 @@ export function WebRequest({ r }: { r: BuyerRequest }) {
                   <Txt v="small" color={q.readyBy > r.date ? W.gold : undefined} style={COLS[2]}>{dateLabel(q.readyBy)}{q.readyBy > r.date ? `\n${t('afterYourDate')}` : ''}</Txt>
                   <View style={COLS[3]}>{L(q.note) ? <Quote text={L(q.note)} size={15} /> : <Txt v="small" color={W.muted}>—</Txt>}</View>
                   <View style={[COLS[4], { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }]}>
+                    {chosen && (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'center' }}>
+                        <Icon name="check" size={14} color={W.green} />
+                        <Txt v="smallBold" color={W.green}>{w('chosen')}</Txt>
+                      </View>
+                    )}
                     <Btn kind="ghost" small icon="chat" label={w('chat')} onPress={() => chat(s.id)} />
                     {r.status === 'open' && !foodAskOnly(s) && <Btn small label={w('choose')} onPress={() => setAccepting(q.id)} />}
-                    {chosen && <Txt v="smallBold" color={W.green} style={{ alignSelf: 'center' }}>{w('chosen')}</Txt>}
                   </View>
                 </View>
               );

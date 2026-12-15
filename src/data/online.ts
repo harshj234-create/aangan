@@ -591,9 +591,14 @@ export async function uploadPhoto(uri: string | undefined, bucket: 'photos' | 'v
 
 // ---------- actions that the database checks as a whole (005) ----------
 
-export async function acceptQuoteOnline(requestId: string, quoteId: string): Promise<string | null> {
+export async function acceptQuoteOnline(
+  requestId: string, quoteId: string, how?: { slot: Order['slot']; mode: Order['mode']; address?: string },
+): Promise<string | null> {
   if (!isOnline || !supabase) return null;
-  const { data, error } = await supabase.rpc('accept_quote', { p_request: requestId, p_quote: quoteId });
+  const { data, error } = await supabase.rpc('accept_quote', {
+    p_request: requestId, p_quote: quoteId,
+    p_slot: how?.slot ?? 'evening', p_mode: how?.mode ?? 'pickup', p_address: how?.address ?? null,
+  });
   return error ? null : (data as string);
 }
 

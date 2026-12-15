@@ -7,18 +7,21 @@ for (const u of [M, B, O]) { await q(`insert into auth.users (id) values ($1)`, 
 let fail = 0; const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, extra); if (!ok) fail++; };
 const as = async (uid, fn) => { await db.exec(`select set_config('test.uid', '${uid}', false); set role authenticated;`); try { return await fn(); } finally { await db.exec(`reset role; select set_config('test.uid', '', false);`); } };
 
-// A shop opened through the app today (before the cutoff) is legacy, and the owner cannot change plan columns.
+// A shop opened through the app gets the plan for its opening time (legacy before the 15 Dec cutoff, new from it),
+// and the owner cannot change plan columns. Works on any date the test runs.
+const [{ before }] = await q(`select now() < public.plan_cutoff() as before`);
+const want = before ? 'legacy' : 'new', other = before ? 'new' : 'legacy';
 await as(O, () => q(`insert into public.shops (owner_id, name, owner_name, area, category, pincode) values ($1, 'Old', 'Old', 'Indirapuram', 'gifts', '201014')`, [O]));
 let [old] = await q(`select * from public.shops where owner_id = $1`, [O]);
-check('shop opened before cutoff is legacy', old.plan === 'legacy', old.plan);
-await as(O, () => q(`update public.shops set plan = 'new', paid_until = now() + interval '1 year', grace_until = now() where id = $1`, [old.id]));
+check(`shop opened now is ${want}`, old.plan === want, old.plan);
+await as(O, () => q(`update public.shops set plan = '${other}', paid_until = now() + interval '1 year', grace_until = now() where id = $1`, [old.id]));
 [old] = await q(`select * from public.shops where id = $1`, [old.id]);
-check('owner cannot change plan columns', old.plan === 'legacy' && old.paid_until === null && old.grace_until === null);
+check('owner cannot change plan columns', old.plan === want && old.paid_until === null && old.grace_until === null);
 
 // A new-plan maker who joined 40 days ago.
 const [s] = await q(`insert into public.shops (owner_id, name, owner_name, area, category, pincode, level, plan, created_at) values ($1, 'Kavita', 'Kavita', 'Indirapuram', 'gifts', '201014', 'verified', 'new', now() - interval '40 days') returning *`, [M]);
 const [p] = await q(`insert into public.products (shop_id, name, price) values ($1, 'Rakhi', 100) returning id`, [s.id]);
-const order = async (st) => (await q(`insert into public.orders (buyer_id, shop_id, items, needed_on, slot, mode, total, status) values ($1, $2, '[]', current_date, 'evening', 'pickup', 100, $3) returning id`, [B, s.id, st]))[0].id;
+const order = async (st) => (await q(`insert into public.orders (buyer_id, shop_id, items, needed_on, slot, mode, total, status) values ($1, $2, '[]', current_date + 1, 'evening', 'pickup', 100, $3) returning id`, [B, s.id, st]))[0].id;
 const ids = [];
 for (let i = 0; i < 3; i++) ids.push(await order('delivered'));
 const shop = async () => (await q(`select *, public.can_take_orders(shops) as can, public.shop_plan_ok(shops) as ok from public.shops where id = $1`, [s.id]))[0];

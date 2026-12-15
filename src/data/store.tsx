@@ -1143,7 +1143,7 @@ function useStoreValue() {
           // The buyer's choice of time and pickup or delivery, within what the shop offers.
           const slot = how?.slot ?? 'evening';
           const mode = how?.mode ?? (shop.pickup === false ? 'delivery' : 'pickup');
-          if (how && slotPassed(q.readyBy, slot)) return;
+          if (slotPassed(q.readyBy, slot)) return;
           if (mode === 'delivery' && (!shop.deliver || !how?.address?.trim())) return;
           if (mode === 'pickup' && shop.pickup === false) return;
           const fee = mode === 'delivery' ? shop.deliveryCharge : 0;
@@ -1160,7 +1160,8 @@ function useStoreValue() {
           created = true;
         });
         if (created && ref.current?.online && isOnline) {
-          settle(oid, acceptQuoteOnline(requestId, quoteId), (d, newId) => {
+          const o = ref.current?.orders[oid];
+          settle(oid, acceptQuoteOnline(requestId, quoteId, o ? { slot: o.slot, mode: o.mode, address: o.address } : how), (d, newId) => {
             const r = d.requests[requestId];
             if (!r) return;
             if (newId) r.orderId = newId;
