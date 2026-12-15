@@ -4,7 +4,10 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { completedCount, foodAskOnly, shopRating, threadIdFor, useMe, useStore } from '@/data/store';
 import type { BuyerRequest } from '@/data/types';
 import { useT, type Key } from '@/i18n';
+import { nearRank } from '@/lib/pincode';
 import { Icon } from '../Icon';
+import { useNear } from '../shop';
+import { AcceptQuoteSheet } from '../AcceptQuote';
 import { Avatar, Txt } from '../ui';
 import { Btn, PAGE, Pill, Quote, Serif, W } from './look';
 import { useW } from './words';
@@ -15,13 +18,18 @@ export function WebRequest({ r }: { r: BuyerRequest }) {
   const { me } = useMe();
   const { t, L, money, dateLabel, ago } = useT();
   const w = useW();
+  const near = useNear();
+  const [accepting, setAccepting] = useState<string | null>(null);
+  const pin = state.session.pincode;
   const [sort, setSort] = useState<'price' | 'near' | 'rated'>('price');
   const quotes = [...r.quotes].filter((q) => state.shops[q.shopId]).sort((a, b) => {
-    if (sort === 'near') return state.shops[a.shopId].km - state.shops[b.shopId].km;
+    if (sort === 'near') return nearRank(pin || '', state.shops[a.shopId].pincode) - nearRank(pin || '', state.shops[b.shopId].pincode);
     if (sort === 'rated') return shopRating(state, b.shopId).avg - shopRating(state, a.shopId).avg;
     return a.price - b.price;
   });
-  const step = r.status === 'open' ? (quotes.length ? 1 : 0) : r.status === 'accepted' ? 2 : 0;
+  const ord = r.orderId ? state.orders[r.orderId] : undefined;
+  // Once a price is chosen the next step is paying; after payment or completion, received.
+  const step = r.status === 'open' ? (quotes.length ? 1 : 0) : r.status === 'accepted' ? (ord?.paidAt || ord?.status === 'completed' ? 4 : 3) : 0;
   const steps = [w('stPosted'), quotes.length ? w('stPricesIn', { n: quotes.length }) : w('stWaiting'), w('stChoose'), w('stPaid'), w('stReceived')];
   const chat = (shopId: string) => me && router.push(`/chat/${encodeURIComponent(threadIdFor(shopId, me.id))}`);
 
@@ -84,18 +92,18 @@ export function WebRequest({ r }: { r: BuyerRequest }) {
                     <View style={{ flex: 1 }}>
                       <Txt v="bodyBold" numberOfLines={1}>{L(s.name)}</Txt>
                       <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                        <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>{t('kmShort', { km: s.km })} ·</Txt>
+                        <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>{near(s)} ·</Txt>
                         {rt.count ? <><Icon name="star" size={12} color={W.gold} fill={W.gold} /><Txt v="small" color={W.gold} style={{ fontSize: 13 }}>{rt.avg.toFixed(1)}</Txt></> : <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>{t('newOnAangan')}</Txt>}
                         {n > 0 && <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>· {t(n === 1 ? 'ordersCountOne' : 'ordersCount', { n })}</Txt>}
                       </View>
                     </View>
                   </Pressable>
                   <View style={COLS[1]}><Serif size={24}>{money(q.price)}</Serif></View>
-                  <Txt v="small" style={COLS[2]}>{dateLabel(q.readyBy)}</Txt>
+                  <Txt v="small" color={q.readyBy > r.date ? W.gold : undefined} style={COLS[2]}>{dateLabel(q.readyBy)}{q.readyBy > r.date ? `\n${t('afterYourDate')}` : ''}</Txt>
                   <View style={COLS[3]}>{L(q.note) ? <Quote text={L(q.note)} size={15} /> : <Txt v="small" color={W.muted}>—</Txt>}</View>
-                  <View style={[COLS[4], { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }]}>
+                  <View style={[COLS[4], { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }]}>
                     <Btn kind="ghost" small icon="chat" label={w('chat')} onPress={() => chat(s.id)} />
-                    {r.status === 'open' && !foodAskOnly(s) && <Btn small label={w('choose')} onPress={() => { const oid = actions.acceptQuote(r.id, q.id); if (oid) router.push(`/order/${oid}`); }} />}
+                    {r.status === 'open' && !foodAskOnly(s) && <Btn small label={w('choose')} onPress={() => setAccepting(q.id)} />}
                     {chosen && <Txt v="smallBold" color={W.green} style={{ alignSelf: 'center' }}>{w('chosen')}</Txt>}
                   </View>
                 </View>
@@ -115,6 +123,7 @@ export function WebRequest({ r }: { r: BuyerRequest }) {
           ))}
         </View>
       </View>
+      {accepting && <AcceptQuoteSheet r={r} q={r.quotes.find((x) => x.id === accepting) ?? null} onClose={() => setAccepting(null)} />}
     </ScrollView>
   );
 }

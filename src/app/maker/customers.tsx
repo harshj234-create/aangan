@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { rupeesInput } from '@/lib/money';
+import { priceTyping, rupeesInput } from '@/lib/money';
 import { useMemo, useState } from 'react';
 import { Button, Card, Empty, Field, Grid, Screen, SectionTitle, Txt } from '@/components/ui';
 import { addDays, dayKey, tx, useMe, useStore } from '@/data/store';
@@ -53,7 +53,7 @@ export default function Customers() {
       <Card>
         <Field label={t('guestName')} value={guest} onChangeText={setGuest} />
         <Field label={t('itemName')} value={item} onChangeText={setItem} />
-        <Field label={t('price')} value={price} onChangeText={setPrice} keyboardType="number-pad" />
+        <Field label={t('price')} value={price} onChangeText={(v) => setPrice(priceTyping(v))} keyboardType="number-pad" />
         {!!err && <Txt v="small" color={colors.danger}>{err}</Txt>}
         <Button label={t('save')} small onPress={addManual} />
       </Card>

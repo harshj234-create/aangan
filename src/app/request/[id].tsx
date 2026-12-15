@@ -1,5 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
+import { AcceptQuoteSheet } from '@/components/AcceptQuote';
 import { RatingLine, ShopBadges } from '@/components/shop';
 import { Avatar, Badge, Button, Card, NotFound, Notice, Row, Screen, SectionTitle, Txt } from '@/components/ui';
 import { foodAskOnly, threadIdFor, useMe, useStore, realId } from '@/data/store';
@@ -16,6 +18,7 @@ export default function RequestDetail() {
   const { t, L, money, dateLabel, ago } = useT();
   const r = state.requests[id];
   const wide = useWide();
+  const [accepting, setAccepting] = useState<string | null>(null);
   if (r && wide) return <WebRequest r={r} />;
   if (!r) return <Screen title={t('myRequests')}><NotFound icon="pen" /></Screen>;
   const quotes = [...r.quotes].sort((a, b) => a.price - b.price);
@@ -68,7 +71,7 @@ export default function RequestDetail() {
             </Row>
             <ShopBadges shop={shop} />
             {!!L(q.note) && <Txt v="body">{L(q.note)}</Txt>}
-            <Txt v="small" color={colors.inkMuted}>{t('readyBy', { date: dateLabel(q.readyBy) })}</Txt>
+            <Txt v="small" color={q.readyBy > r.date ? colors.saffronInk : colors.inkMuted}>{t('readyBy', { date: dateLabel(q.readyBy) })}{q.readyBy > r.date ? ` · ${t('afterYourDate')}` : ''}</Txt>
             <Row gap={10}>
               <Button
                 label={t('askShort')}
@@ -83,10 +86,7 @@ export default function RequestDetail() {
                   label={t('accept')}
                   small
                   icon="check"
-                  onPress={() => {
-                    const oid = actions.acceptQuote(r.id, q.id);
-                    if (oid) router.push(`/order/${oid}`);
-                  }}
+                  onPress={() => setAccepting(q.id)}
                   style={{ flex: 1 }}
                 />
               )}
@@ -97,6 +97,7 @@ export default function RequestDetail() {
       })}
       {r.status === 'open' && <Button label={t('closeRequest')} kind="ghost" small onPress={() => actions.closeRequest(r.id)} />}
       <Notice text={t('payDirect')} />
+      {accepting && <AcceptQuoteSheet r={r} q={r.quotes.find((x) => x.id === accepting) ?? null} onClose={() => setAccepting(null)} />}
     </Screen>
   );
 }

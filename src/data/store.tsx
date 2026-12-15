@@ -1128,7 +1128,7 @@ function useStoreValue() {
           });
         }
       }),
-      acceptQuote: (requestId: string, quoteId: string) => {
+      acceptQuote: (requestId: string, quoteId: string, how?: { slot: Order['slot']; mode: Order['mode']; address?: string }) => {
         const oid = uid('o');
         let created = false;
         mutate((d) => {
@@ -1140,12 +1140,19 @@ function useStoreValue() {
           if (!shop || !takesOrdersHere(shop)) return;
           const when = parseDayKey(q.readyBy);
           if (!when || !openOn(d, shop, when)) return;
+          // The buyer's choice of time and pickup or delivery, within what the shop offers.
+          const slot = how?.slot ?? 'evening';
+          const mode = how?.mode ?? (shop.pickup === false ? 'delivery' : 'pickup');
+          if (how && slotPassed(q.readyBy, slot)) return;
+          if (mode === 'delivery' && (!shop.deliver || !how?.address?.trim())) return;
+          if (mode === 'pickup' && shop.pickup === false) return;
+          const fee = mode === 'delivery' ? shop.deliveryCharge : 0;
           d.counter++;
           d.orders[oid] = {
             id: oid, no: 'AG-' + (d.counter + 1000), buyerId: r.buyerId, shopId: q.shopId, items: [{ name: withQty(r.text, r.qty), price: q.price, qty: 1 }],
-            date: q.readyBy, slot: 'evening', mode: 'pickup', deliveryCharge: 0, total: q.price, status: 'accepted',
+            date: q.readyBy, slot, mode, address: mode === 'delivery' ? clean(how?.address, 300) : undefined, deliveryCharge: fee, total: q.price + fee, status: 'accepted',
             history: [{ status: 'placed', at: Date.now() }, { status: 'accepted', at: Date.now() }], createdAt: Date.now(), requestId,
-            payOnHandover: payOnHandoverFor(d, shop, q.price),
+            payOnHandover: payOnHandoverFor(d, shop, q.price + fee),
           };
           r.status = 'accepted';
           r.acceptedQuoteId = quoteId;

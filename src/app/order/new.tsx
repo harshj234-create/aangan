@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { QtyControl } from '@/components/shop';
 import { CAT_LOOK } from '@/data/cats';
 import { Button, Card, Chip, ChipRow, Divider, NotFound, Field, Notice, Row, Screen, SidePanel, Thumb, Txt } from '@/components/ui';
-import { addDays, dayKey, foodAskOnly, openOn, slotPassed, useMe, useStore } from '@/data/store';
+import { addDays, dayKey, foodAskOnly, openOn, slotPassed, takesOrdersHere, useMe, useStore } from '@/data/store';
 import type { Order } from '@/data/types';
 import { useT } from '@/i18n';
 import { buzz } from '@/lib/haptics';
@@ -19,7 +19,11 @@ export default function NewOrder() {
   const shop = state.shops[params.shopId];
   const slip = params.fromSlip ? state.messages.find((m) => m.id === params.fromSlip)?.slip : undefined;
   const [cart, setCart] = useState<Record<string, number>>(() => {
-    try { return JSON.parse(params.cart || '{}'); } catch { return {}; }
+    // A shop link can carry any numbers: keep whole quantities from 1 to 99 only.
+    try {
+      const raw = JSON.parse(params.cart || '{}') as Record<string, unknown>;
+      return Object.fromEntries(Object.entries(raw).filter(([, n]) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 99)) as Record<string, number>;
+    } catch { return {}; }
   });
   const [pick, setPick] = useState<string>(slip?.readyBy ?? '');
   const [slot, setSlot] = useState<Order['slot']>('evening');
@@ -64,7 +68,7 @@ export default function NewOrder() {
         shopId: shop.id, date, slot: slotNow, mode, address: mode === 'delivery' ? address.trim() : undefined, note: note.trim() || undefined,
         items: items.map((x) => ({ productId: x.p.id, name: x.p.name, price: x.p.price, qty: x.qty })),
       });
-    if (!id) return setErr(t('notSellingYet'));
+    if (!id) return setErr(t(takesOrdersHere(shop) ? 'orderFailed' : 'notSellingYet'));
     setBusy(true);
     // Show the tick for a beat so people see it went through, then open the order.
     setPlaced(true);

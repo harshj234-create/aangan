@@ -9,6 +9,7 @@ import { useT, type Key } from '@/i18n';
 import { fonts } from '@/theme';
 import { Icon, LogoMark } from '../Icon';
 import { PinSheet } from '../PinSheet';
+import { useNear } from '../shop';
 import { Txt } from '../ui';
 import { Footer } from './Footer';
 import { Btn, Check, Hairline, Label, Note, PAGE, Photo, Pill, Quote, Serif, Tag, W } from './look';
@@ -218,7 +219,7 @@ function Results({ shops, q, cat, setCat, pin, where }: Props) {
     const out = shops.filter((s) => {
       const ps = prods(s);
       const min = startingPrice(state, s.id);
-      if (f.km && s.km > f.km) return false;
+      if (f.km && (!pin || nearRank(pin, s.pincode) > f.km - 1)) return false;
       if (f.deliver && !s.deliver) return false;
       if (f.fssai && !(s.fssai && s.fssaiChecked)) return false;
       if (f.eggless && !ps.some((p) => p.isEggless)) return false;
@@ -238,7 +239,7 @@ function Results({ shops, q, cat, setCat, pin, where }: Props) {
   }, [shops, f, sort, state]);
 
   const title = cat !== 'all' ? t(`cat_${cat}` as Key) : w('resultsFor', { q: term });
-  const within = (km: number) => shops.filter((s) => s.km <= km).length;
+  const within = (n: number) => (pin ? shops.filter((s) => nearRank(pin, s.pincode) <= n - 1).length : 0);
   const askCard = (
     <View style={{ borderRadius: 12, backgroundColor: W.green, padding: 26, gap: 12, flex: 1, minHeight: 300 }}>
       <LogoMark size={34} wall={W.cream} dot={W.saffron} />
@@ -265,7 +266,8 @@ function Results({ shops, q, cat, setCat, pin, where }: Props) {
         <View style={{ flexDirection: 'row', gap: 40, paddingTop: 26, paddingBottom: 60 }}>
           <View style={{ width: 240 }}>
             <FGroup title={w('fDistance')}>
-              {[2, 5, 10].map((km) => <Check key={km} round label={w('withinKm', { km })} on={f.km === km} onPress={() => set({ km: f.km === km ? 0 : km })} count={within(km)} />)}
+              {/* Nearness by PIN code (1 = same PIN, 2 = next-door PINs, 3 = same district); the app has no true km. */}
+              {pin ? ([['nearPinOnly', 1], ['nearNext', 2], ['nearDistrict', 3]] as const).map(([k, n]) => <Check key={n} round label={w(k)} on={f.km === n} onPress={() => set({ km: f.km === n ? 0 : n })} count={within(n)} />) : <Txt v="small" color={W.muted}>{w('setPin')}</Txt>}
             </FGroup>
             <FGroup title={w('fReady')}>
               <Check label={w('sameDay')} on={f.ready === 1} onPress={() => set({ ready: f.ready === 1 ? 0 : 1 })} />
@@ -355,6 +357,7 @@ function EmptyNear({ pin, inline }: { pin?: string; inline?: boolean }) {
 export function MakerCard({ shop }: { shop: Shop }) {
   const { state } = useStore();
   const { t, L, money } = useT();
+  const near = useNear();
   const w = useW();
   const r = shopRating(state, shop.id);
   const done = completedCount(state, shop.id);
@@ -370,7 +373,7 @@ export function MakerCard({ shop }: { shop: Shop }) {
             </View>
           </View>
           <Serif size={19} lines={1} style={{ marginTop: 10, textDecorationLine: hovered ? 'underline' : 'none' }}>{L(shop.name)}</Serif>
-          <Txt v="small" color={W.muted} numberOfLines={1} style={{ fontSize: 13.5 }}>{[L(shop.ownerName), L(shop.area), shop.km ? t('kmShort', { km: shop.km }) : ''].filter(Boolean).join(' · ')}</Txt>
+          <Txt v="small" color={W.muted} numberOfLines={1} style={{ fontSize: 13.5 }}>{[L(shop.ownerName), near(shop)].filter(Boolean).join(' · ')}</Txt>
           <View style={{ marginTop: 6, minHeight: 40 }}><Quote text={L(shop.story)} size={14.5} lines={2} /></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderColor: W.line }}>
             {r.count ? (

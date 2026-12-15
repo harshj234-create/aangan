@@ -9,6 +9,26 @@ import { colors, radius } from '@/theme';
 import { Icon, LogoMark, type IconName } from './Icon';
 import { Avatar, Badge, Card, Row, Stars, Thumb, Txt } from './ui';
 import { CAT_LOOK } from '@/data/cats';
+import { nearRank, placeOf } from '@/lib/pincode';
+
+/**
+ * How near a shop is, from the buyer's PIN code: "Your PIN code" or "In Ghaziabad". Distances in km are
+ * not shown, because the app doesn't know them for the buyer. Falls back to the shop's area.
+ */
+export function useNear() {
+  const { state } = useStore();
+  const { t, L } = useT();
+  const pin = state.session.pincode;
+  return (shop: Shop): string => {
+    if (pin && shop.pincode) {
+      const r = nearRank(pin, shop.pincode);
+      if (r === 0) return t('nearSamePin');
+      const place = placeOf(shop.pincode);
+      if (r <= 2 && place) return t('nearIn', { place });
+    }
+    return L(shop.area);
+  };
+}
 
 const FOOD: Shop['category'][] = ['cakes', 'sweets', 'meals'];
 
@@ -67,6 +87,7 @@ export function MakerFeedCard({ shop }: { shop: Shop }) {
   const r = shopRating(state, shop.id);
   const done = completedCount(state, shop.id);
   const look = CAT_LOOK[shop.category];
+  const near = useNear();
   return (
     <Pressable
       accessibilityRole="button"
@@ -89,7 +110,7 @@ export function MakerFeedCard({ shop }: { shop: Shop }) {
           )}
         </View>
         <Txt v="small" color={colors.inkMuted} numberOfLines={2}>
-          {t(`cat_${shop.category}` as Key)} · {t('kmShort', { km: shop.km })}
+          {t(`cat_${shop.category}` as Key)} · {near(shop)}
           {done > 0 ? ` · ${t(done === 1 ? 'ordersCountOne' : 'ordersCount', { n: done })}` : ''}
         </Txt>
         <Row gap={8}>
@@ -114,7 +135,7 @@ export function ShopRow({ shop }: { shop: Shop }) {
   const { state } = useStore();
   const { t, L } = useT();
   const { min } = priceFrom(state, shop.id);
-  const walk = Math.max(1, Math.round(shop.km * 12));
+  const near = useNear();
   return (
     <Pressable
       accessibilityRole="button"
@@ -137,7 +158,7 @@ export function ShopRow({ shop }: { shop: Shop }) {
         <View style={{ flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 }}>
           <Txt v="h3" numberOfLines={1}>{L(shop.name)}</Txt>
           <Txt v="small" color={colors.inkMuted} numberOfLines={1}>
-            {t(`cat_${shop.category}` as Key)} · {t('minWalk', { n: walk })}
+            {t(`cat_${shop.category}` as Key)} · {near(shop)}
           </Txt>
           {min > 0 && <Txt v="small" color={colors.saffronInk} style={{ marginTop: 4 }}>{t('fromPrice', { n: min.toLocaleString('en-IN') })}</Txt>}
         </View>
@@ -153,6 +174,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
   const { items, min } = priceFrom(state, shop.id);
   const open = canTakeOrders(shop);
   const done = completedCount(state, shop.id);
+  const near = useNear();
   return (
     <Card onPress={() => router.push(`/shop/${shop.id}`)} style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
       <View>
@@ -169,7 +191,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
         <View style={{ gap: 2 }}>
           <Txt v="h3" numberOfLines={1}>{L(shop.name)}</Txt>
           <Txt v="small" color={colors.inkMuted} numberOfLines={1}>
-            {t(`cat_${shop.category}` as Key)}{shop.km ? ' · ' + t('kmAway', { km: shop.km }) : ''}
+            {t(`cat_${shop.category}` as Key)} · {near(shop)}
           </Txt>
         </View>
         <RatingLine shopId={shop.id} />
@@ -190,6 +212,7 @@ export function ShopTile({ shop }: { shop: Shop }) {
   const { t, L } = useT();
   const r = shopRating(state, shop.id);
   const { min } = priceFrom(state, shop.id);
+  const near = useNear();
   return (
     <Card onPress={() => router.push(`/shop/${shop.id}`)} style={{ width: 210, padding: 0, overflow: 'hidden', gap: 0 }}>
       <ShopCover shop={shop} height={128} />
@@ -203,7 +226,7 @@ export function ShopTile({ shop }: { shop: Shop }) {
             </>
           ) : <Txt v="small" color={colors.saffronInk} numberOfLines={1}>{t('newOnAangan')}</Txt>}
         </Row>
-        {!!shop.km && <Txt v="small" color={colors.inkMuted} numberOfLines={1}>{t('kmAway', { km: shop.km })}</Txt>}
+        <Txt v="small" color={colors.inkMuted} numberOfLines={1}>{near(shop)}</Txt>
         {min > 0 && <Txt v="smallBold" color={colors.emerald}>{t('from', { n: min.toLocaleString('en-IN') })}</Txt>}
       </View>
     </Card>

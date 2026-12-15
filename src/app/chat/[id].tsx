@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { rupeesInput } from '@/lib/money';
+import { priceTyping, rupeesInput } from '@/lib/money';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -127,7 +127,7 @@ export default function Chat() {
         {iAmMaker && slipOpen && (
           <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.ivory }}>
             <Field label={t('slipItem')} value={slipItem} onChangeText={setSlipItem} />
-            <Field label={t('slipPrice')} value={slipPrice} onChangeText={setSlipPrice} keyboardType="number-pad" />
+            <Field label={t('slipPrice')} value={slipPrice} onChangeText={(v) => setSlipPrice(priceTyping(v))} keyboardType="number-pad" />
             <Txt v="smallBold" color={colors.inkMuted}>{t('slipReadyBy')}</Txt>
             <ChipRow>
               {Array.from({ length: 10 }, (_, i) => dayKey(addDays(i + 1))).map((k) => <Chip key={k} label={dateLabel(k)} selected={slipReady === k} onPress={() => setSlipReady(k)} />)}

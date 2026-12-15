@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { LogoMark } from '@/components/Icon';
 import { ThanksCard } from '@/components/ThanksCard';
-import { Button, NotFound, Row, Screen, Txt } from '@/components/ui';
+import { Button, NotFound, Notice, Row, Screen, Txt } from '@/components/ui';
 import { canSeeOrder, realId, useMe, useStore } from '@/data/store';
 import { useT } from '@/i18n';
 import { billHtml, rupeesInWords, type BillData } from '@/lib/bill';
@@ -25,6 +25,8 @@ export default function Bill() {
   const o = state.orders[id];
   const shop = o && state.shops[o.shopId];
   if (!o || !shop || !me || !canSeeOrder(state, id, me.id)) return <Screen title={t('billTitle')}><NotFound icon="bag" /></Screen>;
+  // No bill for an order that never went ahead, so it can't be shown as proof of a purchase.
+  if (['declined', 'cancelled', 'expired'].includes(o.status)) return <Screen title={t('billTitle')}><Notice icon="info" text={t('noBillStopped')} /></Screen>;
 
   const buyer = state.users[o.buyerId];
   const isMaker = shop.ownerId === me.id;

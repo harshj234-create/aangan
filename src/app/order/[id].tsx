@@ -145,7 +145,7 @@ export default function OrderDetail() {
         ) : isMaker ? <Txt v="body" color={colors.inkMuted}>{t('buyerPicksUp')}</Txt> : (
           <View style={{ gap: 2 }}>
             <Txt v="smallBold" color={colors.inkMuted}>{t('pickupFrom')}</Txt>
-            <Txt v="body">{addressHidden ? t('pickupAfterAccept') : shop.pickupAddress || L(shop.area)}</Txt>
+            <Txt v="body">{addressHidden ? (stopped ? L(shop.area) : t('pickupAfterAccept')) : shop.pickupAddress || t('pickupInChat', { area: L(shop.area), name: L(shop.ownerName).split(' ')[0] })}</Txt>
           </View>
         )}
         {!!o.note && (
@@ -173,6 +173,13 @@ export default function OrderDetail() {
               </Row>
             </>
           )}
+          {o.mode === 'pickup' && !shop.pickupAddress && !stopped && o.status !== 'placed' && o.status !== 'completed' && (
+            <>
+              <Notice tone="amber" icon="store" text={t('addPickupAddress')} />
+              <Button label={t('addPickupBtn')} kind="secondary" small onPress={() => router.push('/maker/settings')} style={{ alignSelf: 'flex-start' }} />
+            </>
+          )}
+          {act?.next === 'delivered' && o.date > dayKey(new Date()) && <Notice tone="amber" icon="clock" text={t('earlyDeliver', { date: dateLabel(o.date) })} />}
           {act && <Button label={t(act.label)} onPress={() => actions.setOrderStatus(o.id, act.next)} />}
           {payable && (
             <>
@@ -217,7 +224,7 @@ export default function OrderDetail() {
           {payable && (paidLine || (!payNowOk ? <Notice tone="amber" text={t('payAtHandover', { name: first })} /> : (
             <>
               <Notice text={t('payDirect')} />
-              {!upiReady(shop) ? <Notice tone="amber" text={t('upiBeingChecked', { name: first })} /> : Platform.OS === 'web' && !isPhoneBrowser() ? (
+              {!upiReady(shop) ? <Notice tone="amber" text={t(shop.upiVpa ? 'upiBeingChecked' : 'upiNotAdded', { name: first })} /> : Platform.OS === 'web' && !isPhoneBrowser() ? (
                 // Computers can't open UPI apps: show the ID to pay from a phone.
                 <View style={{ gap: 8, padding: 14, borderRadius: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line }}>
                   <Txt v="body">{t('upiOnComputer', { amt: o.total })}</Txt>

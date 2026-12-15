@@ -64,7 +64,7 @@ export default function ShopPage() {
       <View style={{ gap: 10 }}>
         <View style={{ gap: 4 }}>
           <Txt v="h1">{L(shop.name)}</Txt>
-          <Txt v="small" color={colors.inkMuted}>{L(shop.ownerName)} · {L(shop.area)}{shop.km ? ' · ' + t('kmAway', { km: shop.km }) : ''}</Txt>
+          <Txt v="small" color={colors.inkMuted}>{L(shop.ownerName)} · {L(shop.area)}{state.session.pincode && shop.pincode === state.session.pincode ? ' · ' + t('nearSamePin') : ''}</Txt>
         </View>
         <Row gap={10} wrap>
           <RatingLine shopId={shop.id} />

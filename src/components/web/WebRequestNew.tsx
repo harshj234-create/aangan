@@ -12,6 +12,7 @@ import { areaName } from '../PinSheet';
 import { Avatar, Txt } from '../ui';
 import { Btn, FieldLabel, Label, Note, PAGE, Pill, Serif, Tag, W, inputStyle } from './look';
 import { useW } from './words';
+import { priceTyping } from '@/lib/money';
 import { planLapsed } from '@/lib/plan';
 
 /** Laptop "post a request": the form on the left, what makers will see on the right. No address, no payment. */
@@ -82,7 +83,7 @@ export function WebRequestNew() {
               </View>
               <View style={{ flex: 1 }}>
                 <FieldLabel>{`${t('reqBudget')} (${t('optional')})`}</FieldLabel>
-                <TextInput accessibilityLabel={t('reqBudget')} value={budget} onChangeText={(v) => setBudget(v.replace(/\D/g, ''))} keyboardType="number-pad" placeholder="₹" placeholderTextColor="#8A938D" style={inputStyle as never} />
+                <TextInput accessibilityLabel={t('reqBudget')} value={budget} onChangeText={(v) => setBudget(priceTyping(v))} keyboardType="number-pad" placeholder="₹" placeholderTextColor="#8A938D" style={inputStyle as never} />
               </View>
             </View>
           </Block>

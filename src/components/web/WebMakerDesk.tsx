@@ -135,6 +135,7 @@ function QuoteBox({ requestId, canQuote }: { requestId: string; canQuote: boolea
           <View>
             <FieldLabel>{t('readyByLabel')}</FieldLabel>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{dayList.slice(0, 6).map((d) => <Pill key={d} label={dateLabel(d)} on={ready === d} onPress={() => setReady(d)} />)}</View>
+            {ready > r.date && <Txt v="small" color={W.gold} style={{ marginTop: 6 }}>{t('quoteAfterNeed', { date: dateLabel(r.date) })}</Txt>}
           </View>
           <View>
             <FieldLabel>{t('quoteNote')}</FieldLabel>

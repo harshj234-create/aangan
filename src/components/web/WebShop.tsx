@@ -87,7 +87,7 @@ export function WebShop({ shop }: { shop: Shop }) {
               <Avatar name={L(shop.name)} photo={shop.selfie || shop.photo} tint={shop.tint} size={80} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Serif size={36}>{L(shop.name)}</Serif>
-                <Txt v="small" color={W.muted}>{[L(shop.ownerName), L(shop.area), shop.km ? t('kmAway', { km: shop.km }) : ''].filter(Boolean).join(' · ')}</Txt>
+                <Txt v="small" color={W.muted}>{[L(shop.ownerName), L(shop.area), state.session.pincode && shop.pincode === state.session.pincode ? t('nearSamePin') : ''].filter(Boolean).join(' · ')}</Txt>
               </View>
               {!mine && <FollowBtn shop={shop} />}
             </View>

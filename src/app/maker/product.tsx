@@ -1,5 +1,5 @@
 import { goBack } from '@/lib/nav';
-import { rupeesInput } from '@/lib/money';
+import { priceTyping, rupeesInput } from '@/lib/money';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -69,7 +69,7 @@ export default function ProductForm() {
         <Field label={`${t('titleHi')} (${t('optional')})`} value={titleHi} onChangeText={setTitleHi} />
       </FieldRow>
       <FieldRow>
-        <Field label={t('price')} value={price} onChangeText={(v) => { setPrice(v); setErr(''); }} keyboardType="number-pad" placeholder="650" />
+        <Field label={t('price')} value={price} onChangeText={(v) => { setPrice(priceTyping(v)); setErr(''); }} keyboardType="number-pad" placeholder="650" />
         <Field label={`${t('unit')} (${t('optional')})`} value={unit} onChangeText={setUnit} placeholder={t('unitPh')} />
       </FieldRow>
       <FieldRow>

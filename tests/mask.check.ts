@@ -13,7 +13,15 @@ const cases: [string, boolean][] = [
   ['one cake for two people, ready at nine', false], ['do din mein ready, ek kilo', false], ['dropping it at the gate', false],
   ['Shop 4, Gaur City, 2nd avenue', false], ['I will be home at 7, call when here', false],
 ];
+// What the other person sees: only the number is hidden, the rest stays exactly as typed.
+const shown: [string, string][] = [
+  ['Can you do ₹1,200 for 12? Call me on 98111 00001', 'Can you do ₹1,200 for 12? Call me on ••••••'],
+  ['one cake please, my number is nine eight seven six five four three two one zero', 'one cake please, my number is ••••••'],
+  ['do din mein ready. UPI riya@okaxis', 'do din mein ready. UPI ••••••'],
+  ['ring me 98111 00001', 'ring me ••••••'],
+];
 let bad = 0;
 for (const [t, want] of cases) { const r = maskContact(t); if (r.hidden !== want) { bad++; console.log('FAIL', JSON.stringify(t), '->', r.text); } }
-console.log(bad ? `${bad} failed` : `all ${cases.length} passed`);
+for (const [t, want] of shown) { const r = maskContact(t).text; if (r !== want) { bad++; console.log('FAIL shown', JSON.stringify(t), '->', JSON.stringify(r)); } }
+console.log(bad ? `${bad} failed` : `all ${cases.length + shown.length} passed`);
 process.exitCode = bad ? 1 : 0;

@@ -35,7 +35,12 @@ export default function MakerRequests() {
             <Txt v="small" color={colors.inkMuted}>
               {[L(r.area), `${t('reqBy')}: ${dateLabel(r.date)}`, r.budget ? `${t('budgetLabel')} ${money(r.budget)}` : ''].filter(Boolean).join(' · ')}
             </Txt>
-            {!ready ? null : mine ? <Badge label={t('priceSent', { n: mine.price.toLocaleString('en-IN') })} tone="green" icon="check" /> : (
+            {!ready ? null : mine ? (
+              <Row gap={8} style={{ alignItems: 'center' }}>
+                <Badge label={t('priceSent', { n: mine.price.toLocaleString('en-IN') })} tone="green" icon="check" />
+                {r.status === 'open' && <Button label={t('updatePrice')} small kind="secondary" onPress={() => router.push(`/quote/${r.id}`)} />}
+              </Row>
+            ) : (
               <Button label={t('sendPrice')} small icon="send" onPress={() => router.push(`/quote/${r.id}`)} style={{ alignSelf: 'flex-start' }} />
             )}
           </Card>

@@ -85,6 +85,9 @@ const en = {
   askAllSub: 'Post one request and the {n} makers here can see it. The ones who can make it send you a price.',
   fDistance: 'Distance',
   withinKm: 'Within {km} km',
+  nearPinOnly: 'Your PIN code',
+  nearNext: 'Nearby PIN codes',
+  nearDistrict: 'Your district',
   fReady: 'Ready in',
   sameDay: 'Same day',
   oneDay: 'By tomorrow',
@@ -246,6 +249,10 @@ type Words = typeof en;
 export type WordKey = keyof Words;
 
 const hi: Partial<Words> = {
+  fDistance: 'दूरी',
+  nearPinOnly: 'आपका पिन कोड',
+  nearNext: 'पास के पिन कोड',
+  nearDistrict: 'आपका ज़िला',
   noneYetAsk: 'अभी कोई नहीं · फिर भी पूछें',
   postCatRequest: 'रिक्वेस्ट डालें',
   askAllSubZero: 'यहाँ अभी कोई मेकर नहीं। रिक्वेस्ट डालें, आपके पास जुड़ने वाले मेकर उसे देखकर दाम भेजेंगे।',

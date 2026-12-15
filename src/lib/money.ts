@@ -3,10 +3,12 @@
  * would glue the paise on). Commas like "1,080" are fine.
  */
 
-/** While typing: digits and one decimal point, so what's on screen is what was typed. */
+/**
+ * While typing: whole rupees only. Typing stops at the decimal point, so what's on screen is exactly what
+ * is saved ("349.99" shows and saves as 349, never a silent change after Save).
+ */
 export function priceTyping(v: string): string {
-  const [whole, ...rest] = v.replace(/[^\d.]/g, '').split('.');
-  return rest.length ? `${whole.slice(0, 7)}.${rest.join('').slice(0, 2)}` : whole.slice(0, 7);
+  return v.split('.')[0].replace(/\D/g, '').slice(0, 7);
 }
 
 /** The whole rupees in what was typed; paise are dropped. */

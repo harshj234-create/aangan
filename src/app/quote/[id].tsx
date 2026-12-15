@@ -1,5 +1,5 @@
 import { goBack } from '@/lib/nav';
-import { rupeesInput } from '@/lib/money';
+import { priceTyping, rupeesInput } from '@/lib/money';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -50,12 +50,13 @@ export default function SendQuote() {
       {!wide && request}
       {r.status !== 'open' ? <Notice tone="amber" text={t(`reqStatus_${r.status}` as Key)} /> : (
         <>
-          <Field label={t('yourPrice')} value={price} onChangeText={(v) => { setPrice(v); setErr(''); }} keyboardType="number-pad" error={err} />
+          <Field label={t('yourPrice')} value={price} onChangeText={(v) => { setPrice(priceTyping(v)); setErr(''); }} keyboardType="number-pad" error={err} />
           <View style={{ gap: 10 }}>
             <Txt v="smallBold">{t('readyByLabel')}</Txt>
             <ChipRow>
               {days.map((d) => <Chip key={d} label={dateLabel(d)} selected={ready === d} onPress={() => setReady(d)} />)}
             </ChipRow>
+            {ready > r.date && <Notice tone="amber" icon="clock" text={t('quoteAfterNeed', { date: dateLabel(r.date) })} />}
           </View>
           <Field label={t('quoteNote')} value={note} onChangeText={setNote} placeholder={t('quoteNotePh')} multiline />
           {!wide && <Notice text={t('chatHidden')} icon="shield" />}

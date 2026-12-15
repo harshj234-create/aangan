@@ -56,7 +56,7 @@ export default function BuyerHome() {
       .map((s) => {
         const r = shopRating(state, s.id);
         // Nearest first (same PIN, then sorting area, district, state); within that, open and well rated.
-        const score = (pin ? (3 - nearRank(pin, s.pincode)) * 100 : 0) + (canTakeOrders(s) ? 10 : 0) + (r.count >= 5 ? r.avg : 4) - s.km * 0.3;
+        const score = (pin ? (3 - nearRank(pin, s.pincode)) * 100 : 0) + (canTakeOrders(s) ? 10 : 0) + (r.count >= 5 ? r.avg : 4);
         return { s, score };
       })
       .sort((a, b) => b.score - a.score)
