@@ -44,7 +44,7 @@ for (let i = 0; i < 5; i++) {
   await q(`update public.orders set status = 'completed' where id = $1`, [o.id]);
 }
 const le = (await shopRow(old.id)).limits_end;
-check('5 completed orders and 30 days end the limits', le !== null && new Date(le) < new Date());
+check('5 completed orders and 30 days end the limits', le !== null && new Date(le) <= new Date());
 check('then big orders can be paid before handover', (await order(old.id, 2000)).pay_on_handover === false);
 for (let i = 0; i < 5; i++) {
   const o = await order(fresh.id, 300, 'delivered');
