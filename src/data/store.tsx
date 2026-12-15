@@ -1121,14 +1121,13 @@ function useStoreValue() {
         const local = { id: id(d, 'q'), shopId: shop.id, price: q.price, note: q.note, readyBy: q.readyBy, createdAt: Date.now(), prevPrice };
         r.quotes.push(local);
         if (d.online) {
-          // TODO: the server quotes table has no prev_price column yet, so online only this device
-          // keeps the old price; the buyer's phone won't see "Price changed" until it does.
+          // The server keeps prev_price itself (migration 024); the row it returns carries it.
           void sendQuoteOnline(requestId, shop.id, q).then((remote) => {
             mutate((x) => {
               const rr = x.requests[requestId];
               if (!rr) return;
               rr.quotes = rr.quotes.filter((qq) => qq.shopId !== shop.id);
-              if (remote) rr.quotes.push({ ...remote, prevPrice });
+              if (remote) rr.quotes.push(remote);
             });
           });
         }

@@ -164,6 +164,8 @@ export type QuoteRow = {
   note: string;
   ready_by: string;
   created_at: string;
+  /** The price before the maker's last change (migration 024); null if never changed. */
+  prev_price?: number | null;
 };
 
 export type ReviewRow = {
@@ -347,6 +349,7 @@ export function mapQuote(r: QuoteRow): Quote {
     note: r.note || '',
     readyBy: r.ready_by,
     createdAt: ts(r.created_at),
+    prevPrice: r.prev_price ?? undefined,
   };
 }
 
