@@ -90,7 +90,7 @@ export default function ShopPage() {
       </Card>
 
       {askOnly && <Notice icon="info" text={t('foodAskOnly')} />}
-      {!mine && !open && !askOnly && <Notice tone="amber" text={shop.holiday ? t('onHoliday') : sellsFood(shop) && !shop.fssai && shop.level === 'verified' ? t('foodNeedsFssai') : planLapsed(shop) ? t('closedNow') : t('notSellingYet')} />}
+      {!mine && !open && !askOnly && <Notice tone="amber" text={shop.holiday ? t('onHoliday') : sellsFood(shop) && !shop.fssai && shop.level === 'verified' ? t('foodNeedsFssai', { name: L(shop.ownerName).split(' ')[0] }) : planLapsed(shop) ? t('closedNow') : t('notSellingYet')} />}
 
       <SectionTitle title={t('whatSheMakes')} />
       <Card style={{ gap: 0, paddingVertical: 4 }}>

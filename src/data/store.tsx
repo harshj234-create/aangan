@@ -1114,16 +1114,21 @@ function useStoreValue() {
         const r = d.requests[requestId];
         const shop = myShopOf(d);
         if (!r || !shop || !canTakeOrders(shop) || r.status !== 'open' || r.buyerId === shop.ownerId || !okPrice(q.price) || !notPast(q.readyBy)) return;
+        // Keep the old price when it changes, so the buyer is told it moved.
+        const before = r.quotes.find((x) => x.shopId === shop.id);
+        const prevPrice = before && before.price !== q.price ? before.price : before?.prevPrice;
         r.quotes = r.quotes.filter((x) => x.shopId !== shop.id);
-        const local = { id: id(d, 'q'), shopId: shop.id, price: q.price, note: q.note, readyBy: q.readyBy, createdAt: Date.now() };
+        const local = { id: id(d, 'q'), shopId: shop.id, price: q.price, note: q.note, readyBy: q.readyBy, createdAt: Date.now(), prevPrice };
         r.quotes.push(local);
         if (d.online) {
+          // TODO: the server quotes table has no prev_price column yet, so online only this device
+          // keeps the old price; the buyer's phone won't see "Price changed" until it does.
           void sendQuoteOnline(requestId, shop.id, q).then((remote) => {
             mutate((x) => {
               const rr = x.requests[requestId];
               if (!rr) return;
               rr.quotes = rr.quotes.filter((qq) => qq.shopId !== shop.id);
-              if (remote) rr.quotes.push(remote);
+              if (remote) rr.quotes.push({ ...remote, prevPrice });
             });
           });
         }

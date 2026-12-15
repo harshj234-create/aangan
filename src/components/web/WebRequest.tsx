@@ -98,7 +98,11 @@ export function WebRequest({ r }: { r: BuyerRequest }) {
                       </View>
                     </View>
                   </Pressable>
-                  <View style={COLS[1]}><Serif size={24}>{money(q.price)}</Serif></View>
+                  <View style={[COLS[1], { gap: 2 }]}>
+                    <Serif size={24}>{money(q.price)}</Serif>
+                    {!!r.qty && <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>{t('priceForAll', { n: r.qty })}</Txt>}
+                    {q.prevPrice != null && q.prevPrice !== q.price && <Txt v="small" color={W.muted} style={{ fontSize: 12.5 }}>{t('priceChangedFrom', { p: money(q.prevPrice) })}</Txt>}
+                  </View>
                   <Txt v="small" color={q.readyBy > r.date ? W.gold : undefined} style={COLS[2]}>{dateLabel(q.readyBy)}{q.readyBy > r.date ? `\n${t('afterYourDate')}` : ''}</Txt>
                   <View style={COLS[3]}>{L(q.note) ? <Quote text={L(q.note)} size={15} /> : <Txt v="small" color={W.muted}>—</Txt>}</View>
                   <View style={[COLS[4], { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }]}>
@@ -119,14 +123,15 @@ export function WebRequest({ r }: { r: BuyerRequest }) {
           <Txt v="body" color={W.muted} style={{ marginTop: 10 }}>{t('quotesWaiting')}</Txt>
         )}
 
-        <View style={{ flexDirection: 'row', gap: 20, marginTop: 30 }}>
+        {/* How choosing works: only while prices are still coming in. */}
+        {r.status === 'open' && <View style={{ flexDirection: 'row', gap: 20, marginTop: 30 }}>
           {[['waitTitle', 'waitSub'], ['chooseTitle', 'chooseSub'], ['payTitle', 'paySub']].map(([a, b]) => (
             <View key={a} style={{ flex: 1, padding: 18, borderRadius: 10, backgroundColor: W.tint, gap: 6 }}>
               <Serif size={17}>{w(a as never)}</Serif>
               <Txt v="small" style={{ fontSize: 14, lineHeight: 21 }}>{w(b as never)}</Txt>
             </View>
           ))}
-        </View>
+        </View>}
       </View>
       {accepting && <AcceptQuoteSheet r={r} q={r.quotes.find((x) => x.id === accepting) ?? null} onClose={() => setAccepting(null)} />}
     </ScrollView>

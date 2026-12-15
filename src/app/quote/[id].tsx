@@ -44,13 +44,13 @@ export default function SendQuote() {
   );
 
   return (
-    <Screen title={t('sendPrice')} footer={r.status === 'open' ? <Button label={mine ? t('updatePrice') : t('sendPrice')} icon="send" onPress={send} /> : undefined}
+    <Screen title={mine ? t('updateYourPrice') : t('sendPrice')} footer={r.status === 'open' ? <Button label={mine ? t('updatePrice') : t('sendPrice')} icon="send" onPress={send} /> : undefined}
       // Laptops: the buyer's request sits on the right with the Send button; the price form is on the left.
       aside={wide ? <>{request}{r.status === 'open' && <Notice text={t('chatHidden')} icon="shield" />}</> : undefined}>
       {!wide && request}
       {r.status !== 'open' ? <Notice tone="amber" text={t(`reqStatus_${r.status}` as Key)} /> : (
         <>
-          <Field label={t('yourPrice')} value={price} onChangeText={(v) => { setPrice(priceTyping(v)); setErr(''); }} keyboardType="number-pad" error={err} />
+          <Field label={r.qty ? t('yourPriceAll', { n: r.qty }) : t('yourPrice')} value={price} onChangeText={(v) => { setPrice(priceTyping(v)); setErr(''); }} keyboardType="number-pad" error={err} />
           <View style={{ gap: 10 }}>
             <Txt v="smallBold">{t('readyByLabel')}</Txt>
             <ChipRow>

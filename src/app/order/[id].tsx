@@ -65,6 +65,8 @@ export default function OrderDetail() {
   const payNowOk = canPayNow(o);
   const amt = o.total.toLocaleString('en-IN');
   const first = L(shop.ownerName).split(' ')[0];
+  // Who the other side is, by first name: the maker for a buyer, the buyer for a maker.
+  const otherFirst = isMaker ? (buyer?.name || '').split(' ')[0] : first;
   const paidLine = o.paidAt ? <Notice tone="green" icon="check" text={t('paidConfirmed', { date: dateLabel(dayKey(new Date(o.paidAt))) })} /> : null;
   const sendUtr = async () => {
     if (!isUtr(utr)) { setUtrErr(t('utrBad')); return; }
@@ -137,7 +139,8 @@ export default function OrderDetail() {
         {o.deliveryCharge > 0 && <Row style={{ justifyContent: 'space-between' }}><Txt v="body">{t('deliveryFee')}</Txt><Txt v="body">{money(o.deliveryCharge)}</Txt></Row>}
         <Divider />
         <Row style={{ justifyContent: 'space-between' }}><Txt v="h3">{t('total')}</Txt><Txt v="h3">{money(o.total)}</Txt></Row>
-        {o.mode === 'delivery' ? (
+        {/* Declined, cancelled or expired: no pickup or delivery is happening, so no address. */}
+        {stopped ? null : o.mode === 'delivery' ? (
           <View style={{ gap: 2 }}>
             <Txt v="smallBold" color={colors.inkMuted}>{t('buyerAddress')}</Txt>
             <Txt v="body">{addressHidden && isMaker ? t('addressAfterAccept') : o.address}</Txt>
@@ -145,7 +148,7 @@ export default function OrderDetail() {
         ) : isMaker ? <Txt v="body" color={colors.inkMuted}>{t('buyerPicksUp')}</Txt> : (
           <View style={{ gap: 2 }}>
             <Txt v="smallBold" color={colors.inkMuted}>{t('pickupFrom')}</Txt>
-            <Txt v="body">{addressHidden ? (stopped ? L(shop.area) : t('pickupAfterAccept')) : shop.pickupAddress || t('pickupInChat', { area: L(shop.area), name: L(shop.ownerName).split(' ')[0] })}</Txt>
+            <Txt v="body">{addressHidden ? t('pickupAfterAccept', { name: first }) : shop.pickupAddress || t('pickupInChat', { area: L(shop.area), name: L(shop.ownerName).split(' ')[0] })}</Txt>
           </View>
         )}
         {!!o.note && (
@@ -176,7 +179,7 @@ export default function OrderDetail() {
           {o.mode === 'pickup' && !shop.pickupAddress && !stopped && o.status !== 'placed' && o.status !== 'completed' && (
             <>
               <Notice tone="amber" icon="store" text={t('addPickupAddress')} />
-              <Button label={t('addPickupBtn')} kind="secondary" small onPress={() => router.push('/maker/settings')} style={{ alignSelf: 'flex-start' }} />
+              <Button label={t('addPickupBtn')} kind="secondary" small onPress={() => router.push({ pathname: '/maker/settings', params: { focus: 'pickup' } })} style={{ alignSelf: 'flex-start' }} />
             </>
           )}
           {act?.next === 'delivered' && o.date > dayKey(new Date()) && <Notice tone="amber" icon="clock" text={t('earlyDeliver', { date: dateLabel(o.date) })} />}
@@ -209,15 +212,15 @@ export default function OrderDetail() {
             </>
           )}
           {canRate(o) && !myReview && <Button label={t('rateBuyer')} kind="coral" icon="star" onPress={() => router.push(`/rate/${o.id}`)} />}
-          {myReview && <Notice tone="green" icon="check" text={t('rated')} />}
+          {myReview && <Notice tone="green" icon="check" text={t('rated', { name: otherFirst })} />}
         </View>
       ) : (
         <View style={{ gap: 10 }}>
-          {o.status === 'placed' && <Notice tone="amber" text={t('waitingNote', { h: AUTO_DECLINE_HOURS })} />}
+          {o.status === 'placed' && <Notice tone="amber" text={t('waitingNote', { h: AUTO_DECLINE_HOURS, name: first })} />}
           {o.status === 'placed' && <Notice text={t('payAfterAccept', { name: L(shop.ownerName).split(' ')[0] })} />}
           {o.status === 'delivered' && <Button label={t('confirmArrived')} icon="check" onPress={() => actions.setOrderStatus(o.id, 'completed')} />}
           {canRate(o) && !myReview && <Button label={t('rateOrder')} kind="coral" icon="star" onPress={() => router.push(`/rate/${o.id}`)} />}
-          {myReview && <Notice tone="green" icon="check" text={t('rated')} />}
+          {myReview && <Notice tone="green" icon="check" text={t('rated', { name: otherFirst })} />}
           {['completed', 'declined', 'expired', 'cancelled'].includes(o.status) && !o.requestId && <Button label={t('reorder')} kind="secondary" icon="refresh" onPress={reorder} />}
 
           {shop.demo && ['placed', 'accepted', 'making', 'ready'].includes(o.status) && <Button label={t('demoNext')} kind="ghost" small onPress={() => actions.demoNext(o.id)} />}
@@ -278,8 +281,8 @@ export default function OrderDetail() {
   );
   const thanksBlock = (
     <>
-      {/* Every checkout ends with a thank-you and a nudge to tell friends. */}
-      {!isMaker && !stopped && <ThanksCard order={o} shop={shop} title={t('checkoutThanks')} body={t('checkoutThanksSub', { name: L(shop.ownerName).split(' ')[0] })} />}
+      {/* A thank-you and a nudge to tell friends, once the order has arrived. */}
+      {!isMaker && (o.status === 'delivered' || o.status === 'completed') && <ThanksCard order={o} shop={shop} title={t('checkoutThanks')} body={t('checkoutThanksSub', { name: L(shop.ownerName).split(' ')[0] })} />}
 
     </>
   );

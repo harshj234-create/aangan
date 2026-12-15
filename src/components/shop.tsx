@@ -272,7 +272,7 @@ export function OrderCard({ order, as }: { order: Order; as: 'buyer' | 'maker' }
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={6}>
           <Icon name="clock" size={16} color={colors.inkMuted} />
-          <Txt v="small" color={colors.inkMuted}>{dateLabel(order.date)} · {t(order.mode === 'pickup' ? (as === 'maker' ? 'modePickup' : 'pickup') : (as === 'maker' ? 'modeDelivery' : 'delivery'))}</Txt>
+          <Txt v="small" color={colors.inkMuted}>{dateLabel(order.date)} · {t(`slotShort_${order.slot}` as Key)} · {t(order.mode === 'pickup' ? (as === 'maker' ? 'modePickup' : 'pickup') : (as === 'maker' ? 'modeDelivery' : 'delivery'))}</Txt>
         </Row>
         <Txt v="bodyBold">{money(order.total)}</Txt>
       </Row>

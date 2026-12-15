@@ -5,8 +5,8 @@ import { QtyControl } from '@/components/shop';
 import { CAT_LOOK } from '@/data/cats';
 import { Button, Card, Chip, ChipRow, Divider, NotFound, Field, Notice, Row, Screen, SidePanel, Thumb, Txt } from '@/components/ui';
 import { addDays, dayKey, foodAskOnly, openOn, slotPassed, takesOrdersHere, useMe, useStore } from '@/data/store';
-import type { Order } from '@/data/types';
-import { useT } from '@/i18n';
+import type { CategoryId, Order } from '@/data/types';
+import { useT, type Key } from '@/i18n';
 import { buzz } from '@/lib/haptics';
 import { useWide } from '@/lib/wide';
 import { colors } from '@/theme';
@@ -162,10 +162,16 @@ export default function NewOrder() {
         {mode === 'delivery' && <Field label={t('address')} value={address} onChangeText={(v) => { setAddress(v); setErr(''); }} placeholder={t('addressPh')} multiline />}
       </View>
 
-      <Field label={`${t('noteForMaker')} (${t('optional')})`} value={note} onChangeText={setNote} placeholder={t('notePh')} multiline />
+      <Field label={`${t('noteForMaker')} (${t('optional')})`} value={note} onChangeText={setNote} placeholder={t(NOTE_PH[shop.category] ?? 'notePh')} multiline />
 
       {!wide && <Card>{totals}</Card>}
       {!wide && <Notice text={t('payDirect')} />}
     </Screen>
   );
 }
+
+/** Note box example that fits what the shop makes; a plain one for anything else. */
+const NOTE_PH: Partial<Record<CategoryId, Key>> = {
+  cakes: 'notePh_cakes', sweets: 'notePh_sweets', meals: 'notePh_meals', stitching: 'notePh_stitching',
+  mehndi: 'notePh_mehndi', gifts: 'notePh_gifts', art: 'notePh_art',
+};

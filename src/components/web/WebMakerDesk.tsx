@@ -119,17 +119,18 @@ function QuoteBox({ requestId, canQuote }: { requestId: string; canQuote: boolea
     actions.sendQuote(r.id, { price: p, note: note.trim(), readyBy: ready });
     setSent(true);
   };
+  const priceLabel = r.qty ? t('yourPriceAll', { n: r.qty }) : t('yourPrice');
   const dayList = days.includes(r.date) ? days : [r.date, ...days];
   return (
     <View style={{ borderWidth: 1, borderColor: W.line, borderRadius: 12, padding: 22, gap: 14 }}>
-      <Label>{mine ? t('updatePrice') : t('sendPrice')}</Label>
+      <Label>{mine ? t('updateYourPrice') : t('sendPrice')}</Label>
       <Serif size={20}>{L(r.text)}</Serif>
-      <Txt v="small" color={W.muted} style={{ fontSize: 13, marginTop: -6 }}>{[L(r.area), `${t('reqBy')}: ${dateLabel(r.date)}`, r.budget ? `${t('budgetLabel')} ${money(r.budget)}` : ''].filter(Boolean).join(' · ')}</Txt>
+      <Txt v="small" color={W.muted} style={{ fontSize: 13, marginTop: -6 }}>{[L(r.area), `${t('reqBy')}: ${dateLabel(r.date)}`, r.qty ? `${t('reqQty')} ${r.qty}` : '', r.budget ? `${t('budgetLabel')} ${money(r.budget)}` : ''].filter(Boolean).join(' · ')}</Txt>
       {!canQuote ? (myShop ? <QuoteBlocked shop={myShop} /> : null) : (
         <>
           <View>
-            <FieldLabel>{t('yourPrice')}</FieldLabel>
-            <TextInput accessibilityLabel={t('yourPrice')} value={price} onChangeText={(v) => { setPrice(priceTyping(v)); setErr(''); setSent(false); }} keyboardType="number-pad" placeholder="₹" placeholderTextColor="#8A938D" style={[inputStyle, { fontWeight: '600' }] as never} />
+            <FieldLabel>{priceLabel}</FieldLabel>
+            <TextInput accessibilityLabel={priceLabel} value={price} onChangeText={(v) => { setPrice(priceTyping(v)); setErr(''); setSent(false); }} keyboardType="number-pad" placeholder="₹" placeholderTextColor="#8A938D" style={[inputStyle, { fontWeight: '600' }] as never} />
             {!!err && <Txt v="small" color="#B42318" style={{ marginTop: 4 }}>{err}</Txt>}
           </View>
           <View>

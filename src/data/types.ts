@@ -154,6 +154,8 @@ export interface Quote {
   note: LText;
   readyBy: string; // YYYY-MM-DD
   createdAt: number;
+  /** The price before the maker's last change, so the buyer sees it moved. */
+  prevPrice?: number;
 }
 
 export interface BuyerRequest {

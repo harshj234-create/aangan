@@ -1,7 +1,7 @@
 import { goBack } from '@/lib/nav';
-import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, View } from 'react-native';
 import { pickPhoto } from '@/components/photo';
 import { Avatar, Button, Card, Chip, Divider, Field, Grid, Row, Screen, Stepper, Toggle, Txt } from '@/components/ui';
 import { sellsFood, tx, useMe, useStore } from '@/data/store';
@@ -19,6 +19,15 @@ export default function ShopSettings() {
 function ShopSettingsForm({ shop: s }: { shop: Shop }) {
   const { actions } = useStore();
   const { t, lang } = useT();
+  // "Add pickup address" on an order opens this page with ?focus=pickup: bring that field into view and focus it.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const wantPickup = focus === 'pickup';
+  const pickupRef = useRef<React.ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (!wantPickup || Platform.OS !== 'web') return;
+    const id = setTimeout(() => (pickupRef.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 300);
+    return () => clearTimeout(id);
+  }, [wantPickup]);
   const [name, setName] = useState(tx(s.name, lang));
   const [story, setStory] = useState(tx(s.story, lang));
   const [photo, setPhoto] = useState(s.photo);
@@ -84,7 +93,7 @@ function ShopSettingsForm({ shop: s }: { shop: Shop }) {
 
       <Card>
         <Toggle label={t('offerPickup')} value={pickup} onChange={setPickup} />
-        {pickup && <Field label={t('pickupAddress')} value={pickupAddress} onChangeText={setPickupAddress} hint={t('pickupAddressNote')} multiline />}
+        {pickup && <View ref={pickupRef}><Field label={t('pickupAddress')} value={pickupAddress} onChangeText={setPickupAddress} hint={t('pickupAddressNote')} multiline autoFocus={wantPickup} /></View>}
         <Divider />
         <Toggle label={t('offerDelivery')} value={deliver} onChange={setDeliver} />
         {deliver && (

@@ -67,8 +67,12 @@ export default function RequestDetail() {
                 <Txt v="h3">{L(shop.name)}</Txt>
                 <RatingLine shopId={shop.id} />
               </View>
-              <Txt v="h2" color={colors.saffronInk}>{money(q.price)}</Txt>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Txt v="h2" color={colors.saffronInk}>{money(q.price)}</Txt>
+                {!!r.qty && <Txt v="small" color={colors.inkMuted}>{t('priceForAll', { n: r.qty })}</Txt>}
+              </View>
             </Row>
+            {q.prevPrice != null && q.prevPrice !== q.price && <Txt v="small" color={colors.inkMuted}>{t('priceChangedFrom', { p: money(q.prevPrice) })}</Txt>}
             <ShopBadges shop={shop} />
             {!!L(q.note) && <Txt v="body">{L(q.note)}</Txt>}
             <Txt v="small" color={q.readyBy > r.date ? colors.saffronInk : colors.inkMuted}>{t('readyBy', { date: dateLabel(q.readyBy) })}{q.readyBy > r.date ? ` · ${t('afterYourDate')}` : ''}</Txt>

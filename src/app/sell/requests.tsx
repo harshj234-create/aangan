@@ -33,7 +33,7 @@ export default function MakerRequests() {
             </Row>
             <Txt v="h3">{L(r.text)}</Txt>
             <Txt v="small" color={colors.inkMuted}>
-              {[L(r.area), `${t('reqBy')}: ${dateLabel(r.date)}`, r.budget ? `${t('budgetLabel')} ${money(r.budget)}` : ''].filter(Boolean).join(' · ')}
+              {[L(r.area), `${t('reqBy')}: ${dateLabel(r.date)}`, r.qty ? `${t('reqQty')} ${r.qty}` : '', r.budget ? `${t('budgetLabel')} ${money(r.budget)}` : ''].filter(Boolean).join(' · ')}
             </Txt>
             {!ready ? null : mine ? (
               <Row gap={8} style={{ alignItems: 'center' }}>
