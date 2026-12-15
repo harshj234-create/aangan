@@ -10,7 +10,7 @@ import { Glass } from '@/components/Glass';
 import { Icon, type IconName } from '@/components/Icon';
 import { clockLabel, QtyControl, RatingLine, ShopBadges, ShopCover } from '@/components/shop';
 import { Avatar, Badge, Button, Card, Divider, NotFound, Notice, Row, Screen, SectionTitle, Stars, Thumb, Txt } from '@/components/ui';
-import { canTakeOrders, reviewVisible, sellsFood, threadIdFor, useMe, useStore } from '@/data/store';
+import { canTakeOrders, foodAskOnly, reviewVisible, sellsFood, takesOrdersHere, threadIdFor, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { WebShop } from '@/components/web/WebShop';
 import { useWide } from '@/lib/wide';
@@ -33,7 +33,8 @@ export default function ShopPage() {
   const reviews = state.reviews.filter((r) => r.by === 'buyer' && r.toId === shop.id && reviewVisible(state, r)).sort((a, b) => b.at - a.at);
   const following = !!me && shop.followers.includes(me.id);
   const signIn = () => router.push({ pathname: '/sign-in', params: { next: `/shop/${shop.id}` } });
-  const open = canTakeOrders(shop) && !mine;
+  const open = takesOrdersHere(shop) && !mine;
+  const askOnly = canTakeOrders(shop) && foodAskOnly(shop) && !mine;
   const count = Object.values(cart).reduce((a, n) => a + n, 0);
   const sum = products.reduce((a, p) => a + (cart[p.id] || 0) * p.price, 0);
   const dayNames = t('dayNames').split(',');
@@ -88,7 +89,8 @@ export default function ShopPage() {
         <Row gap={12}><IconLine icon="truck" text={shop.deliver ? t('pickupOrDelivery', { km: shop.radiusKm, fee: shop.deliveryCharge }) : t('pickupOnly')} /></Row>
       </Card>
 
-      {!mine && !open && <Notice tone="amber" text={shop.holiday ? t('onHoliday') : sellsFood(shop) && !shop.fssai && shop.level === 'verified' ? t('foodNeedsFssai') : planLapsed(shop) ? t('closedNow') : t('notSellingYet')} />}
+      {askOnly && <Notice icon="info" text={t('foodAskOnly')} />}
+      {!mine && !open && !askOnly && <Notice tone="amber" text={shop.holiday ? t('onHoliday') : sellsFood(shop) && !shop.fssai && shop.level === 'verified' ? t('foodNeedsFssai') : planLapsed(shop) ? t('closedNow') : t('notSellingYet')} />}
 
       <SectionTitle title={t('whatSheMakes')} />
       <Card style={{ gap: 0, paddingVertical: 4 }}>

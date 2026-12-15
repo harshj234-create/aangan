@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { RatingLine, ShopBadges } from '@/components/shop';
 import { Avatar, Badge, Button, Card, NotFound, Notice, Row, Screen, SectionTitle, Txt } from '@/components/ui';
-import { threadIdFor, useMe, useStore, realId } from '@/data/store';
+import { foodAskOnly, threadIdFor, useMe, useStore, realId } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors } from '@/theme';
 import { WebRequest } from '@/components/web/WebRequest';
@@ -78,7 +78,7 @@ export default function RequestDetail() {
                 onPress={() => me && router.push(`/chat/${encodeURIComponent(threadIdFor(shop.id, me.id))}`)}
                 style={{ flex: 1 }}
               />
-              {r.status === 'open' && (
+              {r.status === 'open' && !foodAskOnly(shop) && (
                 <Button
                   label={t('accept')}
                   small

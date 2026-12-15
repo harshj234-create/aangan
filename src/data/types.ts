@@ -45,6 +45,8 @@ export interface Shop {
   tint: string;
   photo?: string;
   fssai?: string;
+  /** Staff checked the FSSAI number on FoSCoS (migration 020). The app says "FSSAI checked" only then. */
+  fssaiChecked?: boolean;
   level: VerifyLevel;
   trusted: boolean;
   selfie?: string;
@@ -179,6 +181,8 @@ export interface Message {
   hidden: boolean;
   at: number;
   slip?: OrderSlip;
+  /** A buyer chose to share their own number with a food maker (food is ask-only, launch.ts). */
+  sharedNumber?: boolean;
 }
 
 export interface Review {

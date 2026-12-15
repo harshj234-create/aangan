@@ -2,7 +2,7 @@ import { planLapsed } from '@/lib/plan';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
-import { addDays, canTakeOrders, completedCount, dayKey, reviewVisible, sellsFood, shopRating, threadIdFor, useMe, useStore } from '@/data/store';
+import { addDays, canTakeOrders, completedCount, dayKey, foodAskOnly, reviewVisible, sellsFood, shopRating, threadIdFor, useMe, useStore } from '@/data/store';
 import type { Product, Shop } from '@/data/types';
 import { useT, type Key } from '@/i18n';
 import { fonts } from '@/theme';
@@ -93,7 +93,7 @@ export function WebShop({ shop }: { shop: Shop }) {
 
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 18 }}>
               {shop.idChecked && <Tag icon="shield" label={shop.bankChecked ? w('idBankChecked') : w('idChecked')} />}
-              {!!shop.fssai && <Tag label={`FSSAI ${shop.fssai}`} />}
+              {!!shop.fssai && <Tag label={shop.fssaiChecked ? t('fssaiChecked', { n: shop.fssai }) : t('fssaiUnchecked')} />}
               {products.some((p) => p.isEggless) && <Tag tone="line" label={w('egglessOk')} />}
               <Tag tone="line" label={shop.deliver ? w('pickupOrDeliver', { km: shop.radiusKm }) : t('pickupOnly')} />
               {r.count > 0 && <Tag tone="line" icon="star" label={`${r.avg.toFixed(1)} · ${w('nReviews', { n: r.count })} · ${t(done === 1 ? 'ordersCountOne' : 'ordersCount', { n: done })}`} />}
@@ -193,6 +193,7 @@ export function WebShop({ shop }: { shop: Shop }) {
                   <Btn full label={me ? w('sendToName', { name: first }) : w('signInToAsk')} onPress={send} />
                   <Note icon="receipt" text={w('payNameDirect', { name: first })} />
                   <Note icon="shield" text={w('numberHiddenTill')} />
+                  {foodAskOnly(shop) && <Note icon="info" text={t('foodAskOnly')} />}
                 </>
               )}
               <Hairline style={{ marginVertical: 4 }} />

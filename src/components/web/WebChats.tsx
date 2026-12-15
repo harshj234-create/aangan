@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { priceTyping, rupeesInput } from '@/lib/money';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { addDays, canSeeThread, dayKey, useMe, useStore } from '@/data/store';
+import { addDays, canSeeThread, dayKey, foodAskOnly, useMe, useStore } from '@/data/store';
 import type { Message } from '@/data/types';
 import { useT, type Key } from '@/i18n';
 import { fonts } from '@/theme';
@@ -141,14 +141,15 @@ function Conversation({ item, maker }: { item: Item; maker: boolean }) {
                   <Txt v="bodyBold">{m.slip.item}</Txt>
                   <Serif size={26}>{money(m.slip.price)}</Serif>
                   <Txt v="small" color={W.muted} style={{ fontSize: 13 }}>{[`${t('slipReadyBy')} ${dateLabel(m.slip.readyBy)}`, m.slip.eggless ? t('eggless') : ''].filter(Boolean).join(' · ')}</Txt>
-                  {!mine && !maker && <Btn small full label={w('acceptOffer')} onPress={() => router.push({ pathname: '/order/new', params: { shopId: shop.id, fromSlip: m.id, threadId: item.id } })} />}
+                  {!mine && !maker && !foodAskOnly(shop) && <Btn small full label={w('acceptOffer')} onPress={() => router.push({ pathname: '/order/new', params: { shopId: shop.id, fromSlip: m.id, threadId: item.id } })} />}
                   <Txt v="small" color={W.muted} style={{ fontSize: 11, textAlign: 'right' }}>{time}</Txt>
                 </View>
               );
             }
             return (
               <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '64%', backgroundColor: mine ? W.green : W.bg, borderWidth: mine ? 0 : 1, borderColor: W.line, borderRadius: 14, borderBottomRightRadius: mine ? 4 : 14, borderBottomLeftRadius: mine ? 14 : 4, paddingHorizontal: 15, paddingVertical: 10 }}>
-                <Txt v="body" color={mine ? '#FFFFFF' : W.ink} style={{ fontSize: 15, lineHeight: 22 }}>{m.text}</Txt>
+                {m.sharedNumber && <Txt v="smallBold" color={mine ? W.mist : W.green} style={{ fontSize: 12 }}>{t('sharedNumberTag')}</Txt>}
+                <Txt v="body" color={mine ? '#FFFFFF' : W.ink} style={{ fontSize: 15, lineHeight: 22, userSelect: m.sharedNumber ? 'text' : undefined } as object}>{m.text}</Txt>
                 <Txt v="small" color={mine ? W.mist : W.muted} style={{ fontSize: 11, lineHeight: 14, textAlign: 'right', marginTop: 3 }}>{time}</Txt>
               </View>
             );
@@ -179,13 +180,31 @@ function Conversation({ item, maker }: { item: Item; maker: boolean }) {
 /** Buyer's right panel: the maker's latest offer (from chat or from a request), with the one button that matters. */
 function BuyerSide({ item }: { item: Item }) {
   const { state, actions } = useStore();
-  const { L, money, dateLabel } = useT();
+  const { t, L, money, dateLabel } = useT();
   const w = useW();
   const shop = state.shops[item.shopId];
   const first = L(shop.ownerName).split(' ')[0] || L(shop.name);
   const slip = [...state.messages].reverse().find((m) => m.threadId === item.id && m.slip && m.fromId === shop.ownerId);
   const req = Object.values(state.requests).find((r) => r.buyerId === item.buyerId && r.status === 'open' && r.quotes.some((q) => q.shopId === shop.id));
   const quote = req?.quotes.find((q) => q.shopId === shop.id);
+  // Food is ask-only (launch.ts): no order in the app; the buyer can share their number to arrange it.
+  const askOnly = foodAskOnly(shop) && item.id.startsWith('ask:');
+  const shared = state.messages.some((m) => m.threadId === item.id && m.sharedNumber && m.fromId === item.buyerId);
+  if (askOnly) {
+    const offer = slip?.slip ? { title: slip.slip.item, price: slip.slip.price, ready: slip.slip.readyBy } : quote && req ? { title: L(req.text), price: quote.price, ready: quote.readyBy } : null;
+    return (
+      <>
+        <Label>{w('herOffer', { name: first })}</Label>
+        {offer
+          ? <OfferCard title={offer.title} price={money(offer.price)} ready={dateLabel(offer.ready)} cta={shared ? t('sharedNumberTag') : t('shareMyNumber', { name: first })} onPress={() => { if (!shared) actions.shareMyNumber(item.id); }} />
+          : <Txt v="small" color={W.muted} style={{ fontSize: 14, lineHeight: 21 }}>{w('noOfferYet', { name: first })}</Txt>}
+        {!offer && !shared && <Btn small label={t('shareMyNumber', { name: first })} onPress={() => actions.shareMyNumber(item.id)} />}
+        <Note icon="info" text={shared ? t('numberShared', { name: first }) : t('foodAskOnly')} />
+        <Hairline />
+        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/report', params: { type: 'chat', id: item.id } })}><Txt v="small" color={W.muted}>{w('reportChat')}</Txt></Pressable>
+      </>
+    );
+  }
   return (
     <>
       <Label>{w('herOffer', { name: first })}</Label>

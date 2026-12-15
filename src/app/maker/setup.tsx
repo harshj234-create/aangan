@@ -9,6 +9,8 @@ import type { CategoryId } from '@/data/types';
 import { useT, type Key } from '@/i18n';
 import { isPincode, placeOf } from '@/lib/pincode';
 import { useWide } from '@/lib/wide';
+import { planPurchaseInApp } from '@/config/launch';
+import { PLAN } from '@/lib/plan';
 import { colors } from '@/theme';
 
 export default function MakerSetup() {
@@ -21,7 +23,8 @@ export default function MakerSetup() {
   const [pin, setPin] = useState(me?.pincode ?? '');
   const [cat, setCat] = useState<CategoryId>('cakes');
   const [story, setStory] = useState('');
-  const [rules, setRules] = useState([false, false, false]);
+  // The three maker promises, plus (web and Android) agreeing to the plan before the shop opens.
+  const [rules, setRules] = useState(planPurchaseInApp ? [false, false, false, false] : [false, false, false]);
   const [err, setErr] = useState<Record<string, string>>({});
   const wide = useWide();
 
@@ -43,12 +46,12 @@ export default function MakerSetup() {
   const rulesCard = (
       <Card>
         <Txt v="h3">{t('makerRule')}</Txt>
-        {(['rule1', 'rule2', 'rule3'] as const).map((k, i) => (
+        {(planPurchaseInApp ? (['rule1', 'rule2', 'rule3', 'planAgree'] as const) : (['rule1', 'rule2', 'rule3'] as const)).map((k, i) => (
           <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: rules[i] }} aria-checked={rules[i]} onPress={() => { const r = [...rules]; r[i] = !r[i]; setRules(r); setErr({ ...err, rule: '' }); }} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
             <View style={{ width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: rules[i] ? colors.emerald : colors.inkMuted, backgroundColor: rules[i] ? colors.emerald : colors.ivory, alignItems: 'center', justifyContent: 'center' }}>
               {rules[i] && <Icon name="check" size={16} color={colors.ivory} strokeWidth={3} />}
             </View>
-            <Txt v={wide ? 'small' : 'body'} style={{ flex: 1 }}>{t(k)}</Txt>
+            <Txt v={wide ? 'small' : 'body'} style={{ flex: 1 }}>{k === 'planAgree' ? t(k, { orders: PLAN.freeOrders, days: PLAN.freeDays, month: PLAN.month, year: PLAN.year.toLocaleString('en-IN'), grace: PLAN.graceDays }) : t(k)}</Txt>
           </Pressable>
         ))}
       </Card>

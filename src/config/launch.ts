@@ -38,6 +38,14 @@ export const subscriptionsLive = false;
  */
 export const planPurchaseInApp = Platform.OS !== 'ios';
 
+/**
+ * Food as enquiry only (Harsh, 15 Dec 2026). Until Aangan holds the FSSAI Central Licence for an
+ * e-commerce food business, buyers can ask food makers for a price and chat, and share their number
+ * to arrange it, but cakes, sweets and meals can't be placed as an order in the app. Same rule on the
+ * server in migration 020. Turn on only once the licence is granted.
+ */
+export const foodOrdersOpen = false;
+
 /** GST: unregistered makers stay in UP. No Gurugram. */
 export const LAUNCH_AREAS = [
   { en: 'Indirapuram', hi: 'इंदिरापुरम' },

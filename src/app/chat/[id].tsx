@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { pickPhoto } from '@/components/photo';
 import { Button, Chip, NotFound, Field, Notice, Screen, Txt, ChipRow } from '@/components/ui';
-import { addDays, canSeeThread, dayKey, useMe, useStore, realId } from '@/data/store';
+import { addDays, canSeeThread, dayKey, foodAskOnly, useMe, useStore, realId } from '@/data/store';
 import { broadcastTyping, subscribeTyping } from '@/lib/typingChannel';
 import { useT, type Key } from '@/i18n';
 import { colors, fonts, radius } from '@/theme';
@@ -42,6 +42,8 @@ export default function Chat() {
   const iAmMaker = shop?.ownerId === me?.id;
   const otherName = iAmMaker ? state.users[buyerId]?.name : L(shop?.name);
   const msgs = state.messages.filter((m) => m.threadId === threadId);
+  const askOnly = !order && !!shop && foodAskOnly(shop);
+  const sharedAlready = msgs.some((m) => m.sharedNumber && m.fromId === me?.id);
 
   useEffect(() => {
     const tm = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
@@ -87,11 +89,12 @@ export default function Chat() {
             return (
               <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', backgroundColor: mine ? colors.emerald : colors.panel, borderRadius: 20, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, paddingHorizontal: 14, paddingVertical: 9, gap: 6 }}>
                 {!!m.slip?.photo && <Image source={{ uri: m.slip.photo }} style={{ width: 160, height: 120, borderRadius: 12 }} />}
+                {m.sharedNumber && <Txt v="smallBold" color={mine ? colors.mistOnEmerald : colors.emerald}>{t('sharedNumberTag')}</Txt>}
                 <Txt v="body" color={mine ? colors.white : colors.ink}>{m.slip ? m.slip.item : m.text}</Txt>
                 {m.slip && (
                   <>
                     <Txt v="small" color={mine ? colors.mistOnEmerald : colors.inkMuted}>₹{m.slip.price.toLocaleString('en-IN')}{m.slip.eggless ? ` · ${t('eggless')}` : ''} · {t('slipReadyBy')} {dateLabel(m.slip.readyBy)}</Txt>
-                    {!mine && !iAmMaker && (
+                    {!mine && !iAmMaker && !foodAskOnly(shop) && (
                       <Button
                         label={t('reviewAndOrder')}
                         small
@@ -108,6 +111,13 @@ export default function Chat() {
           })}
           {peerTyping && <Txt v="small" color={colors.inkMuted}>{t('typing')}</Txt>}
           {warn && <Notice tone="amber" icon="shield" text={t('chatHidden')} />}
+          {askOnly && !iAmMaker && (
+            <View style={{ gap: 8, marginTop: 4 }}>
+              <Notice icon="info" text={sharedAlready ? t('numberShared', { name: otherName || '' }) : t('foodAskOnly')} />
+              {!sharedAlready && <Button label={t('shareMyNumber', { name: otherName || '' })} kind="secondary" small icon="send" onPress={() => actions.shareMyNumber(threadId)} style={{ alignSelf: 'flex-start' }} />}
+            </View>
+          )}
+          {askOnly && iAmMaker && !msgs.some((m) => m.sharedNumber) && <Notice icon="info" text={t('foodAskOnlyMaker')} />}
         </ScrollView>
         {iAmMaker && slipOpen && (
           <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.ivory }}>

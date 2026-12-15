@@ -2,13 +2,14 @@ import { fromAuthPhone } from '@/lib/phone';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { allowDemoAuth, testSite } from '@/config/launch';
+import { allowDemoAuth, foodOrdersOpen, testSite } from '@/config/launch';
 import { PLAN, planDates, planLapsed } from '@/lib/plan';
 import { staffSetKyc, type Kyc, type KycStatus } from './kyc';
 import { isLang } from '@/i18n/languages';
 import { CONSENT_VERSION } from './constants';
 import {
   acceptQuoteOnline,
+  shareMyNumberOnline,
   closeRequestOnline,
   createManualOrderOnline,
   feedbackOnline,
@@ -185,6 +186,16 @@ export function canTakeOrders(shop: Shop) {
   return shop.level === 'verified' && !shop.holiday && !shop.suspended && (!sellsFood(shop) || !!shop.fssai || testSite) && !planLapsed(shop);
 }
 
+/** Food shops are ask-only until the FSSAI Central Licence (launch.ts foodOrdersOpen). */
+export function foodAskOnly(shop: Shop) {
+  return !foodOrdersOpen && sellsFood(shop);
+}
+
+/** Can a buyer place an order or accept a price from this shop in the app? Asking and chatting go by canTakeOrders. */
+export function takesOrdersHere(shop: Shop) {
+  return canTakeOrders(shop) && !foodAskOnly(shop);
+}
+
 /** Why a maker's shop can't take orders right now, so the app names the one thing to fix. */
 /** What the sample first order asks for, in the new maker's own line of work. */
 function welcomeItem(category: string): OrderItem {
@@ -282,7 +293,7 @@ function insertCheckedOrder(d: State, p: {
   guestName?: string;
 }): string | null {
   const shop = d.shops[p.shopId];
-  if (!shop || !canTakeOrders(shop) || shop.ownerId === p.buyerId) return null;
+  if (!shop || !takesOrdersHere(shop) || shop.ownerId === p.buyerId) return null;
   if (p.mode === 'delivery' && !shop.deliver) return null;
   if (p.mode === 'pickup' && !shop.pickup) return null;
   const when = parseDayKey(p.date);
@@ -777,6 +788,8 @@ function useStoreValue() {
           if (days.length) safe.days = days; else delete safe.days;
         }
         if ('name' in safe) { const nm = clean(safe.name as string, 80); if (nm) safe.name = nm; else delete safe.name; }
+        // A new FSSAI number has to be checked again (same as the server, 020).
+        if ('fssai' in safe && safe.fssai !== shop.fssai) shop.fssaiChecked = false;
         if ('story' in safe) safe.story = clean(safe.story as string, 500) || '';
         if ('pickupAddress' in safe) safe.pickupAddress = (safe.pickupAddress as string | undefined)?.trim().slice(0, 300) || undefined;
         if ('fssai' in safe && safe.fssai && !/^\d{14}$/.test(safe.fssai)) delete safe.fssai;
@@ -1118,7 +1131,7 @@ function useStoreValue() {
           const q = r?.quotes.find((x) => x.id === quoteId);
           if (!me || !r || !q || r.status !== 'open' || r.buyerId !== me) return;
           const shop = d.shops[q.shopId];
-          if (!shop || !canTakeOrders(shop)) return;
+          if (!shop || !takesOrdersHere(shop)) return;
           const when = parseDayKey(q.readyBy);
           if (!when || !openOn(d, shop, when)) return;
           d.counter++;
@@ -1150,6 +1163,32 @@ function useStoreValue() {
       }),
 
       // ----- chat -----
+      /** Food is ask-only: the buyer can hand their own number to the food maker to arrange it directly. */
+      shareMyNumber: (threadId: string) => {
+        const st = ref.current;
+        const me = st?.session.userId;
+        if (!st || !me || !threadId.startsWith('ask:')) return false;
+        const [, shopId, buyerId] = threadId.split(':');
+        const shop = st.shops[shopId];
+        const phone = st.users[me]?.phone;
+        if (buyerId !== me || !shop || !foodAskOnly(shop) || !phone) return false;
+        if (st.messages.some((m) => m.threadId === threadId && m.sharedNumber && m.fromId === me)) return true;
+        const localId = uid('m');
+        mutate((d) => {
+          d.messages.push({ id: localId, threadId, fromId: me, text: '+91 ' + phone.replace(/^\+?91/, ''), hidden: false, at: Date.now(), sharedNumber: true });
+        });
+        if (st.online && isOnline) {
+          void shareMyNumberOnline(threadId).then((remote) => {
+            mutate((d) => {
+              const i = d.messages.findIndex((x) => x.id === localId);
+              if (i < 0) return;
+              if (remote) d.messages[i] = { ...remote, sharedNumber: true };
+              else d.messages.splice(i, 1);
+            });
+          });
+        }
+        return true;
+      },
       sendMessage: (threadId: string, text: string) => {
         const m = maskContact(text.trim().slice(0, MAX_TEXT));
         if (!m.text) return false;
@@ -1295,6 +1334,14 @@ function useStoreValue() {
         const s = d.shops[shopId];
         if (s) { s.level = 'basic'; s.idChecked = false; s.bankChecked = false; s.panChecked = false; }
         if (d.online) void staffUpdateShop(shopId, { level: 'basic', id_checked: false, bank_checked: false, pan_checked: false });
+      }),
+      /** Staff: the FSSAI number was checked on FoSCoS and matches the maker. */
+      setFssaiChecked: (shopId: string, v: boolean) => mutate((d) => {
+        const me = d.session.userId ? d.users[d.session.userId] : null;
+        if (!isAdminUser(me)) return;
+        const s = d.shops[shopId]; if (!s || !s.fssai) return;
+        s.fssaiChecked = v;
+        if (d.online) void staffUpdateShop(shopId, { fssai_checked: v });
       }),
       setTrusted: (shopId: string, v: boolean) => mutate((d) => {
         const me = d.session.userId ? d.users[d.session.userId] : null;

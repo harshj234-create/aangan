@@ -502,6 +502,14 @@ export async function sendMessageOnline(threadId: string, text: string, hidden: 
   return mapMessage(data as MessageRow);
 }
 
+/** Buyer shares their own signed-in number in an ask thread with a food maker (migration 020). */
+export async function shareMyNumberOnline(threadId: string): Promise<Message | null> {
+  if (!isOnline || !supabase) return null;
+  const { data, error } = await supabase.rpc('share_my_number', { p_thread: threadId });
+  if (error || !data) return null;
+  return mapMessage(data as MessageRow);
+}
+
 export async function postBulkOnline(p: {
   org: string; qty: string; date: string; note: string; area: string;
 }): Promise<BulkEnquiry | null> {

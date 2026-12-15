@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { completedCount, shopRating, threadIdFor, useMe, useStore } from '@/data/store';
+import { completedCount, foodAskOnly, shopRating, threadIdFor, useMe, useStore } from '@/data/store';
 import type { BuyerRequest } from '@/data/types';
 import { useT, type Key } from '@/i18n';
 import { Icon } from '../Icon';
@@ -95,7 +95,7 @@ export function WebRequest({ r }: { r: BuyerRequest }) {
                   <View style={COLS[3]}>{L(q.note) ? <Quote text={L(q.note)} size={15} /> : <Txt v="small" color={W.muted}>—</Txt>}</View>
                   <View style={[COLS[4], { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }]}>
                     <Btn kind="ghost" small icon="chat" label={w('chat')} onPress={() => chat(s.id)} />
-                    {r.status === 'open' && <Btn small label={w('choose')} onPress={() => { const oid = actions.acceptQuote(r.id, q.id); if (oid) router.push(`/order/${oid}`); }} />}
+                    {r.status === 'open' && !foodAskOnly(s) && <Btn small label={w('choose')} onPress={() => { const oid = actions.acceptQuote(r.id, q.id); if (oid) router.push(`/order/${oid}`); }} />}
                     {chosen && <Txt v="smallBold" color={W.green} style={{ alignSelf: 'center' }}>{w('chosen')}</Txt>}
                   </View>
                 </View>

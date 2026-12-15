@@ -220,7 +220,7 @@ function Results({ shops, q, cat, setCat, pin, where }: Props) {
       const min = startingPrice(state, s.id);
       if (f.km && s.km > f.km) return false;
       if (f.deliver && !s.deliver) return false;
-      if (f.fssai && !s.fssai) return false;
+      if (f.fssai && !(s.fssai && s.fssaiChecked)) return false;
       if (f.eggless && !ps.some((p) => p.isEggless)) return false;
       if (f.rated && shopRating(state, s.id).avg < 4) return false;
       if (f.price === 1 && !(min && min < 500)) return false;

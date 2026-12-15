@@ -23,7 +23,7 @@ export function ShopBadges({ shop, inline }: { shop: Shop; inline?: boolean }) {
   return (
     <W {...(inline ? {} : { gap: 6, wrap: true })}>
       {shop.trusted ? <Badge label={t('trustedMaker')} tone="teal" icon="shield" /> : shop.level === 'verified' ? <Badge label={t('verifiedMaker')} tone="teal" icon="check" /> : null}
-      {FOOD.includes(shop.category) && !!shop.fssai && <Badge label={t('fssai', { n: shop.fssai })} tone="grey" />}
+      {FOOD.includes(shop.category) && !!shop.fssai && <Badge label={shop.fssaiChecked ? t('fssaiChecked', { n: shop.fssai }) : t('fssaiUnchecked')} tone={shop.fssaiChecked ? 'green' : 'grey'} icon={shop.fssaiChecked ? 'check' : undefined} />}
       {shop.holiday && <Badge label={t('onHoliday')} tone="amber" icon="pause" />}
     </W>
   );

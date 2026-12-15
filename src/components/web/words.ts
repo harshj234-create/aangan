@@ -92,7 +92,7 @@ const en = {
   delivers: 'Delivers to me',
   fFood: 'Food details',
   eggless: 'Eggless options',
-  fssai: 'FSSAI registered',
+  fssai: 'FSSAI checked',
   fPrice: 'Starting price',
   price1: 'Under ₹500',
   price2: '₹500 to ₹1,000',

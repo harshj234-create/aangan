@@ -5,7 +5,7 @@ import { AdminKyc } from '@/components/AdminKyc';
 import { StatusBadge } from '@/components/shop';
 import { loadKycFor, type Kyc } from '@/data/kyc';
 import { Avatar, Badge, Button, Card, Chip, Empty, Notice, Row, Screen, SectionTitle, Txt, ChipRow } from '@/components/ui';
-import { completedCount, isAdminUser, shopRating, trustedEligible, useMe, useStore } from '@/data/store';
+import { completedCount, FOOD, isAdminUser, shopRating, trustedEligible, useMe, useStore } from '@/data/store';
 import { useT, type Key } from '@/i18n';
 import { colors, radius } from '@/theme';
 
@@ -63,6 +63,12 @@ export default function Admin() {
                 {[s.selfie, s.workspace].map((u, i) => u ? <Image key={i} source={{ uri: u }} style={{ width: 96, height: 96, borderRadius: radius.md }} /> : null)}
               </Row>
               <AdminKyc shopId={s.id} kyc={kyc[s.id]} onChange={(k) => setKyc((m) => ({ ...m, [s.id]: k }))} />
+              {!!s.fssai && FOOD.includes(s.category) && (
+                <Row gap={10} style={{ alignItems: 'center' }}>
+                  <Txt v="small" style={{ flex: 1 }}>FSSAI {s.fssai}</Txt>
+                  <Button label={s.fssaiChecked ? t('fssaiUncheckBtn') : t('fssaiCheckBtn')} small kind={s.fssaiChecked ? 'ghost' : 'secondary'} onPress={() => actions.setFssaiChecked(s.id, !s.fssaiChecked)} />
+                </Row>
+              )}
               {!(s.idChecked && s.panChecked && s.bankChecked) && !s.demo && <Txt v="small" color={colors.inkMuted}>{t('kycApproveNeeds')}</Txt>}
               <Row gap={10}>
                 <Button label={t('sendBack')} kind="danger" small onPress={() => actions.sendBack(s.id)} style={{ flex: 1 }} />

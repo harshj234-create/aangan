@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { QtyControl } from '@/components/shop';
 import { CAT_LOOK } from '@/data/cats';
 import { Button, Card, Chip, ChipRow, Divider, NotFound, Field, Notice, Row, Screen, SidePanel, Thumb, Txt } from '@/components/ui';
-import { addDays, dayKey, openOn, slotPassed, useMe, useStore } from '@/data/store';
+import { addDays, dayKey, foodAskOnly, openOn, slotPassed, useMe, useStore } from '@/data/store';
 import type { Order } from '@/data/types';
 import { useT } from '@/i18n';
 import { buzz } from '@/lib/haptics';
@@ -35,6 +35,7 @@ export default function NewOrder() {
   const notice = slip ? 0 : items.reduce((m, x) => Math.max(m, x.p!.noticeDays), 0);
   const days = useMemo(() => Array.from({ length: 12 }, (_, i) => addDays(i)), []);
   if (!shop) return <Screen title={t('yourOrder')}><NotFound icon="store" /></Screen>;
+  if (foodAskOnly(shop)) return <Screen title={t('yourOrder')}><Notice icon="info" text={t('foodAskOnly')} /></Screen>;
 
   const sum = slip ? slip.price : items.reduce((a, x) => a + x.p.price * x.qty, 0);
   const fee = mode === 'delivery' ? shop.deliveryCharge : 0;

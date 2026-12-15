@@ -57,6 +57,7 @@ export type ShopRow = {
   category: CategoryId;
   photo_path?: string | null;
   fssai?: string | null;
+  fssai_checked?: boolean | null;
   level: VerifyLevel;
   trusted: boolean;
   selfie_path?: string | null;
@@ -134,6 +135,7 @@ export type MessageRow = {
   hidden: boolean;
   at: string;
   slip?: { item: string; price: number; readyBy: string; eggless?: boolean; photo?: string | null } | null;
+  shared_number?: boolean | null;
 };
 
 export type RequestRow = {
@@ -231,6 +233,7 @@ export function mapShop(r: ShopRow, followers: string[] = [], subscriptionActive
     tint: '#F1E3CF',
     photo: r.photo_path || undefined,
     fssai: r.fssai || undefined,
+    fssaiChecked: !!r.fssai_checked,
     level: r.level,
     trusted: !!r.trusted,
     selfie: r.selfie_path || undefined,
@@ -324,6 +327,7 @@ export function mapMessage(r: MessageRow): Message {
     hidden: !!r.hidden,
     at: ts(r.at),
     slip: r.slip ? { item: r.slip.item, price: r.slip.price, readyBy: r.slip.readyBy, eggless: !!r.slip.eggless, photo: r.slip.photo || undefined } : undefined,
+    sharedNumber: r.shared_number ? true : undefined,
   };
 }
 
