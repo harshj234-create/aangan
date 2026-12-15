@@ -1,3 +1,4 @@
+import { isNewShop } from '@/lib/paySafety';
 import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -19,11 +20,14 @@ export function clockLabel(hour: number, hi: boolean) {
 
 export function ShopBadges({ shop, inline }: { shop: Shop; inline?: boolean }) {
   const { t } = useT();
+  const { state } = useStore();
+  const newShop = shop.level === 'verified' && isNewShop(state, shop);
   const W = inline ? Fragment : Row;
   return (
     <W {...(inline ? {} : { gap: 6, wrap: true })}>
       {shop.trusted ? <Badge label={t('trustedMaker')} tone="teal" icon="shield" /> : shop.level === 'verified' ? <Badge label={t('verifiedMaker')} tone="teal" icon="check" /> : null}
       {FOOD.includes(shop.category) && !!shop.fssai && <Badge label={shop.fssaiChecked ? t('fssaiChecked', { n: shop.fssai }) : t('fssaiUnchecked')} tone={shop.fssaiChecked ? 'green' : 'grey'} icon={shop.fssaiChecked ? 'check' : undefined} />}
+      {newShop && <Badge label={t('newShop')} tone="amber" />}
       {shop.holiday && <Badge label={t('onHoliday')} tone="amber" icon="pause" />}
     </W>
   );

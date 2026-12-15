@@ -4,9 +4,10 @@ import * as Clipboard from 'expo-clipboard';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { OrderTimeline } from '@/components/OrderTimeline';
 import { ThanksCard } from '@/components/ThanksCard';
-import { Avatar, Badge, Button, Card, Divider, NotFound, Notice, Row, Screen, Txt } from '@/components/ui';
+import { Avatar, Badge, Button, Card, Divider, Field, NotFound, Notice, Row, Screen, Txt } from '@/components/ui';
 import * as Linking from 'expo-linking';
-import { AUTO_DECLINE_HOURS, buyerScore, canRate, canSeeOrder, useMe, useStore, realId } from '@/data/store';
+import { AUTO_DECLINE_HOURS, buyerScore, canRate, canSeeOrder, dayKey, useMe, useStore, realId } from '@/data/store';
+import { canPayNow, isUtr, PAYABLE, REFUNDS_URL, upiReady } from '@/lib/paySafety';
 import { startOrderPayment } from '@/data/payments';
 import type { OrderStatus } from '@/data/types';
 import { useT, type Key } from '@/i18n';
@@ -18,8 +19,6 @@ import { useState } from 'react';
 // Off until a payment partner and Harsh's go-ahead: Welcome promises Aangan never holds money.
 const ONLINE_PAY = process.env.EXPO_PUBLIC_ONLINE_PAY === '1';
 
-/** Payment can be asked for only once the maker has said yes, and not after a decline, cancel or expiry. */
-const PAYABLE = ['accepted', 'making', 'ready', 'delivered', 'completed'];
 
 export default function OrderDetail() {
   const { id: linkId } = useLocalSearchParams<{ id: string }>();
@@ -30,6 +29,9 @@ export default function OrderDetail() {
   const [payBusy, setPayBusy] = useState(false);
   const [payNote, setPayNote] = useState('');
   const [upiCopied, setUpiCopied] = useState(false);
+  const [utr, setUtr] = useState('');
+  const [utrErr, setUtrErr] = useState('');
+  const [utrBusy, setUtrBusy] = useState(false);
   const wide = useWide();
   const o = state.orders[id];
   if (!o || !me || !canSeeOrder(state, id, me.id)) {
@@ -58,6 +60,25 @@ export default function OrderDetail() {
     ready: { label: 'markDelivered', next: 'delivered' },
   };
   const act = makerAction[o.status];
+  // Payment safety (021): pay only through the Pay button, "Paid" only when the maker confirms.
+  const payable = PAYABLE.includes(o.status);
+  const payNowOk = canPayNow(o);
+  const amt = o.total.toLocaleString('en-IN');
+  const first = L(shop.ownerName).split(' ')[0];
+  const paidLine = o.paidAt ? <Notice tone="green" icon="check" text={t('paidConfirmed', { date: dateLabel(dayKey(new Date(o.paidAt))) })} /> : null;
+  const sendUtr = async () => {
+    if (!isUtr(utr)) { setUtrErr(t('utrBad')); return; }
+    setUtrBusy(true);
+    const ok = await actions.setUtr(o.id, utr);
+    setUtrBusy(false);
+    if (!ok) setUtrErr(t('utrBad'));
+  };
+  const refundBlock = (
+    <View style={{ gap: 4 }}>
+      <Txt v="small" color={colors.inkMuted}>{t('refundNote')}</Txt>
+      <Button label={t('refundLink')} kind="link" small onPress={() => void Linking.openURL(REFUNDS_URL)} style={{ alignSelf: 'flex-start' }} />
+    </View>
+  );
 
   const headline = isMaker ? (o.status === 'placed' ? t('makerNewOrder') : t(`st_${o.status}` as Key)) : t(`hero_${o.status}` as Key, { name: L(shop.ownerName).split(' ')[0] });
   const box = { borderWidth: 1, borderColor: W.line, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 4 };
@@ -153,19 +174,32 @@ export default function OrderDetail() {
             </>
           )}
           {act && <Button label={t(act.label)} onPress={() => actions.setOrderStatus(o.id, act.next)} />}
-          {!PAYABLE.includes(o.status) ? null : shop.upiVpa ? (
-            <Button
-              label={t('askPayment')}
-              kind="secondary"
-              onPress={() => {
-                const amt = o.total;
-                const pa = shop.upiVpa!;
-                actions.sendMessage(o.id, t('payMakerUpi'));
-                if (Platform.OS !== 'web' || isPhoneBrowser()) void Linking.openURL(`upi://pay?pa=${encodeURIComponent(pa)}&am=${amt}&tn=${encodeURIComponent(o.no)}&cu=INR`);
-              }}
-            />
-          ) : (
-            <Button label={t('noUpi')} kind="ghost" small onPress={() => router.push('/maker/settings')} />
+          {payable && (
+            <>
+              {o.payOnHandover && !payNowOk && <Notice tone="amber" text={t('payAtHandoverMaker')} />}
+              {paidLine || (
+                <>
+                  {!!o.utr && <Notice text={t('utrFromBuyer', { utr: o.utr })} />}
+                  <Button label={t('gotPayment', { amt })} icon="check" kind="secondary" onPress={() => actions.confirmPaid(o.id)} />
+                  <Txt v="small" color={colors.inkMuted}>{t('gotPaymentNote')}</Txt>
+                  {payNowOk && (shop.upiVpa ? (
+                    <Button
+                      label={t('askPayment')}
+                      kind="ghost"
+                      small
+                      onPress={() => {
+                        const pa = shop.upiVpa!;
+                        actions.sendMessage(o.id, t('payMakerUpi'));
+                        if (Platform.OS !== 'web' || isPhoneBrowser()) void Linking.openURL(`upi://pay?pa=${encodeURIComponent(pa)}&am=${o.total}&tn=${encodeURIComponent(o.no)}&cu=INR`);
+                      }}
+                    />
+                  ) : (
+                    <Button label={t('noUpi')} kind="ghost" small onPress={() => router.push('/maker/settings')} />
+                  ))}
+                </>
+              )}
+              <Notice tone="amber" icon="shield" text={t('makerPayWarn')} />
+            </>
           )}
           {canRate(o) && !myReview && <Button label={t('rateBuyer')} kind="coral" icon="star" onPress={() => router.push(`/rate/${o.id}`)} />}
           {myReview && <Notice tone="green" icon="check" text={t('rated')} />}
@@ -180,10 +214,10 @@ export default function OrderDetail() {
           {['completed', 'declined', 'expired', 'cancelled'].includes(o.status) && !o.requestId && <Button label={t('reorder')} kind="secondary" icon="refresh" onPress={reorder} />}
 
           {shop.demo && ['placed', 'accepted', 'making', 'ready'].includes(o.status) && <Button label={t('demoNext')} kind="ghost" small onPress={() => actions.demoNext(o.id)} />}
-          {['accepted', 'making', 'ready'].includes(o.status) && (
+          {payable && (paidLine || (!payNowOk ? <Notice tone="amber" text={t('payAtHandover', { name: first })} /> : (
             <>
               <Notice text={t('payDirect')} />
-              {!!shop.upiVpa && (Platform.OS === 'web' && !isPhoneBrowser() ? (
+              {!upiReady(shop) ? <Notice tone="amber" text={t('upiBeingChecked', { name: first })} /> : Platform.OS === 'web' && !isPhoneBrowser() ? (
                 // Computers can't open UPI apps: show the ID to pay from a phone.
                 <View style={{ gap: 8, padding: 14, borderRadius: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line }}>
                   <Txt v="body">{t('upiOnComputer', { amt: o.total })}</Txt>
@@ -194,14 +228,20 @@ export default function OrderDetail() {
                 </View>
               ) : (
                 <Button
-                  label={t('payMakerUpi')}
-                  kind="secondary"
+                  label={t('payNow', { amt })}
                   onPress={() => {
                     void Linking.openURL(`upi://pay?pa=${encodeURIComponent(shop.upiVpa!)}&am=${o.total}&tn=${encodeURIComponent(o.no)}&cu=INR`);
                   }}
                 />
-              ))}
-              {ONLINE_PAY && !o.paidAt && (
+              )}
+              <Notice tone="amber" icon="shield" text={t('payStepWarn')} />
+              {o.utr ? <Notice icon="check" text={t('utrSent', { utr: o.utr, name: first })} /> : (
+                <View style={{ gap: 8 }}>
+                  <Field label={t('utrLabel')} value={utr} onChangeText={(v) => { setUtr(v.replace(/[^0-9 ]/g, '').slice(0, 15)); setUtrErr(''); }} keyboardType="number-pad" hint={t('utrHint')} error={utrErr} maxLength={15} />
+                  <Button label={t('utrSave')} kind="secondary" small busy={utrBusy} disabled={!utr.trim()} onPress={() => void sendUtr()} style={{ alignSelf: 'flex-start' }} />
+                </View>
+              )}
+              {ONLINE_PAY && (
                 <Button
                   label={t('payOnline')}
                   kind="secondary"
@@ -216,10 +256,9 @@ export default function OrderDetail() {
                   }}
                 />
               )}
-              {!!o.paidAt && <Notice tone="green" icon="check" text={t('paidOnline')} />}
               {!!payNote && <Txt v="small" color={colors.inkMuted}>{payNote}</Txt>}
             </>
-          )}
+          )))}
         </View>
       )}
 
@@ -239,6 +278,7 @@ export default function OrderDetail() {
   );
   const footBlock = (
     <>
+      {refundBlock}
       <Row gap={10}>
         <Button label={t('chat')} kind="secondary" icon="chat" onPress={() => router.push(`/chat/${o.id}`)} style={{ flex: 1 }} />
         <Button label={t('report')} kind="ghost" icon="flag" small onPress={() => router.push({ pathname: '/report', params: { type: isMaker ? 'buyer' : 'order', id: o.id } })} style={{ flex: 1 }} />

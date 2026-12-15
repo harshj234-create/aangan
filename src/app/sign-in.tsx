@@ -94,6 +94,7 @@ export default function SignIn() {
         </Shake>
         {!!info && <Notice text={info} />}
         {allowDemoAuth && <Notice text={t('demoCode')} tone="amber" />}
+        <Notice tone="amber" icon="shield" text={t('otpNeverShare')} />
       </>
     );
     const codeLinks = (

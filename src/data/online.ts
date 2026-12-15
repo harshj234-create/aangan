@@ -635,11 +635,27 @@ export async function replyReviewOnline(reviewId: string, text: string) {
   await supabase.from('reviews').update({ reply: text }).eq('id', reviewId);
 }
 
-export async function reportOnline(p: { type: string; targetId: string; reason: string; note?: string }) {
-  if (!isOnline || !supabase) return;
+/** Returns the complaint number (021) the reporter is shown as AG-C-<no>. */
+export async function reportOnline(p: { type: string; targetId: string; reason: string; note?: string }): Promise<number | null> {
+  if (!isOnline || !supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
-  await supabase.from('reports').insert({ by_id: user.id, type: p.type, target_id: p.targetId, reason: p.reason, note: p.note ?? null });
+  if (!user) return null;
+  const { data, error } = await supabase.from('reports').insert({ by_id: user.id, type: p.type, target_id: p.targetId, reason: p.reason, note: p.note ?? null }).select('no').single();
+  return error || !data ? null : Number((data as { no: number }).no);
+}
+
+/** Buyer: the 12-digit UPI reference after paying (021). */
+export async function setOrderUtrOnline(orderId: string, utr: string): Promise<boolean> {
+  if (!isOnline || !supabase) return false;
+  const { error } = await supabase.rpc('set_order_utr', { p_order: orderId, p_utr: utr });
+  return !error;
+}
+
+/** Maker: "I've received ₹X" (021). Returns when it was marked paid. */
+export async function confirmPaidOnline(orderId: string): Promise<string | null> {
+  if (!isOnline || !supabase) return null;
+  const { data, error } = await supabase.rpc('confirm_order_paid', { p_order: orderId });
+  return error ? null : (data as string);
 }
 
 export async function feedbackOnline(p: { kind: string; stars?: number; text: string }) {

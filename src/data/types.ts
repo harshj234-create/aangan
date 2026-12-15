@@ -47,6 +47,10 @@ export interface Shop {
   fssai?: string;
   /** Staff checked the FSSAI number on FoSCoS (migration 020). The app says "FSSAI checked" only then. */
   fssaiChecked?: boolean;
+  /** Staff checked that the name on the UPI ID matches the maker's bank (021). Only then a Pay button. */
+  upiChecked?: boolean;
+  /** When the new-maker limits ended (021): null = still on; undefined = not from the server, count locally. */
+  limitsEnd?: number | null;
   level: VerifyLevel;
   trusted: boolean;
   selfie?: string;
@@ -133,7 +137,12 @@ export interface Order {
   completedAt?: number;
   /** direct = pay maker outside app; online = Razorpay optional checkout */
   payMode?: 'direct' | 'online';
+  /** Set only by the maker's "I've received" (021). */
   paidAt?: number;
+  /** Optional 12-digit UPI reference the buyer adds after paying. */
+  utr?: string;
+  /** New maker and over ₹1,500: paid at handover, not before (021). */
+  payOnHandover?: boolean;
   guestName?: string;
   fromSlipId?: string;
 }
@@ -208,6 +217,8 @@ export interface Report {
   note?: string;
   at: number;
   status: 'open' | 'resolved';
+  /** Complaint number shown as AG-C-<no> (021). */
+  no?: number;
 }
 
 export interface Feedback {

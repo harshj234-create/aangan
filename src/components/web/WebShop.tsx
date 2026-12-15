@@ -1,3 +1,4 @@
+import { isNewShop } from '@/lib/paySafety';
 import { planLapsed } from '@/lib/plan';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -94,6 +95,7 @@ export function WebShop({ shop }: { shop: Shop }) {
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 18 }}>
               {shop.idChecked && <Tag icon="shield" label={shop.bankChecked ? w('idBankChecked') : w('idChecked')} />}
               {!!shop.fssai && <Tag label={shop.fssaiChecked ? t('fssaiChecked', { n: shop.fssai }) : t('fssaiUnchecked')} />}
+              {isNewShop(state, shop) && <Tag tone="gold" label={`${t('newShop')} · ${t('newShopWhy')}`} />}
               {products.some((p) => p.isEggless) && <Tag tone="line" label={w('egglessOk')} />}
               <Tag tone="line" label={shop.deliver ? w('pickupOrDeliver', { km: shop.radiusKm }) : t('pickupOnly')} />
               {r.count > 0 && <Tag tone="line" icon="star" label={`${r.avg.toFixed(1)} · ${w('nReviews', { n: r.count })} · ${t(done === 1 ? 'ordersCountOne' : 'ordersCount', { n: done })}`} />}

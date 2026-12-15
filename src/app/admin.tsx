@@ -39,6 +39,13 @@ export default function Admin() {
     if (id.startsWith('ask:')) return L(state.shops[id.split(':')[1]]?.name);
     return id;
   };
+  // Staff tick once the name on the UPI ID matches the maker's checked bank account (021). Only then a Pay button.
+  const upiTick = (s: (typeof shops)[number]) => !!s.upiVpa && (
+    <Row gap={10} style={{ alignItems: 'center' }}>
+      <Txt v="small" style={{ flex: 1 }}>UPI {s.upiVpa}</Txt>
+      <Button label={s.upiChecked ? t('upiUncheckBtn') : t('upiCheckBtn')} small kind={s.upiChecked ? 'ghost' : 'secondary'} onPress={() => actions.setUpiChecked(s.id, !s.upiChecked)} />
+    </Row>
+  );
   const shopIdFor = (type: string, id: string) => (type === 'shop' ? id : state.orders[id]?.shopId ?? (id.startsWith('ask:') ? id.split(':')[1] : undefined));
 
   return (
@@ -69,6 +76,7 @@ export default function Admin() {
                   <Button label={s.fssaiChecked ? t('fssaiUncheckBtn') : t('fssaiCheckBtn')} small kind={s.fssaiChecked ? 'ghost' : 'secondary'} onPress={() => actions.setFssaiChecked(s.id, !s.fssaiChecked)} />
                 </Row>
               )}
+              {upiTick(s)}
               {!(s.idChecked && s.panChecked && s.bankChecked) && !s.demo && <Txt v="small" color={colors.inkMuted}>{t('kycApproveNeeds')}</Txt>}
               <Row gap={10}>
                 <Button label={t('sendBack')} kind="danger" small onPress={() => actions.sendBack(s.id)} style={{ flex: 1 }} />
@@ -100,6 +108,7 @@ export default function Admin() {
                 </View>
                 {s.suspended && <Badge label={t('suspended')} tone="red" />}
               </Row>
+              {upiTick(s)}
               <Row gap={10}>
                 <Button label={t('viewAsBuyer')} kind="secondary" small onPress={() => router.push(`/shop/${s.id}`)} style={{ flex: 1 }} />
                 <Button label={s.suspended ? t('unsuspend') : t('suspend')} kind={s.suspended ? 'primary' : 'danger'} small onPress={() => actions.setSuspended(s.id, !s.suspended)} style={{ flex: 1 }} />

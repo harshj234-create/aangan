@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import { allowDemoAuth, foodOrdersOpen, testSite } from '@/config/launch';
 import { PLAN, planDates, planLapsed } from '@/lib/plan';
+import { canPayNow, isUtr, payOnHandoverFor } from '@/lib/paySafety';
 import { staffSetKyc, type Kyc, type KycStatus } from './kyc';
 import { isLang } from '@/i18n/languages';
 import { CONSENT_VERSION } from './constants';
@@ -16,6 +17,8 @@ import {
   placeFromSlipOnline,
   replyReviewOnline,
   reportOnline,
+  confirmPaidOnline,
+  setOrderUtrOnline,
   sendSlipOnline,
   staffResolveReport,
   staffUpdateShop,
@@ -310,6 +313,7 @@ function insertCheckedOrder(d: State, p: {
     note: p.note, deliveryCharge: fee, total: sum + fee, status: 'placed',
     history: [{ status: 'placed', at: Date.now() }], createdAt: Date.now(),
     fromSlipId: p.fromSlipId, guestName: p.guestName,
+    payOnHandover: payOnHandoverFor(d, shop, sum + fee),
   };
   return newId;
 }
@@ -797,6 +801,8 @@ function useStoreValue() {
         if ('pincode' in safe) {
           if (safe.pincode && isPincode(safe.pincode)) { safe.city = placeOf(safe.pincode); safe.state = pinState(safe.pincode); } else delete safe.pincode;
         }
+        // A new UPI ID has to be checked again (021).
+        if ('upiVpa' in safe && safe.upiVpa !== shop.upiVpa) shop.upiChecked = false;
         Object.assign(shop, safe);
         if (d.online) void updateShopOnline(shop.id, safe);
       }),
@@ -1139,6 +1145,7 @@ function useStoreValue() {
             id: oid, no: 'AG-' + (d.counter + 1000), buyerId: r.buyerId, shopId: q.shopId, items: [{ name: withQty(r.text, r.qty), price: q.price, qty: 1 }],
             date: q.readyBy, slot: 'evening', mode: 'pickup', deliveryCharge: 0, total: q.price, status: 'accepted',
             history: [{ status: 'placed', at: Date.now() }, { status: 'accepted', at: Date.now() }], createdAt: Date.now(), requestId,
+            payOnHandover: payOnHandoverFor(d, shop, q.price),
           };
           r.status = 'accepted';
           r.acceptedQuoteId = quoteId;
@@ -1298,9 +1305,40 @@ function useStoreValue() {
         r.reply = clean(text, MAX_NOTE);
         if (d.online) void replyReviewOnline(reviewId, r.reply!);
       }),
-      report: (p: Omit<Report, 'id' | 'byId' | 'at' | 'status'>) => mutate((d) => {
-        d.reports.push({ ...p, id: id(d, 'rp'), byId: d.session.userId || 'guest', at: Date.now(), status: 'open' });
-        if (d.online) void reportOnline(p);
+      /** Files a complaint and gives back its number, e.g. AG-C-1042 (null if it couldn't be sent). */
+      report: async (p: Omit<Report, 'id' | 'byId' | 'at' | 'status' | 'no'>): Promise<string | null> => {
+        const online = !!ref.current?.online;
+        let rid = '';
+        let no: number | null = null;
+        mutate((d) => {
+          rid = id(d, 'rp');
+          no = online ? null : 1001 + d.reports.length;
+          d.reports.push({ ...p, id: rid, byId: d.session.userId || 'guest', at: Date.now(), status: 'open', no: no ?? undefined });
+        });
+        if (online) {
+          no = await reportOnline(p);
+          if (no != null) { const n = no; mutate((d) => { const r = d.reports.find((x) => x.id === rid); if (r) r.no = n; }); }
+        }
+        return no != null ? `AG-C-${no}` : null;
+      },
+      /** Buyer: the 12-digit UPI reference (UTR) after paying. The order is "Paid" only when the maker confirms. */
+      setUtr: async (orderId: string, utr: string): Promise<boolean> => {
+        const st = ref.current;
+        const o = st?.orders[orderId];
+        const v = utr.replace(/\s/g, '');
+        if (!st || !o || o.buyerId !== st.session.userId || !isUtr(v) || !canPayNow(o) || o.paidAt) return false;
+        if (st.online) { if (!(await setOrderUtrOnline(orderId, v))) return false; }
+        mutate((d) => { const x = d.orders[orderId]; if (x) x.utr = v; });
+        return true;
+      },
+      /** Maker: "I've received ₹X". Only the shop owner. */
+      confirmPaid: (orderId: string) => mutate((d) => {
+        const o = d.orders[orderId];
+        const shop = o ? d.shops[o.shopId] : undefined;
+        if (!o || !shop || shop.ownerId !== d.session.userId || o.paidAt) return;
+        if (!['accepted', 'making', 'ready', 'delivered', 'completed'].includes(o.status)) return;
+        o.paidAt = Date.now();
+        if (d.online) void confirmPaidOnline(orderId);
       }),
       sendFeedback: (p: Omit<Feedback, 'id' | 'byId' | 'at'>) => mutate((d) => {
         d.feedback.push({ ...p, id: id(d, 'f'), byId: d.session.userId || 'guest', at: Date.now() });
@@ -1342,6 +1380,14 @@ function useStoreValue() {
         const s = d.shops[shopId]; if (!s || !s.fssai) return;
         s.fssaiChecked = v;
         if (d.online) void staffUpdateShop(shopId, { fssai_checked: v });
+      }),
+      /** Staff: the name on the UPI ID matches the maker's checked bank account. */
+      setUpiChecked: (shopId: string, v: boolean) => mutate((d) => {
+        const me = d.session.userId ? d.users[d.session.userId] : null;
+        if (!isAdminUser(me)) return;
+        const s = d.shops[shopId]; if (!s || !s.upiVpa) return;
+        s.upiChecked = v;
+        if (d.online) void staffUpdateShop(shopId, { upi_checked: v });
       }),
       setTrusted: (shopId: string, v: boolean) => mutate((d) => {
         const me = d.session.userId ? d.users[d.session.userId] : null;

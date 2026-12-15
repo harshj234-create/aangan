@@ -128,7 +128,9 @@ export function buildSeed(now = Date.now()): Omit<State, 'session'> {
       tint: s.tint, fssai: s.fssai, level: 'verified', trusted: !!s.trusted, idChecked: true, bankChecked: true,
       days: allDays, fromHour: 9, toHour: 20, capacity: 6, holiday: false, pickup: true, deliver: !!s.deliver,
       radiusKm: 4, deliveryCharge: 40, followers: [], createdAt: now - 200 * DAY, demo: true,
-      upiVpa: s.id === 'shop_anita' ? 'anita@okaxis' : undefined,
+      upiVpa: s.id === 'shop_anita' ? 'anita@okaxis' : s.id === 'shop_lata' ? 'lata@okicici' : undefined,
+      // Lata's Art is the sample "Nayi dukaan" (new-maker limits on); the others are long past them.
+      limitsEnd: s.id === 'shop_lata' ? null : now - 150 * DAY,
     };
     for (const p of s.products) {
       products[p.id] = {

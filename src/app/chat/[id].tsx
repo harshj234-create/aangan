@@ -82,6 +82,11 @@ export default function Chat() {
             <Icon name="chevron" size={16} color={colors.inkMuted} />
           </Pressable>
         )}
+        {/* Fixed safety line (021): always visible above the messages. */}
+        <View style={{ marginHorizontal: 16, marginBottom: 4, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.amberTint, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Icon name="shield" size={16} color={colors.saffronInk} />
+          <Txt v="small" color={colors.saffronInk} style={{ flex: 1 }}>{t('payOnlyHere')}</Txt>
+        </View>
         <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
           {!msgs.length && <Notice text={t('chatEmpty')} icon="chat" />}
           {msgs.map((m) => {

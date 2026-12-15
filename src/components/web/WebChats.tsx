@@ -128,6 +128,11 @@ function Conversation({ item, maker }: { item: Item; maker: boolean }) {
           <Icon name="shield" size={14} color={W.green} />
           <Txt v="small" color={W.muted} style={{ fontSize: 12.5 }}>{w('numbersHiddenBar')}</Txt>
         </View>
+        {/* Fixed safety line (021). */}
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 16, backgroundColor: '#FDF6EB', borderBottomWidth: 1, borderColor: W.line }}>
+          <Icon name="shield" size={14} color={W.gold} />
+          <Txt v="small" color={W.ink} style={{ fontSize: 12.5 }}>{t('payOnlyHere')}</Txt>
+        </View>
         <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 40, paddingVertical: 24, gap: 12 }}>
           {!msgs.length && <Txt v="small" color={W.muted} center>{t('chatEmpty')}</Txt>}
           {msgs.map((m) => {

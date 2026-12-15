@@ -58,6 +58,8 @@ export type ShopRow = {
   photo_path?: string | null;
   fssai?: string | null;
   fssai_checked?: boolean | null;
+  upi_checked?: boolean | null;
+  limits_end?: string | null;
   level: VerifyLevel;
   trusted: boolean;
   selfie_path?: string | null;
@@ -122,6 +124,8 @@ export type OrderRow = {
   completed_at?: string | null;
   pay_mode?: 'direct' | 'online';
   paid_at?: string | null;
+  utr?: string | null;
+  pay_on_handover?: boolean | null;
   guest_name?: string | null;
 };
 
@@ -234,6 +238,8 @@ export function mapShop(r: ShopRow, followers: string[] = [], subscriptionActive
     photo: r.photo_path || undefined,
     fssai: r.fssai || undefined,
     fssaiChecked: !!r.fssai_checked,
+    upiChecked: !!r.upi_checked,
+    limitsEnd: r.limits_end === undefined ? undefined : r.limits_end ? ts(r.limits_end) : null,
     level: r.level,
     trusted: !!r.trusted,
     selfie: r.selfie_path || undefined,
@@ -314,6 +320,8 @@ export function mapOrder(r: OrderRow, events: OrderEventRow[] = []): Order {
     completedAt: r.completed_at ? ts(r.completed_at) : undefined,
     payMode: r.pay_mode,
     paidAt: r.paid_at ? ts(r.paid_at) : undefined,
+    utr: r.utr || undefined,
+    payOnHandover: !!r.pay_on_handover,
     guestName: r.guest_name || undefined,
   };
 }
