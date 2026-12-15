@@ -159,6 +159,7 @@ export default function SignIn() {
           .
         </Text>
       </Pressable>
+      <Notice tone="amber" icon="shield" text={t('otpNeverShare')} />
     </>
   );
 
