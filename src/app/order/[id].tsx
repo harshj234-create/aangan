@@ -278,7 +278,7 @@ export default function OrderDetail() {
   );
   const footBlock = (
     <>
-      {refundBlock}
+      {!isMaker && refundBlock}
       <Row gap={10}>
         <Button label={t('chat')} kind="secondary" icon="chat" onPress={() => router.push(`/chat/${o.id}`)} style={{ flex: 1 }} />
         <Button label={t('report')} kind="ghost" icon="flag" small onPress={() => router.push({ pathname: '/report', params: { type: isMaker ? 'buyer' : 'order', id: o.id } })} style={{ flex: 1 }} />

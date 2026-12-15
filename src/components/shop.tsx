@@ -20,14 +20,11 @@ export function clockLabel(hour: number, hi: boolean) {
 
 export function ShopBadges({ shop, inline }: { shop: Shop; inline?: boolean }) {
   const { t } = useT();
-  const { state } = useStore();
-  const newShop = shop.level === 'verified' && isNewShop(state, shop);
   const W = inline ? Fragment : Row;
   return (
     <W {...(inline ? {} : { gap: 6, wrap: true })}>
       {shop.trusted ? <Badge label={t('trustedMaker')} tone="teal" icon="shield" /> : shop.level === 'verified' ? <Badge label={t('verifiedMaker')} tone="teal" icon="check" /> : null}
       {FOOD.includes(shop.category) && !!shop.fssai && <Badge label={shop.fssaiChecked ? t('fssaiChecked', { n: shop.fssai }) : t('fssaiUnchecked')} tone={shop.fssaiChecked ? 'green' : 'grey'} icon={shop.fssaiChecked ? 'check' : undefined} />}
-      {newShop && <Badge label={t('newShop')} tone="amber" />}
       {shop.holiday && <Badge label={t('onHoliday')} tone="amber" icon="pause" />}
     </W>
   );
@@ -37,6 +34,9 @@ export function RatingLine({ shopId }: { shopId: string }) {
   const { state } = useStore();
   const { t } = useT();
   const r = shopRating(state, shopId);
+  const shop = state.shops[shopId];
+  // New-maker limits (021) on: "Nayi dukaan" says it, in place of "New on Aangan".
+  if (shop && shop.level === 'verified' && isNewShop(state, shop)) return <Badge label={t('newShop')} tone="coral" />;
   if (r.count < 5) return <Badge label={t('newOnAangan')} tone="coral" />;
   return (
     <Row gap={6}>
