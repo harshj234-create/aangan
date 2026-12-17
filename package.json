@@ -4,7 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/anek-devanagari": "^0.4.1",
-    "@expo-google-fonts/fraunces": "^0.4.1",
+    "@expo-google-fonts/fraunces": "^0.4.3",
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo-google-fonts/sora": "^0.4.2",
     "@expo-google-fonts/tiro-devanagari-hindi": "^0.4.1",
