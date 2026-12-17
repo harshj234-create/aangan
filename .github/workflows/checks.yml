@@ -1,0 +1,20 @@
+# Runs the same safety checks Harsh runs by hand, on every push. A red cross on GitHub means "do not put this live".
+name: checks
+on:
+  push:
+  pull_request:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx --yes tsx tests/mask.check.ts
+      - run: npx --yes tsx tests/db/fake-users.db.ts
+      - run: for t in plan kyc food safety accept quote; do node tests/db/$t.test.mjs; done

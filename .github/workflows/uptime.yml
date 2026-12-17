@@ -1,0 +1,21 @@
+# Every 15 minutes: is the app, the website and the sign-in server answering? If not, this run turns red and
+# GitHub emails the repository owner. Read-only: it only fetches public pages.
+name: uptime
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the three sites
+        run: |
+          fail=0
+          for u in https://app.aanganbazaar.in https://aanganbazaar.in https://aanganbazaar.in/makers/ https://aanganbazaar.in/privacy/; do
+            c=$(curl -s -o /dev/null -L --max-time 20 --retry 2 -w '%{http_code}' "$u")
+            echo "$c $u"
+            [ "$c" = "200" ] || fail=1
+          done
+          exit $fail
