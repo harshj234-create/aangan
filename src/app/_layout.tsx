@@ -23,13 +23,14 @@ import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Intro } from '@/components/Intro';
-import { StoreProvider, useMe, useStore, useStoreReady } from '@/data/store';
+import { StoreProvider, useLang, useMe, useStore, useStoreReady } from '@/data/store';
 import { MAKER, PRIVATE } from '@/lib/nav';
 import { enableAppSwitcherPrivacy } from '@/security/screenGuard';
 import { TopBar } from '@/components/web/TopBar';
 import { TestBanner } from '@/components/TestBanner';
 import { useWide } from '@/lib/wide';
 import { withSentry } from '@/lib/sentry';
+import { useWebMeta } from '@/lib/webMeta';
 import { colors } from '@/theme';
 
 const HINDI_FONTS = { AnekDevanagari_400Regular, AnekDevanagari_500Medium, AnekDevanagari_600SemiBold, TiroDevanagariHindi_400Regular };
@@ -81,6 +82,7 @@ const HOME_PATHS = new Set(['/', '/buy', '/sell', '/welcome']);
 
 function App() {
   const { state, actions } = useStore();
+  const { lang } = useLang();
   // The full "Give and take" courtyard animation plays when the app opens to its home screens.
   // Opened from a link (a shared shop, an order) it plays the short logo reveal, so the page comes quickly.
   // On the web it plays once per browser tab, not on every reload.
@@ -99,6 +101,7 @@ function App() {
     if (!state.session.introSeen) setIntro(Platform.OS === 'web' ? 'short' : 'full');
   }, [state.session.introSeen]);
   useAccountGuard();
+  useWebMeta(path, lang);
   // On laptops a single screen sits in a reading column; the buyer and maker homes get room for the side menu.
   const wide = useWide();
   // Laptops: every screen spans the page; Screen and the web pages line their content up with the top bar.
@@ -109,12 +112,14 @@ function App() {
       <StatusBar style={intro ? 'light' : 'dark'} />
       <TestBanner />
       {wide && <TopBar />}
+      <View role="main" style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false, contentStyle: [{ backgroundColor: wide ? '#FFFFFF' : colors.ivory }, column], animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="sign-in" options={wide ? { animation: 'none' } : { presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="buy" options={{ contentStyle: [{ backgroundColor: colors.ivory }, shell] }} />
         <Stack.Screen name="sell" options={{ contentStyle: [{ backgroundColor: colors.ivory }, shell] }} />
         <Stack.Screen name="shop/[id]" options={{ contentStyle: [{ backgroundColor: colors.ivory }, shell] }} />
       </Stack>
+      </View>
       {intro && (
         <Intro
           key={intro}
